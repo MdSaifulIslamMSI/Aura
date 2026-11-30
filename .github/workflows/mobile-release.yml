@@ -418,7 +418,7 @@ jobs:
           echo "APK signature verified against the pinned release keystore."
 
       - name: Validate Fastfile lanes
-        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           ruby-version: '3.2'
       - name: Parse fastlane lanes
@@ -691,7 +691,7 @@ jobs:
           persist-credentials: false
 
       - name: Use Ruby for Fastlane
-        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           bundler-cache: true
 
@@ -734,7 +734,7 @@ jobs:
           persist-credentials: false
 
       - name: Use Ruby for Fastlane
-        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           bundler-cache: true
 
