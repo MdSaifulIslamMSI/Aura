@@ -127,7 +127,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "${GUARDED_RELEASE_SHA}"
 
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -165,7 +165,7 @@ jobs:
         run: node server/scripts/audit_parameter_store_secret_contract.js
 
       - name: Configure AWS credentials for preflight
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
@@ -206,7 +206,7 @@ jobs:
           ref: ${{ needs.preflight.outputs.release_sha }}
 
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
 
@@ -259,7 +259,7 @@ jobs:
       # Acquire the deploy session after the potentially long image build so
       # the full SSM polling window remains inside the OIDC role lifetime.
       - name: Configure fresh AWS credentials for deployment
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
@@ -455,7 +455,7 @@ jobs:
       - name: Refresh AWS credentials for failure restoration
         id: rollback_credentials
         if: failure() && steps.wait_ssm.outcome == 'success' && steps.current_release.outputs.sha != ''
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
