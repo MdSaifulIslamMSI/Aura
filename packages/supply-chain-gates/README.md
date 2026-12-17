@@ -37,7 +37,7 @@ It also fails when an allowlist entry covers no package in the lockfile anymore 
 
 ### `registry` — every lockfile entry must be the official registry
 
-For every `node_modules/**` entry (skipping `link:` entries and the root), it requires:
+For every `node_modules/**` entry (skipping `link:` entries, the root, and `inBundle: true` entries whose immediate parent declares them in `bundleDependencies`/`bundledDependencies`), it requires:
 
 - `resolved` is an `https://` URL on `registry.npmjs.org` (configurable),
 - the tarball path matches `name@version` (`/@scope/name/-/name-version.tgz`),

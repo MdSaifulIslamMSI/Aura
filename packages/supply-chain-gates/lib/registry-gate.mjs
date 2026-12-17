@@ -7,7 +7,11 @@
 // lockfile smuggles attacker-controlled tarballs past a frozen `npm ci`.
 //
 // Exceptions: `link:` entries (workspace/file links whose targets live
-// outside node_modules, no tarball involved) are skipped.
+// outside node_modules, no tarball involved) are skipped, and `inBundle: true`
+// entries are skipped only when their immediate parent declares them in
+// bundleDependencies/bundledDependencies. Bundled packages are packed inside
+// the parent's tarball, whose registry URL and sha512 are validated here; they
+// carry no independent resolved URL or integrity hash of their own.
 
 import { readFileSync, existsSync } from 'node:fs';
 
@@ -45,6 +49,23 @@ export const checkRegistry = ({ lockfiles, registryHost = DEFAULT_REGISTRY_HOST,
             const declaredName = typeof entry.name === 'string' && entry.name
                 ? entry.name
                 : entryPath.split('node_modules/').pop();
+
+            // npm records packages packed inside a parent tarball with
+            // `inBundle: true` and omits their resolved/integrity fields. The
+            // parent's validated registry tarball and sha512 cover the bundle,
+            // but only exempt entries the parent actually declares; otherwise
+            // an arbitrary unresolvable package could bypass this gate by
+            // asserting the flag in the lockfile.
+            if (entry.inBundle === true) {
+                const marker = '/node_modules/';
+                const markerIndex = entryPath.lastIndexOf(marker);
+                const parentPath = markerIndex === -1 ? '' : entryPath.slice(0, markerIndex);
+                const parent = parentPath ? (lock.packages || {})[parentPath] : null;
+                const bundled = parent?.bundleDependencies ?? parent?.bundledDependencies;
+                if (Array.isArray(bundled) && bundled.includes(declaredName)) continue;
+                errors.push(`${lockfilePath}: "${entryPath}" is marked inBundle but is not declared by its parent's bundleDependencies.`);
+                continue;
+            }
 
             const resolved = typeof entry.resolved === 'string' ? entry.resolved : '';
             if (!resolved.startsWith('https://')) {

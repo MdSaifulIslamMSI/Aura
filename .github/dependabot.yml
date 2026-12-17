@@ -11,6 +11,11 @@ updates:
       day: monday
       time: "07:00"
     open-pull-requests-limit: 5
+    # Stay behind the repository's 7-day release-cooldown gate
+    # (security:lockfile-freshness) with one day of clock-skew margin so
+    # Dependabot PRs are not born failing the freshness gate.
+    cooldown:
+      default-days: 8
     groups:
       minor-and-patch:
         update-types:
