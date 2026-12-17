@@ -21,7 +21,7 @@ ENV NODE_ENV=production \
     LOG_LEVEL=info
 
 # hadolint ignore=DL3017,DL3018
-RUN apk upgrade --no-cache libcrypto3 libssl3 \
+RUN apk upgrade --no-cache \
     && apk add --no-cache tini yara \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
