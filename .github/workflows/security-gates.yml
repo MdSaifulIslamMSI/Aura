@@ -40,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -66,7 +66,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -98,7 +98,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -155,7 +155,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -164,7 +164,7 @@ jobs:
       - name: Run Gitleaks
         run: npm run security:gitleaks
       - name: Upload Gitleaks SARIF
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/gitleaks-report.sarif') != ''
         with:
           sarif_file: security-reports/gitleaks-report.sarif
@@ -191,7 +191,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -200,7 +200,7 @@ jobs:
       - name: Run Semgrep
         run: npm run security:semgrep
       - name: Upload Semgrep SARIF
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/semgrep-report.sarif') != ''
         with:
           sarif_file: security-reports/semgrep-report.sarif
@@ -227,7 +227,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -236,7 +236,7 @@ jobs:
       - name: Run Trivy filesystem scan
         run: npm run security:trivy
       - name: Upload Trivy filesystem SARIF
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/trivy-fs.sarif') != ''
         with:
           sarif_file: security-reports/trivy-fs.sarif
@@ -264,7 +264,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -289,7 +289,7 @@ jobs:
       - name: Run invisible fabric security checks
         run: npm run security:invisible-fabric
       - name: Upload Checkov SARIF
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/checkov-report.sarif') != ''
         with:
           sarif_file: security-reports/checkov-report.sarif
@@ -317,7 +317,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -402,7 +402,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -478,7 +478,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -541,7 +541,7 @@ jobs:
           persist-credentials: false
 
       - name: Use Node.js 24.x
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.x
           cache: npm
@@ -550,7 +550,7 @@ jobs:
         run: npm run security:trivy:image
 
       - name: Upload Trivy image SARIF
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/trivy-image.sarif') != ''
         with:
           sarif_file: security-reports/trivy-image.sarif
