@@ -1,3 +1,4 @@
+const os = require('os');
 const mongoose = require('mongoose');
 const fs = require('fs/promises');
 const { MongoMemoryServer, MongoMemoryReplSet } = require('mongodb-memory-server');
@@ -44,6 +45,11 @@ const TEST_JEST_WORKER_ID = process.env.JEST_WORKER_ID || '1';
 process.env.AUTH_VAULT_FILE = `auth-vault.test.w${TEST_JEST_WORKER_ID}.json`;
 
 const FALLBACK_TEST_URI = 'mongodb://127.0.0.1:27017/aura_test';
+
+// mongodb >=7.8 resolves its default os adapter via dynamic import(), which
+// Jest's CommonJS VM rejects unless --experimental-vm-modules is set. Supply
+// the adapter explicitly so test connections send complete handshake metadata.
+const MONGO_RUNTIME_ADAPTERS = { os };
 
 const normalizeUri = (uri) => String(uri || '').trim().replace(/\/+$/, '');
 
@@ -270,6 +276,7 @@ beforeAll(async () => {
         try {
             await mongoose.connect(connectUri, {
                 serverSelectionTimeoutMS: 5000,
+                runtimeAdapters: MONGO_RUNTIME_ADAPTERS,
             });
         } catch (error) {
             if (!shouldFallbackToInMemoryMongo() || inMemoryStartError) {
@@ -281,6 +288,7 @@ beforeAll(async () => {
             connectUri = await startInMemoryMongo();
             await mongoose.connect(connectUri, {
                 serverSelectionTimeoutMS: 5000,
+                runtimeAdapters: MONGO_RUNTIME_ADAPTERS,
             });
         }
     }
