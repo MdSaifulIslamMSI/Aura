@@ -75,6 +75,19 @@ test('registry: tarball path not matching name@version fails', () => {
     assert.match(result.errors[0], /tarball path does not match lodash@4\.18\.0/);
 });
 
+test('registry: parent-declared inBundle entries pass without independent resolved URL', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bundled', 'package-lock.json')] });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+    assert.match(result.logs[0], /1 registry entr\(ies\) verified/);
+});
+
+test('registry: inBundle entry not declared by parent fails closed', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'undeclared-bundle', 'package-lock.json')] });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /marked inBundle but is not declared by its parent's bundleDependencies/);
+});
+
 // ---------------------------------------------------------------- freshness
 
 const NOW = Date.parse('2026-10-04T12:00:00.000Z');
