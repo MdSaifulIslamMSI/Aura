@@ -177,6 +177,15 @@ if (environment === 'staging' || environment === 'production') {
       // API and the worker must share the same value or every incident
       // unsubscribe link breaks.
       'STATUS_UNSUBSCRIBE_SECRET',
+      // Production hardening controls documented in the production contract
+      // and tracked by config/security/control-inventory.json. Each is either
+      // enforced here or kept at its staged (off/monitor) value with a dated
+      // justification in the inventory.
+      'AUTH_SHIELD_AUDIT_FAIL_CLOSED_CRITICAL',
+      'AUTH_RISK_ENGINE_MODE',
+      'ABUSE_SHIELD_BLOCKING_ENABLED',
+      'UPLOAD_MALWARE_SCAN_ENABLED',
+      'AUTH_TRUSTED_DEVICE_V2_WRITE_MODE',
     ]);
     const thisKeys = new Set(Object.keys(fileEnv));
     const otherKeys = new Set(Object.keys(otherEnvFile));
