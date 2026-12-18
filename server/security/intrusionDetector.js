@@ -152,7 +152,7 @@ const normalizePathname = (req = {}) => {
     try {
         decoded = decodeURIComponent(raw);
     } catch {
-        decoded = raw;
+        // Keep the raw path when percent-encoding is malformed.
     }
     const trimmed = decoded.replace(/\/+$/, '');
     return (trimmed || '/').toLowerCase();
