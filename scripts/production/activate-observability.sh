@@ -77,6 +77,43 @@ ensure_env_entry METRICS_SECRET "$METRICS_SECRET_VALUE"
 printf '%s' "$METRICS_SECRET_VALUE" > /opt/aura/shared/metrics-secret
 chmod 644 /opt/aura/shared/metrics-secret  # prometheus container (user nobody) reads it per scrape
 
+TRUSTED_EDGE_REQUIRE_RAW="$(grep_env_value INVISIBLE_REQUIRE_TRUSTED_EDGE)"
+TRUSTED_EDGE_HEADER_RAW="$(grep_env_value INVISIBLE_TRUSTED_EDGE_HEADER)"
+TRUSTED_EDGE_SECRET_VALUE="$(grep_env_value INVISIBLE_TRUSTED_EDGE_SECRET)"
+if [ -z "$TRUSTED_EDGE_SECRET_VALUE" ]; then
+  TRUSTED_EDGE_SECRET_VALUE="$(grep_env_value AURA_CLOUDFRONT_ORIGIN_VERIFY_SECRET)"
+fi
+if [ -z "$TRUSTED_EDGE_SECRET_VALUE" ]; then
+  TRUSTED_EDGE_SECRET_VALUE="$(grep_env_value CLOUDFRONT_ORIGIN_VERIFY_SECRET)"
+fi
+TRUSTED_EDGE_REQUIRED="$(printf '%s' "$TRUSTED_EDGE_REQUIRE_RAW" | tr '[:upper:]' '[:lower:]' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+TRUSTED_EDGE_HEADER="$(printf '%s' "${TRUSTED_EDGE_HEADER_RAW:-x-aura-origin-verify}" | tr '[:upper:]' '[:lower:]' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+if ! printf '%s' "$TRUSTED_EDGE_HEADER" | grep -Eq "^[!#\$%&'*+.^_\`|~0-9a-z-]+$"; then
+  echo "Refusing observability activation: INVISIBLE_TRUSTED_EDGE_HEADER must be a valid HTTP header token." >&2
+  exit 1
+fi
+case "$TRUSTED_EDGE_REQUIRED" in
+  1|true|yes|on)
+    if [ "$TRUSTED_EDGE_HEADER" != "x-aura-origin-verify" ]; then
+      echo "Refusing observability activation: INVISIBLE_TRUSTED_EDGE_HEADER must be x-aura-origin-verify to match the Prometheus and Alertmanager configs." >&2
+      exit 1
+    fi
+    if [ -z "$TRUSTED_EDGE_SECRET_VALUE" ]; then
+      echo "Refusing observability activation: INVISIBLE_TRUSTED_EDGE_SECRET (or AURA_CLOUDFRONT_ORIGIN_VERIFY_SECRET) is required when INVISIBLE_REQUIRE_TRUSTED_EDGE=true." >&2
+      exit 1
+    fi
+    ;;
+  *)
+    if [ -z "$TRUSTED_EDGE_SECRET_VALUE" ]; then
+      TRUSTED_EDGE_SECRET_VALUE="$METRICS_SECRET_VALUE"
+      echo "env: trusted-edge enforcement disabled and no origin secret found - using metrics secret as placeholder header value"
+    fi
+    ;;
+esac
+# Prometheus/Alertmanager send raw file bytes as the x-aura-origin-verify header: no newline.
+printf '%s' "$TRUSTED_EDGE_SECRET_VALUE" > /opt/aura/shared/trusted-edge-secret
+chmod 644 /opt/aura/shared/trusted-edge-secret
+
 GRAFANA_PASSWORD="$(grep_env_value GRAFANA_ADMIN_PASSWORD)"
 if [ -z "$GRAFANA_PASSWORD" ]; then
   GRAFANA_PASSWORD="$(openssl rand -hex 12)"

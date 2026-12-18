@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildRequestProofHeaders } from './requestProofSigner';
+import { buildRequestProofHeaders, hashBody } from './requestProofSigner';
 
 const stubCrypto = ({ uuid = 'test-uuid-1234', digestBytes = [0, 1, 2, 255] } = {}) => {
   const digest = vi.fn(async () => new Uint8Array(digestBytes).buffer);
@@ -55,6 +55,34 @@ describe('requestProofSigner', () => {
 
     expect(headers['X-Aura-Body-Hash']).toBe('');
     expect(digest).not.toHaveBeenCalled();
+  });
+
+  it('canonicalizes missing, primitive, empty-object and empty-array bodies to an empty hash', async () => {
+    const { digest } = stubCrypto();
+    for (const body of [null, undefined, '', 'text', 42, true, {}, []]) {
+      await expect(hashBody(body)).resolves.toBe('');
+    }
+    expect(digest).not.toHaveBeenCalled();
+  });
+
+  it('hashes non-empty objects and arrays like the server stable stringify', async () => {
+    const seen = [];
+    vi.stubGlobal('crypto', {
+      randomUUID: () => 'u',
+      subtle: {
+        digest: vi.fn(async (_alg, bytes) => {
+          seen.push(new TextDecoder().decode(bytes));
+          return new Uint8Array([9]).buffer;
+        }),
+      },
+    });
+
+    await expect(hashBody({ b: 2, a: 1 })).resolves.toBe('09');
+    await expect(hashBody([{ b: 2, a: 1 }])).resolves.toBe('09');
+    expect(seen).toEqual([
+      '{"a":1,"b":2}',
+      '[{"a":1,"b":2}]',
+    ]);
   });
 
   it('defaults method and url safely', async () => {

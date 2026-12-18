@@ -13,8 +13,10 @@ const paths = {
   accountAlerts: 'infra/observability/prometheus/alerts/account-center.yml',
   prometheusLocal: 'infra/observability/prometheus/prometheus.local.yml',
   prometheusEc2: 'infra/observability/prometheus/prometheus.ec2.yml',
+  alertmanagerTemplate: 'infra/observability/alertmanager/alertmanager.template.yml',
   composeLocal: 'infra/observability/docker-compose.local.yml',
   composeEc2: 'infra/observability/docker-compose.ec2.yml',
+  activateObservability: 'scripts/production/activate-observability.sh',
   devopsPrometheus: 'observability/prometheus/prometheus.yml',
   devopsPrometheusRules: 'observability/prometheus/rules.yml',
   devopsGrafanaDashboard: 'observability/grafana/dashboards/aura-api-starter.json',
@@ -132,7 +134,18 @@ requireText('EC2 Prometheus config', read(paths.prometheusEc2), [
   /x-metrics-key:/,
   /files:/,
   /\/run\/secrets\/aura_metrics_secret/,
+  /x-aura-origin-verify:/,
+  /\/run\/secrets\/aura_trusted_edge_secret/,
   /api:5000/,
+]);
+
+requireText('Alertmanager config template', read(paths.alertmanagerTemplate), [
+  /http_config:/,
+  /authorization:/,
+  /__ALERTMANAGER_STATUS_WEBHOOK_TOKEN__/,
+  /http_headers:/,
+  /x-aura-origin-verify:/,
+  /\/run\/secrets\/aura_trusted_edge_secret/,
 ]);
 
 requireText('Grafana datasource provisioning', read(paths.datasourceProvisioning), [
@@ -152,11 +165,29 @@ requireText('local observability compose', read(paths.composeLocal), [
   /3001:3000/,
 ]);
 
-requireText('EC2 observability compose', read(paths.composeEc2), [
+const composeEc2Text = read(paths.composeEc2);
+requireText('EC2 observability compose', composeEc2Text, [
   /127\.0\.0\.1:9090:9090/,
   /127\.0\.0\.1:3001:3000/,
   /GRAFANA_ADMIN_PASSWORD/,
   /\/opt\/aura\/shared\/metrics-secret/,
+  /prom\/alertmanager:v0\.28\.0@sha256:d5155cfac40a6d9250ffc97c19db2c5e190c7bc57c6b67125c94903358f8c7d8/,
+  /\/opt\/aura\/shared\/trusted-edge-secret:\/run\/secrets\/aura_trusted_edge_secret:ro/,
+]);
+const trustedEdgeMounts = composeEc2Text.match(/\/opt\/aura\/shared\/trusted-edge-secret:\/run\/secrets\/aura_trusted_edge_secret:ro/g) || [];
+if (trustedEdgeMounts.length !== 2) {
+  throw new Error('EC2 observability compose must mount the trusted-edge secret for both Prometheus and Alertmanager');
+}
+
+requireText('Observability activation script', read(paths.activateObservability), [
+  /INVISIBLE_REQUIRE_TRUSTED_EDGE/,
+  /INVISIBLE_TRUSTED_EDGE_HEADER/,
+  /INVISIBLE_TRUSTED_EDGE_SECRET/,
+  /AURA_CLOUDFRONT_ORIGIN_VERIFY_SECRET/,
+  /CLOUDFRONT_ORIGIN_VERIFY_SECRET/,
+  /\/opt\/aura\/shared\/trusted-edge-secret/,
+  /chmod 644 \/opt\/aura\/shared\/trusted-edge-secret/,
+  /ALERT_CHANNEL_VERIFIED/,
 ]);
 
 requireText('DevOps Prometheus config', read(paths.devopsPrometheus), [

@@ -2,7 +2,7 @@ import { prepareTraceHeaders } from './clientObservability';
 import { resolveApiBaseUrl, trimTrailingSlash } from './runtimeApiConfig';
 import { getActiveMarketHeaders } from './marketRuntime';
 import { ADMIN_ACCESS_LOCK_EVENT, getAdminAccessLockPayload } from '../utils/adminAccessLock';
-import { buildRequestProofHeaders } from '../security/requestProofSigner';
+import { buildRequestProofHeaders, hashBody } from '../security/requestProofSigner';
 
 const normalizePath = (path = '') => (String(path || '').startsWith('/')
     ? String(path || '')
@@ -292,6 +292,18 @@ export const requestWithTrace = async (input, options = {}) => {
 
     const url = appendParamsToUrl(getResolvedUrl(input, resolveWithApiBase), params);
 
+    // Parse the JSON string body once up front so the DPoP proof's body_hash
+    // and the replay-guard X-Aura-Body-Hash are computed from the same value
+    // the server parses into req.body.
+    let parsedBody = body;
+    if (body && typeof body === 'string') {
+        try {
+            parsedBody = JSON.parse(body);
+        } catch {
+            parsedBody = null;
+        }
+    }
+
     let attempt = 0;
 
     while (attempt <= normalizedRetries) {
@@ -303,7 +315,7 @@ export const requestWithTrace = async (input, options = {}) => {
             ...headers,
         });
         const dpopProof = await Promise.race([
-            createDpopProof(requestMethod, url),
+            createDpopProof(requestMethod, url, parsedBody),
             // Proof generation runs before the fetch timeout is armed, so bound it
             // separately: a stalled IndexedDB/crypto call must not park every
             // request (and the loading UI waiting on it) indefinitely.
@@ -317,14 +329,6 @@ export const requestWithTrace = async (input, options = {}) => {
         // critical actions, so every request must carry them. Paired with
         // the DPoP proof above for sender binding.
         try {
-            let parsedBody = body;
-            if (body && typeof body === 'string') {
-                try {
-                    parsedBody = JSON.parse(body);
-                } catch {
-                    parsedBody = null;
-                }
-            }
             const proofHeaders = await buildRequestProofHeaders({
                 method: requestMethod,
                 url,
@@ -635,7 +639,7 @@ const createDpopJti = () => {
     return base64url(bytes);
 };
 
-export const createDpopProof = async (method, url) => {
+export const createDpopProof = async (method, url, body = null) => {
     const keyPair = await getOrCreateDpopKeyPair();
     if (!keyPair) return null;
 
@@ -666,6 +670,10 @@ export const createDpopProof = async (method, url) => {
             htu,
             iat: Math.floor(Date.now() / 1000)
         };
+        const bodyHash = await hashBody(body);
+        if (bodyHash) {
+            payload.body_hash = bodyHash;
+        }
 
         const headerBase64 = base64url(new TextEncoder().encode(JSON.stringify(header)));
         const payloadBase64 = base64url(new TextEncoder().encode(JSON.stringify(payload)));

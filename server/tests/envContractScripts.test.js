@@ -172,26 +172,90 @@ const runReleaseLockProbe = (source, mode) => {
     }
 };
 
+const resolveBash = () => (process.platform === 'win32'
+    ? path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe')
+    : 'bash');
+
+const toBashPath = (targetPath) => targetPath.split(path.sep).join('/');
+
+const resolveTrustedEdgeEnvFunctions = (source) => [
+    'trim',
+    'strip_inline_comment',
+    'normalize_env_value',
+    'to_lower',
+    'is_truthy',
+    'read_env_file_value',
+    'resolve_env_value',
+    ...(source.includes('read_compose_environment_value() {')
+        ? ['read_compose_environment_value', 'resolve_runtime_contract_value']
+        : []),
+    'resolve_trusted_edge_probe_header',
+];
+
+const runTrustedEdgeHeaderProbe = (source, options = {}) => {
+    const bash = resolveBash();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-trusted-edge-probe-'));
+    const script = path.join(dir, 'probe.sh');
+    const composeFile = path.join(dir, 'docker-compose.ec2.yml');
+    const envFiles = (options.envFiles || []).map((contents, index) => {
+        const file = path.join(dir, `env-${index}.env`);
+        fs.writeFileSync(file, contents);
+        return file;
+    });
+    const supportsCompose = source.includes('resolve_runtime_contract_value() {');
+    if (supportsCompose && typeof options.compose === 'string') {
+        fs.writeFileSync(composeFile, options.compose);
+    }
+
+    const functions = resolveTrustedEdgeEnvFunctions(source)
+        .map((name) => extractBashFunction(source, name));
+    const args = supportsCompose
+        ? [toBashPath(composeFile), ...envFiles.map(toBashPath)]
+        : envFiles.map(toBashPath);
+
+    fs.writeFileSync(script, [
+        '#!/usr/bin/env bash',
+        'set -euo pipefail',
+        ...functions,
+        `resolve_trusted_edge_probe_header ${args.map((arg) => `'${arg}'`).join(' ')}`,
+        '',
+    ].join('\n'));
+
+    try {
+        const output = execFileSync(bash, [script], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        return { status: 0, output };
+    } catch (error) {
+        return {
+            status: error.status || 1,
+            output: `${error.stdout || ''}${error.stderr || ''}`,
+        };
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+};
+
 const runActivationRestoreProbe = (source) => {
-    const bash = process.platform === 'win32'
-        ? path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe')
-        : 'bash';
+    const bash = resolveBash();
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-activation-restore-'));
     const script = path.join(dir, 'restore.sh');
     const traceFile = path.join(dir, 'docker.trace');
+    const curlTraceFile = path.join(dir, 'curl.trace');
     const restoreFunction = extractBashFunction(source, 'restore_previous_release');
     const upsertFunction = extractBashFunction(source, 'upsert_env_value');
+    const envFunctions = resolveTrustedEdgeEnvFunctions(source)
+        .map((name) => extractBashFunction(source, name));
 
     fs.writeFileSync(script, [
         '#!/usr/bin/env bash',
         'set -euo pipefail',
         'docker() { printf \'%s\\n\' "$*" >> "${AURA_DOCKER_TRACE}"; }',
-        'curl() { return 0; }',
+        'curl() { printf \'%s\\n\' "$*" >> "${AURA_CURL_TRACE}"; return 0; }',
         'assert_no_model_compose_contract() { return 0; }',
-        'resolve_runtime_contract_value() { printf \'restore-health-token\'; }',
-        'resolve_env_value() {',
-        '  if [[ "$1" == "HEALTH_READY_TOKEN" ]]; then printf \'restore-health-token\'; else printf \'api.example.test\'; fi',
-        '}',
+        ...envFunctions,
         upsertFunction,
         restoreFunction,
         'current_dir="${AURA_TEST_ROOT}/current"',
@@ -215,8 +279,8 @@ const runActivationRestoreProbe = (source) => {
         'printf \'services: {}\\n\' > "${activation_backup_dir}/infra/aws/docker-compose.ec2.yml"',
         'printf \'BASE=true\\n\' > "${base_env}"',
         'printf \'RUNTIME=true\\n\' > "${runtime_env}"',
-        'printf \'BASE=old\\nAI_MODEL_PROVIDER=ollama\\n\' > "${activation_backup_base_env}"',
-        'printf \'RUNTIME=old\\n\' > "${activation_backup_runtime_env}"',
+        'printf \'BASE=old\\nAI_MODEL_PROVIDER=ollama\\nHEALTH_READY_TOKEN=restore-health-token\\nAURA_BACKEND_PUBLIC_HOST=api.example.test\\nINVISIBLE_REQUIRE_TRUSTED_EDGE=true\\nINVISIBLE_TRUSTED_EDGE_HEADER=x-aura-origin-verify\\n\' > "${activation_backup_base_env}"',
+        'printf \'RUNTIME=old\\nINVISIBLE_TRUSTED_EDGE_SECRET=test-trusted-edge-secret\\n\' > "${activation_backup_runtime_env}"',
         'printf \'AURA_APP_BUILD_SHA=new\\n\' > "${release_env}"',
         'printf \'AURA_APP_BUILD_SHA=old\\nAI_MODEL_PROVIDER=ollama\\nCOMPOSE_PROFILES=ollama\\n\' > "${activation_backup_env}"',
         'restore_previous_release',
@@ -237,6 +301,7 @@ const runActivationRestoreProbe = (source) => {
                 ...process.env,
                 AURA_TEST_ROOT: dir,
                 AURA_DOCKER_TRACE: traceFile,
+                AURA_CURL_TRACE: curlTraceFile,
             },
             stdio: ['ignore', 'pipe', 'pipe'],
         });
@@ -244,12 +309,14 @@ const runActivationRestoreProbe = (source) => {
             status: 0,
             output,
             trace: fs.readFileSync(traceFile, 'utf8'),
+            curlTrace: fs.readFileSync(curlTraceFile, 'utf8'),
         };
     } catch (error) {
         return {
             status: error.status || 1,
             output: `${error.stdout || ''}${error.stderr || ''}`,
             trace: fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8') : '',
+            curlTrace: fs.existsSync(curlTraceFile) ? fs.readFileSync(curlTraceFile, 'utf8') : '',
         };
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -1805,6 +1872,12 @@ describe('repo environment contract scripts', () => {
         expect(workflow).toContain('ADMIN_REQUIRE_ALLOWLIST=true');
         expect(workflow).toContain('${COMPOSE_PREFIX} up -d --force-recreate api');
         expect(workflow).toContain('http://127.0.0.1:5000/health');
+        expect(workflow).toContain('INVISIBLE_REQUIRE_TRUSTED_EDGE');
+        expect(workflow).toContain('INVISIBLE_TRUSTED_EDGE_HEADER');
+        expect(workflow).toContain('INVISIBLE_TRUSTED_EDGE_SECRET');
+        expect(workflow).toContain('trusted_edge_probe_header');
+        expect(workflow).toContain('--header "$trusted_edge_probe_header"');
+        expect(workflow).not.toContain('/aura/prod/INVISIBLE_TRUSTED_EDGE_SECRET');
 
         expect(doctor).toContain('production admin access has runtime fallback');
         expect(doctor).toContain('backend deploy OIDC policy can update runtime parameters');
@@ -1887,6 +1960,14 @@ describe('repo environment contract scripts', () => {
         expect(deployRelease).toContain('upsert_env_value "${staged_base_env}" "AI_MODEL_PROVIDER_FALLBACKS" ""');
         expect(deployRelease).toContain('upsert_env_value "${staged_base_env}" "ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA" "false"');
         expect(deployRelease).toContain('upsert_env_value "${staged_base_env}" "ASSISTANT_COMMERCE_MODEL_SUMMARY_ENABLED" "false"');
+        expect(deployRelease).toContain('upsert_env_value "${staged_base_env}" "INVISIBLE_REQUIRE_TRUSTED_EDGE" "true"');
+        expect(deployRelease).toContain('upsert_env_value "${staged_base_env}" "INVISIBLE_TRUSTED_EDGE_HEADER" "x-aura-origin-verify"');
+        expect(deployRelease).toContain('upsert_env_value "${staged_base_env}" "AUTH_SHIELD_AUDIT_FAIL_CLOSED_CRITICAL" "true"');
+        expect(deployRelease).toContain('resolve_trusted_edge_probe_header()');
+        expect(deployRelease).toContain('trusted_edge_probe_header="$(resolve_trusted_edge_probe_header "${staged_compose_file}"');
+        expect(deployRelease).toContain('initial_curl_headers+=(--header "${trusted_edge_probe_header}")');
+        expect(deployRelease).toContain('swap_curl_headers+=(--header "${trusted_edge_probe_header}")');
+        expect(deployRelease).toContain('restored_trusted_edge_header="$(resolve_trusted_edge_probe_header "${restored_compose_file}"');
         expect(deployRelease).toContain('AURA_RUNTIME_SECRETS_FILE="${staged_runtime_env}"');
         expect(deployRelease).toContain('mv "${staged_base_env}" "${shared_dir}/base.env"');
         expect(deployRelease).toContain('mv "${staged_runtime_env}" "${shared_dir}/runtime-secrets.env"');
@@ -1936,6 +2017,13 @@ describe('repo environment contract scripts', () => {
         expect(rollbackBackend).toContain('upsert_env_value "${staged_base_env}" "AI_MODEL_PROVIDER_FALLBACKS" ""');
         expect(rollbackBackend).toContain('upsert_env_value "${staged_base_env}" "ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA" "false"');
         expect(rollbackBackend).toContain('upsert_env_value "${staged_base_env}" "ASSISTANT_COMMERCE_MODEL_SUMMARY_ENABLED" "false"');
+        expect(rollbackBackend).toContain('upsert_env_value "${staged_base_env}" "INVISIBLE_REQUIRE_TRUSTED_EDGE" "true"');
+        expect(rollbackBackend).toContain('upsert_env_value "${staged_base_env}" "INVISIBLE_TRUSTED_EDGE_HEADER" "x-aura-origin-verify"');
+        expect(rollbackBackend).toContain('upsert_env_value "${staged_base_env}" "AUTH_SHIELD_AUDIT_FAIL_CLOSED_CRITICAL" "true"');
+        expect(rollbackBackend).toContain('resolve_trusted_edge_probe_header()');
+        expect(rollbackBackend).toContain('trusted_edge_probe_header="$(resolve_trusted_edge_probe_header "${staged_base_env}" "${staged_runtime_env}" "${staged_release_env}")"');
+        expect(rollbackBackend).toContain('rollback_curl_headers+=(--header "${trusted_edge_probe_header}")');
+        expect(rollbackBackend).toContain('restored_trusted_edge_header="$(resolve_trusted_edge_probe_header "${base_env}" "${runtime_env}" "${release_env}")"');
         expect(rollbackBackend).toContain('AURA_RUNTIME_SECRETS_FILE="${staged_runtime_env}"');
         expect(rollbackBackend).toContain('mv "${staged_base_env}" "${base_env}"');
         expect(rollbackBackend).toContain('mv "${staged_runtime_env}" "${runtime_env}"');
@@ -2055,6 +2143,79 @@ describe('repo environment contract scripts', () => {
             expect(restored.trace).toContain('down --remove-orphans');
             expect(restored.trace).toContain('up -d --remove-orphans --force-recreate');
             expect(restored.trace).not.toContain('down -v');
+            expect(restored.curlTrace).toContain('/health/ready');
+            expect(restored.curlTrace).toContain('--header x-aura-origin-verify: test-trusted-edge-secret');
+        });
+    });
+
+    test('trusted-edge readiness probes resolve the runtime header and fail closed without leaking secrets', () => {
+        const scripts = [
+            fs.readFileSync(path.join(repoRoot, 'infra', 'aws', 'deploy-release.sh'), 'utf8'),
+            fs.readFileSync(path.join(repoRoot, 'infra', 'aws', 'rollback-backend.sh'), 'utf8'),
+        ];
+
+        scripts.forEach((source) => {
+            const supportsCompose = source.includes('resolve_runtime_contract_value() {');
+
+            const disabled = runTrustedEdgeHeaderProbe(source, {
+                envFiles: [
+                    'INVISIBLE_REQUIRE_TRUSTED_EDGE=false\n',
+                    'INVISIBLE_TRUSTED_EDGE_SECRET=test-secret\n',
+                ],
+            });
+            expect(disabled).toEqual({ status: 0, output: '' });
+
+            const resolved = runTrustedEdgeHeaderProbe(source, {
+                envFiles: [
+                    'INVISIBLE_REQUIRE_TRUSTED_EDGE="TRUE" # enabled\nINVISIBLE_TRUSTED_EDGE_HEADER=x-base-header\nINVISIBLE_TRUSTED_EDGE_SECRET=base-secret\n',
+                    'INVISIBLE_TRUSTED_EDGE_HEADER=Runtime-Header\nINVISIBLE_TRUSTED_EDGE_SECRET=runtime-secret\n',
+                    'INVISIBLE_TRUSTED_EDGE_HEADER=x-release-header\n',
+                ],
+            });
+            expect(resolved).toEqual({ status: 0, output: 'x-release-header: runtime-secret' });
+
+            const defaultHeader = runTrustedEdgeHeaderProbe(source, {
+                envFiles: [
+                    'INVISIBLE_REQUIRE_TRUSTED_EDGE=true\n',
+                    'INVISIBLE_TRUSTED_EDGE_SECRET=test-secret\n',
+                ],
+            });
+            expect(defaultHeader).toEqual({ status: 0, output: 'x-aura-edge-secret: test-secret' });
+
+            const missingSecret = runTrustedEdgeHeaderProbe(source, {
+                envFiles: ['INVISIBLE_REQUIRE_TRUSTED_EDGE=true\nINVISIBLE_TRUSTED_EDGE_HEADER=x-aura-origin-verify\n'],
+            });
+            expect(missingSecret.status).not.toBe(0);
+            expect(missingSecret.output).toContain('INVISIBLE_TRUSTED_EDGE_SECRET is required');
+            expect(missingSecret.output).toContain('INVISIBLE_REQUIRE_TRUSTED_EDGE=true');
+
+            const invalidHeader = runTrustedEdgeHeaderProbe(source, {
+                envFiles: [
+                    'INVISIBLE_REQUIRE_TRUSTED_EDGE=true\nINVISIBLE_TRUSTED_EDGE_HEADER=x bad header\n',
+                    'INVISIBLE_TRUSTED_EDGE_SECRET=leak-check-secret\n',
+                ],
+            });
+            expect(invalidHeader.status).not.toBe(0);
+            expect(invalidHeader.output).toContain('INVISIBLE_TRUSTED_EDGE_HEADER must be a valid HTTP header token');
+            expect(invalidHeader.output).not.toContain('leak-check-secret');
+
+            if (supportsCompose) {
+                const composeWins = runTrustedEdgeHeaderProbe(source, {
+                    compose: [
+                        'services:',
+                        '  api:',
+                        '    environment:',
+                        '      INVISIBLE_REQUIRE_TRUSTED_EDGE: "true"',
+                        '      INVISIBLE_TRUSTED_EDGE_HEADER: "X-Aura-Origin-Verify"',
+                        '',
+                    ].join('\n'),
+                    envFiles: [
+                        'INVISIBLE_REQUIRE_TRUSTED_EDGE=false\nINVISIBLE_TRUSTED_EDGE_HEADER=x-env-header\n',
+                        'INVISIBLE_TRUSTED_EDGE_SECRET=compose-secret\n',
+                    ],
+                });
+                expect(composeWins).toEqual({ status: 0, output: 'x-aura-origin-verify: compose-secret' });
+            }
         });
     });
 

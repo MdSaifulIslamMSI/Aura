@@ -4,6 +4,10 @@
 # Required env at `docker compose up` time (host env or env_file):
 #   ALERTMANAGER_STATUS_WEBHOOK_TOKEN - bearer token the Aura API expects in
 #     STATUS_WEBHOOK_TOKEN (statusWebhookService.getWebhookBearerToken).
+# The trusted-edge header file (/run/secrets/aura_trusted_edge_secret) is
+# mounted from /opt/aura/shared/trusted-edge-secret by the compose file and
+# must match INVISIBLE_TRUSTED_EDGE_HEADER/SECRET when trusted-edge
+# enforcement is enabled.
 route:
   receiver: aura-status-webhook
   group_by: [alertname, component]
@@ -20,6 +24,10 @@ receivers:
           authorization:
             type: Bearer
             credentials: '__ALERTMANAGER_STATUS_WEBHOOK_TOKEN__'
+          http_headers:
+            x-aura-origin-verify:
+              files:
+                - /run/secrets/aura_trusted_edge_secret
         send_resolved: true
         max_alerts: 0
 

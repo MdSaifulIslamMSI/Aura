@@ -28,6 +28,7 @@ services:
       - ./prometheus/prometheus.ec2.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/alerts:/etc/prometheus/alerts:ro
       - /opt/aura/shared/metrics-secret:/run/secrets/aura_metrics_secret:ro
+      - /opt/aura/shared/trusted-edge-secret:/run/secrets/aura_trusted_edge_secret:ro
       - aura-prometheus-data:/prometheus
     networks:
       - aws_default
@@ -35,7 +36,7 @@ services:
       - alertmanager
 
   alertmanager:
-    image: prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5
+    image: prom/alertmanager:v0.28.0@sha256:d5155cfac40a6d9250ffc97c19db2c5e190c7bc57c6b67125c94903358f8c7d8
     restart: unless-stopped
     mem_limit: 128m
     logging: *default-logging
@@ -54,6 +55,7 @@ services:
       ALERTMANAGER_STATUS_WEBHOOK_TOKEN: ${ALERTMANAGER_STATUS_WEBHOOK_TOKEN:-${STATUS_WEBHOOK_TOKEN:-}}
     volumes:
       - ./alertmanager/alertmanager.template.yml:/etc/alertmanager/alertmanager.template.yml:ro
+      - /opt/aura/shared/trusted-edge-secret:/run/secrets/aura_trusted_edge_secret:ro
       - aura-alertmanager-data:/alertmanager
     networks:
       - aws_default
