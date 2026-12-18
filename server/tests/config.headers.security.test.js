@@ -2,6 +2,7 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 
 const app = require('../index');
+const { API_PERMISSIONS_POLICY } = require('../middleware/httpHardening');
 const {
     DESKTOP_AUTH_LOOPBACK_CONNECT_SOURCES,
     DESKTOP_AUTH_LOOPBACK_FORM_ACTION_SOURCES,
@@ -39,6 +40,9 @@ describe('security headers', () => {
         expect(response.headers['x-powered-by']).toBeUndefined();
         expect(response.headers['x-content-type-options']).toBe('nosniff');
         expect(response.headers['referrer-policy']).toBe('no-referrer');
+        expect(response.headers['permissions-policy']).toBe(API_PERMISSIONS_POLICY);
+        expect(response.headers['x-permitted-cross-domain-policies']).toBe('none');
+        expect(response.headers['origin-agent-cluster']).toBe('?1');
         expect(response.headers['content-security-policy']).toEqual(expect.stringContaining("default-src 'self'"));
 
         const frameAncestorsProtected = String(response.headers['content-security-policy'] || '')

@@ -28,6 +28,19 @@ const normalizeHeaderName = (value = 'x-aura-edge-secret') => (
     normalizeText(value || 'x-aura-edge-secret').toLowerCase()
 );
 
+// Canonical scanner-bait paths handled by the Invisible Fabric honeypot. The
+// honeypot owns the cloaked 404 + audit, so the intrusion detector must not
+// pre-empt those paths with a different block response.
+const HONEYPOT_PATHS = Object.freeze([
+    '/.env',
+    '/.git/config',
+    '/wp-admin',
+    '/admin-old',
+    '/debug',
+    '/server-status',
+    '/phpmyadmin',
+]);
+
 const getInvisibleFabricConfig = (env = process.env) => {
     const production = isProductionRuntime(env);
     const enabled = parseBoolean(env.INVISIBLE_FABRIC_ENABLED, production);
@@ -86,6 +99,7 @@ const assertInvisibleFabricConfig = (env = process.env) => {
 };
 
 module.exports = {
+    HONEYPOT_PATHS,
     assertInvisibleFabricConfig,
     getInvisibleFabricConfig,
     isProductionRuntime,

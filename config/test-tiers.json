@@ -238,6 +238,9 @@
       "tests/catalogProductIdIntegrity.test.js",
       "tests/couponRedemption.test.js",
       "tests/telemetryRetentionTtl.test.js",
+      "tests/httpHardening.test.js",
+      "tests/intrusionDetector.test.js",
+      "tests/intrusionShieldMiddleware.test.js",
       "tests/webhookDuplicateDelivery.test.js"
     ],
     "nightly": [
@@ -579,6 +582,9 @@
       "accountSessionValidators.test.js",
       "adminAbuseRoutes.test.js",
       "abuseShield.test.js",
+      "httpHardening.test.js",
+      "intrusionDetector.test.js",
+      "intrusionShieldMiddleware.test.js",
       "adminResponseEnvelope.test.js",
       "adminPrivilegedAccessRoutes.integration.test.js",
       "adminTrustDecisionCoverage.test.js",
