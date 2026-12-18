@@ -55,6 +55,10 @@ const { queryBudgetGuard } = require('./middleware/queryBudgetGuard');
 const { cachePolicy } = require('./middleware/cachePolicy');
 const { attackModeGuard } = require('./middleware/attackModeGuard');
 const { abuseShield } = require('./middleware/abuseShield');
+const {
+    applyApiPermissionsPolicy,
+    blockUnsupportedHttpMethods,
+} = require('./middleware/httpHardening');
 require('colors');
 
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
@@ -497,6 +501,7 @@ app.get('/health/live', (req, res) => {
 
 // Request ID for tracing
 app.use(requestId);
+app.use(blockUnsupportedHttpMethods);
 app.use(routeCostClassifier);
 app.use(budgetRequestTimeout());
 app.use(performanceMiddleware());
@@ -550,6 +555,7 @@ app.use(helmet({
         ? { maxAge: 63072000, includeSubDomains: true, preload: true }
         : { maxAge: 31536000, includeSubDomains: true },
 }));
+app.use(applyApiPermissionsPolicy);
 app.use(compression());
 app.use(cors({
     origin: (origin, callback) => {

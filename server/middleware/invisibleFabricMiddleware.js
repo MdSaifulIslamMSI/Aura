@@ -1,18 +1,13 @@
-const { getInvisibleFabricConfig } = require('../security/invisibleFabric/config');
+const { getInvisibleFabricConfig, HONEYPOT_PATHS } = require('../security/invisibleFabric/config');
+const { getIntrusionShieldConfig } = require('../security/intrusionDetector');
 const { recordSecurityAuditEvent } = require('../services/securityAuditService');
+const { addTemporaryDeny, recordAbuseStrike } = require('../services/abuseScoreService');
+const { getTrustedRequestIp } = require('../utils/requestIdentity');
 
 const ADMIN_ROUTE_PATTERN = /^\/api\/admin(?:\/|$)/i;
 const INTERNAL_ROUTE_PATTERN = /^\/api\/(?:internal|observability)(?:\/|$)/i;
 const DEBUG_ROUTE_PATTERN = /(^|\/)(?:debug|server-status)(?:\/|$)/i;
-const HONEYPOT_PATHS = new Set([
-    '/.env',
-    '/.git/config',
-    '/wp-admin',
-    '/admin-old',
-    '/debug',
-    '/server-status',
-    '/phpmyadmin',
-]);
+const HONEYPOT_PATH_SET = new Set(HONEYPOT_PATHS);
 
 const normalizePath = (req = {}) => String(req.path || req.originalUrl || '/').split('?')[0] || '/';
 
@@ -68,6 +63,25 @@ const sendCloakedNotFound = (req, res) => {
         message: 'Not found',
         requestId: req.requestId || req.headers?.['x-request-id'] || '',
     });
+};
+
+// A honeypot touch is unambiguous scanner behaviour: no legitimate client
+// requests `/.env` or `/wp-admin`. Keep the cloaked 404 for camouflage, but
+// count the hit so repeated probes earn a temporary IP denylist entry.
+const escalateHoneypotProbe = (req) => {
+    const intrusionConfig = getIntrusionShieldConfig();
+    if (!intrusionConfig.enabled) return;
+    const identity = getTrustedRequestIp(req);
+    recordAbuseStrike({ identity, windowSeconds: intrusionConfig.strikeWindowSeconds })
+        .then(async (strike) => {
+            if (strike.count < intrusionConfig.strikeThreshold) return;
+            await addTemporaryDeny({
+                identity,
+                ttlSeconds: intrusionConfig.denyTtlSeconds,
+                reason: 'honeypot_probe',
+            });
+        })
+        .catch(() => undefined);
 };
 
 const recordFabricEvent = ({ req, event, reasonCode, action, riskLevel = 'medium' } = {}) => {
@@ -126,7 +140,7 @@ const internalRouteCloakMiddleware = (req, res, next) => {
 const honeypotMiddleware = (req, res, next) => {
     const config = getInvisibleFabricConfig();
     const path = normalizePath(req).replace(/\/+$/, '') || '/';
-    if (!config.enabled || !config.honeypotsEnabled || !HONEYPOT_PATHS.has(path)) {
+    if (!config.enabled || !config.honeypotsEnabled || !HONEYPOT_PATH_SET.has(path)) {
         return next();
     }
 
@@ -139,6 +153,7 @@ const honeypotMiddleware = (req, res, next) => {
         action: 'honeypot.request',
         riskLevel: 'high',
     });
+    escalateHoneypotProbe(req);
     return sendCloakedNotFound(req, res);
 };
 
@@ -148,7 +163,7 @@ const blockProductionDebugRoutes = (req, res, next) => {
     if (!config.enabled || !config.production || !config.blockProdDebug || !DEBUG_ROUTE_PATTERN.test(path)) {
         return next();
     }
-    if (HONEYPOT_PATHS.has(path)) {
+    if (HONEYPOT_PATH_SET.has(path)) {
         return next();
     }
 
