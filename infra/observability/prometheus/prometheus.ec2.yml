@@ -18,6 +18,9 @@ scrape_configs:
       x-metrics-key:
         files:
           - /run/secrets/aura_metrics_secret
+      x-aura-origin-verify:
+        files:
+          - /run/secrets/aura_trusted_edge_secret
     static_configs:
       - targets:
           - api:5000

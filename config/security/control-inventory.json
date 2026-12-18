@@ -1,5 +1,5 @@
 {
-  "version": "2026-10-19",
+  "version": "2026-12-18",
   "purpose": "Single source of truth for the security controls that decide whether the defense-in-depth layers are actually enforced in production. Every control is either ENFORCED (the production contract must refuse to run without it) or STAGED (it may still be dark, but only with a written reason and an expiry - an expired staging acknowledgement fails the gate). A control can never be silently unclassified.",
   "notes": [
     "The 2026-10-12 posture assessment flipped one layer (the Auth Shield outer PDP) to enforced and left the next three dark, with nothing tracking them. The pattern was not a one-off: the contract only ever covered the layer that was just fixed. This inventory is the durable fix - it makes every remaining dark control a dated, reviewable commitment instead of a default.",
@@ -51,6 +51,21 @@
         "expected": true
       },
       "notes": "The browser client sends X-Aura-Nonce/X-Aura-Timestamp on every request, so this can be enforced."
+    },
+    {
+      "id": "authShield.auditFailClosed",
+      "title": "Critical Auth Shield audit failures fail closed",
+      "envVar": "AUTH_SHIELD_AUDIT_FAIL_CLOSED_CRITICAL",
+      "enforcedInProduction": true,
+      "requiredValue": "true",
+      "staged": null,
+      "codeDefaultProbe": {
+        "module": "server/security/authShield/config.js",
+        "export": "resolveAuthShieldConfig",
+        "path": "auditFailClosedForCritical",
+        "expected": false
+      },
+      "notes": "The code default is false; production sets it true so a failed security-event write blocks critical actions instead of allowing them through."
     },
     {
       "id": "authShield.dpop",
@@ -191,6 +206,24 @@
       "notes": "The production contract refuses MFA_REQUIRED_FOR_ADMINS=false whenever AUTH_REQUIRE_MFA_FOR_ADMIN is true, for every auth provider."
     },
     {
+      "id": "mfa.requiredForSellers",
+      "title": "Sellers must present a second factor",
+      "envVar": "MFA_REQUIRED_FOR_SELLERS",
+      "enforcedInProduction": false,
+      "requiredValue": "true",
+      "staged": {
+        "reason": "Seller MFA enrollment/recovery flow and support runbooks are not yet verified in staging; forcing a second factor now could lock sellers out of onboarding and listing management. Admin MFA remains separately enforced.",
+        "expires": "2026-12-31"
+      },
+      "codeDefaultProbe": {
+        "module": "server/config/mfaConfig.js",
+        "export": "resolveMfaConfig",
+        "path": "requiredForSellers",
+        "expected": false
+      },
+      "notes": "Template keeps MFA_REQUIRED_FOR_SELLERS=false. Enabling requires seller enrollment/recovery evidence before rollout."
+    },
+    {
       "id": "auth.requireMfaForAdmin",
       "title": "Admin MFA cannot be switched off in production",
       "envVar": "AUTH_REQUIRE_MFA_FOR_ADMIN",
@@ -233,19 +266,70 @@
       "id": "invisibleFabric.trustedEdge",
       "title": "Requests are only trusted when they arrive through the edge",
       "envVar": "INVISIBLE_REQUIRE_TRUSTED_EDGE",
-      "enforcedInProduction": false,
-      "requiredValue": null,
-      "staged": {
-        "reason": "Trusted-edge mode needs the CDN/WAF to inject a shared header, which is a deployment change. The application binds its API to loopback and terminates TLS at Caddy, which is the current perimeter, so the control is recorded rather than forced.",
-        "expires": "2026-12-31"
-      },
+      "enforcedInProduction": true,
+      "requiredValue": "true",
+      "staged": null,
       "codeDefaultProbe": {
         "module": "server/security/invisibleFabric/config.js",
         "export": "getInvisibleFabricConfig",
         "path": "requireTrustedEdge",
         "expected": false
       },
-      "notes": "Until this is on, the edge-attribution header can be spoofed by a direct caller."
+      "notes": "CloudFront injects X-Aura-Origin-Verify from the shared origin secret; INVISIBLE_TRUSTED_EDGE_HEADER=x-aura-origin-verify and INVISIBLE_TRUSTED_EDGE_SECRET must hold the same value. Deploy, rollback, health probes and observability include the header. WAF remains off by design; this control is an origin custom header, not a WAF."
+    },
+    {
+      "id": "riskEngine.enforce",
+      "title": "Login risk engine blocks high-risk authentication attempts",
+      "envVar": "AUTH_RISK_ENGINE_MODE",
+      "enforcedInProduction": false,
+      "requiredValue": "enforce",
+      "staged": {
+        "reason": "The risk engine runs in monitor mode. Promoting to enforce requires AUTH_SECURITY_OUTBOX_ENABLED=true observed in staging plus AUTH_RISK_SIGNAL_SECRET and threshold review; staging is decommissioned, so that prerequisite has not been demonstrated.",
+        "expires": "2026-12-31"
+      },
+      "notes": "Monitor logs risk signals without blocking. Enforce fails boot without AUTH_RISK_SIGNAL_SECRET and must follow the staged activation sequence."
+    },
+    {
+      "id": "abuseShield.blocking",
+      "title": "Abuse Shield score-based blocking is active",
+      "envVar": "ABUSE_SHIELD_BLOCKING_ENABLED",
+      "enforcedInProduction": false,
+      "requiredValue": "true",
+      "staged": {
+        "reason": "Score-based temporary blocking is dark; threshold and false-positive tuning need staging traffic evidence before production enforcement. The deny-list and intrusion detector remain active independently.",
+        "expires": "2026-12-31"
+      },
+      "notes": "Blocking only activates when the env value is exactly true after trim/lowercase. Template keeps it false."
+    },
+    {
+      "id": "malwareScan.uploads",
+      "title": "Uploads are scanned for malware before storage",
+      "envVar": "UPLOAD_MALWARE_SCAN_ENABLED",
+      "enforcedInProduction": false,
+      "requiredValue": "true",
+      "staged": {
+        "reason": "The production host has no ClamAV or YARA engine (removed by 8ae67b95) and limited memory; fail-closed scanning without an engine would reject uploads. Restore scanner capacity, signatures and compose profile before enabling.",
+        "expires": "2026-12-31"
+      },
+      "notes": "Deploy and rollback scripts currently force UPLOAD_MALWARE_SCAN_ENABLED=false, CLAMAV_ENABLED=false and YARA_ENABLED=false and strip the malware-scan profile."
+    },
+    {
+      "id": "trustedDeviceV2.write",
+      "title": "Trusted-device V2 receives dual writes from the legacy collection",
+      "envVar": "AUTH_TRUSTED_DEVICE_V2_WRITE_MODE",
+      "enforcedInProduction": false,
+      "requiredValue": "dual_write",
+      "staged": {
+        "reason": "Trusted-device V2 write rollout stays off. Enabling any production V2 cohort requires same-SHA staging proof, green checks, dashboards/alerts, a rollback owner and probes; staging is decommissioned. Legacy User.trustedDevices remains the sole authorization source.",
+        "expires": "2026-12-31"
+      },
+      "codeDefaultProbe": {
+        "module": "server/config/trustedDeviceV2Rollout.js",
+        "export": "getTrustedDeviceV2RolloutConfig",
+        "path": "writeMode",
+        "expected": "off"
+      },
+      "notes": "Template keeps AUTH_TRUSTED_DEVICE_V2_WRITE_MODE=off. Read modes v2_with_legacy_fallback and v2_only are rejected at startup; authoritative V2 reads need a separate cutover."
     }
   ]
 }

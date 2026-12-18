@@ -231,6 +231,50 @@ jobs:
           set -euo pipefail
           node <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
           const emails = process.env.ADMIN_ALLOWLIST_EMAILS;
+          // Resolve the trusted-edge probe header from the host's own env files at
+          // remote runtime. The secret must never be read here or embedded into
+          // the SSM command payload/history.
+          const trustedEdgeProbeSetup = `
+          read_env_value() {
+            key="$1"
+            file="$2"
+            [ -f "$file" ] || return 0
+            grep -E "^[[:space:]]*$key[[:space:]]*=" "$file" 2>/dev/null | tail -n 1 | sed -E "s/^[^=]*=//"
+          }
+          normalize_env_value() {
+            value="$(printf '%s' "$1" | tr -d '\\r')"
+            value="$(printf '%s' "$value" | sed -E 's/[[:space:]]+#.*$//')"
+            value="$(printf '%s' "$value" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+            printf '%s' "$value"
+          }
+          trusted_edge_require=""
+          trusted_edge_header=""
+          trusted_edge_secret=""
+          for trusted_edge_file in /opt/aura/shared/base.env /opt/aura/shared/runtime-secrets.env /opt/aura/shared/release.env; do
+            candidate="$(normalize_env_value "$(read_env_value INVISIBLE_REQUIRE_TRUSTED_EDGE "$trusted_edge_file")")"
+            if [ -n "$candidate" ]; then trusted_edge_require="$candidate"; fi
+            candidate="$(normalize_env_value "$(read_env_value INVISIBLE_TRUSTED_EDGE_HEADER "$trusted_edge_file")")"
+            if [ -n "$candidate" ]; then trusted_edge_header="$candidate"; fi
+            candidate="$(normalize_env_value "$(read_env_value INVISIBLE_TRUSTED_EDGE_SECRET "$trusted_edge_file")")"
+            if [ -n "$candidate" ]; then trusted_edge_secret="$candidate"; fi
+          done
+          trusted_edge_header="$(printf '%s' "$trusted_edge_header" | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$trusted_edge_header" ]; then trusted_edge_header="x-aura-edge-secret"; fi
+          trusted_edge_probe_header=""
+          case "$(printf '%s' "$trusted_edge_require" | tr '[:upper:]' '[:lower:]')" in
+            1|true|yes|on)
+              if ! printf '%s' "$trusted_edge_header" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+                echo "Refusing admin runtime fallback: INVISIBLE_TRUSTED_EDGE_HEADER must be a valid HTTP header token when INVISIBLE_REQUIRE_TRUSTED_EDGE=true." >&2
+                exit 1
+              fi
+              if [ -z "$trusted_edge_secret" ]; then
+                echo "Refusing admin runtime fallback: INVISIBLE_TRUSTED_EDGE_SECRET is required when INVISIBLE_REQUIRE_TRUSTED_EDGE=true." >&2
+                exit 1
+              fi
+              trusted_edge_probe_header="$trusted_edge_header: $trusted_edge_secret"
+              ;;
+          esac
+          `;
           const commands = [
             'set -euo pipefail',
             'RUNTIME_ENV="/opt/aura/shared/runtime-secrets.env"',
@@ -241,9 +285,11 @@ jobs:
             'grep -v -E "^(ADMIN_ALLOWLIST_EMAILS|ADMIN_REQUIRE_ALLOWLIST)=" "${RUNTIME_ENV}" > "${tmp_env}" || true',
             `printf '%s\\n' 'ADMIN_ALLOWLIST_EMAILS=${emails}' 'ADMIN_REQUIRE_ALLOWLIST=true' >> "\${tmp_env}"`,
             'mv "${tmp_env}" "${RUNTIME_ENV}"',
+            trustedEdgeProbeSetup,
             'COMPOSE_PREFIX="docker compose --env-file /opt/aura/shared/base.env --env-file /opt/aura/shared/runtime-secrets.env --env-file /opt/aura/shared/release.env -f /opt/aura/current/infra/aws/docker-compose.ec2.yml"',
             '${COMPOSE_PREFIX} up -d --force-recreate api',
-            'for attempt in $(seq 1 30); do if curl --fail --silent --max-time 5 http://127.0.0.1:5000/health >/dev/null; then exit 0; fi; sleep 2; done',
+            'health_ready() { if [ -n "$trusted_edge_probe_header" ]; then curl --fail --silent --max-time 5 --header "$trusted_edge_probe_header" http://127.0.0.1:5000/health >/dev/null; else curl --fail --silent --max-time 5 http://127.0.0.1:5000/health >/dev/null; fi; }',
+            'for attempt in $(seq 1 30); do if health_ready; then exit 0; fi; sleep 2; done',
             'echo "API did not become healthy after admin allowlist runtime fallback"; ${COMPOSE_PREFIX} logs --tail=100 api; exit 1'
           ];
           process.stdout.write(`${JSON.stringify({ commands }, null, 2)}\n`);

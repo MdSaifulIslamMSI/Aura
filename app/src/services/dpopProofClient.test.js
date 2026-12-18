@@ -130,6 +130,7 @@ describe('createDpopProof client contract', () => {
         expect(payload.htu).toMatch(/\/api\/auth\/session$/);
         expect(payload.htu).not.toContain('?');
         expect(Number.isInteger(payload.iat)).toBe(true);
+        expect(payload).not.toHaveProperty('body_hash');
         // Freshness window is 60s server-side; a client clock skew beyond it
         // would be rejected, so assert the proof is stamped for "now".
         const age = Math.abs(Math.floor(Date.now() / 1000) - payload.iat);
@@ -185,6 +186,62 @@ describe('createDpopProof client contract', () => {
                 configurable: true,
                 value: originalCrypto,
             });
+        }
+    });
+
+    it('embeds a canonical body_hash matching the server session hash', async () => {
+        const { createDpopProof } = await import('./apiBase');
+        const { createHash } = await import('node:crypto');
+
+        const proof = await createDpopProof('POST', '/api/orders', { total: 100, currency: 'INR' });
+        const { payload } = parseProof(proof);
+
+        expect(payload.body_hash).toBe(createHash('sha256')
+            .update('{"currency":"INR","total":100}')
+            .digest('hex'));
+    });
+
+    it('omits body_hash for empty objects and arrays canonicalize like the server', async () => {
+        const { createDpopProof } = await import('./apiBase');
+        const { createHash } = await import('node:crypto');
+
+        const emptyObjectProof = await createDpopProof('POST', '/api/orders', {});
+        expect(parseProof(emptyObjectProof).payload).not.toHaveProperty('body_hash');
+
+        const arrayProof = await createDpopProof('POST', '/api/orders', [{ a: 1 }]);
+        expect(parseProof(arrayProof).payload.body_hash).toBe(createHash('sha256')
+            .update('[{"a":1}]')
+            .digest('hex'));
+    });
+
+    it('requestWithTrace signs the parsed JSON body for both DPoP and replay-guard headers', async () => {
+        const { requestWithTrace } = await import('./apiBase');
+        const { createHash } = await import('node:crypto');
+        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response(JSON.stringify({ ok: true }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' },
+            })
+        );
+
+        try {
+            const response = await requestWithTrace('/orders', {
+                method: 'POST',
+                body: JSON.stringify({ zeta: 1, alpha: { c: 3, b: 2 } }),
+                retries: 0,
+            });
+            expect(response.status).toBe(200);
+
+            const [, init] = fetchMock.mock.calls[0];
+            const headers = new Headers(init.headers);
+            const expectedHash = createHash('sha256')
+                .update('{"alpha":{"b":2,"c":3},"zeta":1}')
+                .digest('hex');
+
+            expect(headers.get('X-Aura-Body-Hash')).toBe(expectedHash);
+            expect(parseProof(headers.get('DPoP')).payload.body_hash).toBe(expectedHash);
+        } finally {
+            fetchMock.mockRestore();
         }
     });
 

@@ -76,6 +76,45 @@ resolve_env_value() {
   printf '%s' "$(normalize_env_value "${value}")"
 }
 
+resolve_trusted_edge_probe_header() {
+  local compose_file="$1"
+  shift
+  local env_files=("$@")
+
+  local require_trusted_edge=""
+  local trusted_edge_header=""
+  local trusted_edge_secret=""
+
+  if [[ -n "${compose_file}" ]]; then
+    require_trusted_edge="$(resolve_runtime_contract_value "INVISIBLE_REQUIRE_TRUSTED_EDGE" "${compose_file}" "${env_files[@]}")"
+    trusted_edge_header="$(resolve_runtime_contract_value "INVISIBLE_TRUSTED_EDGE_HEADER" "${compose_file}" "${env_files[@]}")"
+    trusted_edge_secret="$(resolve_runtime_contract_value "INVISIBLE_TRUSTED_EDGE_SECRET" "${compose_file}" "${env_files[@]}")"
+  else
+    require_trusted_edge="$(resolve_env_value "INVISIBLE_REQUIRE_TRUSTED_EDGE" "${env_files[@]}")"
+    trusted_edge_header="$(resolve_env_value "INVISIBLE_TRUSTED_EDGE_HEADER" "${env_files[@]}")"
+    trusted_edge_secret="$(resolve_env_value "INVISIBLE_TRUSTED_EDGE_SECRET" "${env_files[@]}")"
+  fi
+
+  if ! is_truthy "${require_trusted_edge}"; then
+    return 0
+  fi
+
+  trusted_edge_header="$(to_lower "$(trim "${trusted_edge_header}")")"
+  if [[ -z "${trusted_edge_header}" ]]; then
+    trusted_edge_header="x-aura-edge-secret"
+  fi
+  if ! printf '%s' "${trusted_edge_header}" | grep -Eq "^[!#\$%&'*+.^_\`|~0-9a-z-]+$"; then
+    echo "Refusing deploy: INVISIBLE_TRUSTED_EDGE_HEADER must be a valid HTTP header token when INVISIBLE_REQUIRE_TRUSTED_EDGE=true." >&2
+    return 1
+  fi
+  if [[ -z "${trusted_edge_secret}" ]]; then
+    echo "Refusing deploy: INVISIBLE_TRUSTED_EDGE_SECRET is required when INVISIBLE_REQUIRE_TRUSTED_EDGE=true." >&2
+    return 1
+  fi
+
+  printf '%s: %s' "${trusted_edge_header}" "${trusted_edge_secret}"
+}
+
 upsert_env_value() {
   local file="$1"
   local key="$2"
@@ -197,6 +236,8 @@ restore_previous_release() {
   local restore_failed=false
   local restored_compose_file="${current_dir}/infra/aws/docker-compose.ec2.yml"
   local restored_health_token=""
+  local restored_trusted_edge_header=""
+  local restored_probe_header_ok=false
   local restored_public_host=""
   local restored_api_ready=false
   local restored_edge_ready=false
@@ -288,12 +329,25 @@ restore_previous_release() {
       "${shared_dir}/base.env" \
       "${shared_dir}/runtime-secrets.env" \
       "${shared_dir}/release.env")"
+    restored_trusted_edge_header="$(resolve_trusted_edge_probe_header "${restored_compose_file}" \
+      "${shared_dir}/base.env" \
+      "${shared_dir}/runtime-secrets.env" \
+      "${shared_dir}/release.env")"
+    if [[ $? -eq 0 ]]; then
+      restored_probe_header_ok=true
+    else
+      restore_failed=true
+    fi
     if [[ -z "${restored_health_token}" ]]; then
       restore_failed=true
-    else
+    elif [[ "${restored_probe_header_ok}" == "true" ]]; then
+      local restore_curl_headers=(--header "x-health-token: ${restored_health_token}")
+      if [[ -n "${restored_trusted_edge_header}" ]]; then
+        restore_curl_headers+=(--header "${restored_trusted_edge_header}")
+      fi
       for _ in $(seq 1 12); do
         if curl --fail --silent --show-error --connect-timeout 5 --max-time 15 \
-          --header "x-health-token: ${restored_health_token}" \
+          "${restore_curl_headers[@]}" \
           http://127.0.0.1:5000/health/ready >/dev/null; then
           restored_api_ready=true
           break
@@ -618,9 +672,13 @@ EOF
     return 1
   fi
 
+  local initial_curl_headers=(--header "x-health-token: ${health_ready_token}")
+  if [[ -n "${trusted_edge_probe_header:-}" ]]; then
+    initial_curl_headers+=(--header "${trusted_edge_probe_header}")
+  fi
   for _ in $(seq 1 30); do
     if curl --fail --silent --show-error --connect-timeout 5 --max-time 15 \
-      --header "x-health-token: ${health_ready_token}" \
+      "${initial_curl_headers[@]}" \
       "http://127.0.0.1:${incoming_port}/health/ready" > /dev/null; then
       incoming_ready=true
       break
@@ -838,6 +896,9 @@ upsert_env_value "${staged_base_env}" "AI_MODEL_PROVIDER" "disabled"
 upsert_env_value "${staged_base_env}" "AI_MODEL_PROVIDER_FALLBACKS" ""
 upsert_env_value "${staged_base_env}" "ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA" "false"
 upsert_env_value "${staged_base_env}" "ASSISTANT_COMMERCE_MODEL_SUMMARY_ENABLED" "false"
+upsert_env_value "${staged_base_env}" "INVISIBLE_REQUIRE_TRUSTED_EDGE" "true"
+upsert_env_value "${staged_base_env}" "INVISIBLE_TRUSTED_EDGE_HEADER" "x-aura-origin-verify"
+upsert_env_value "${staged_base_env}" "AUTH_SHIELD_AUDIT_FAIL_CLOSED_CRITICAL" "true"
 
 cat > "${staged_release_env}" <<EOF
 AURA_BACKEND_IMAGE=aura-backend:${release_sha}
@@ -883,6 +944,11 @@ if [[ -z "${health_ready_token}" ]]; then
   echo "Refusing deploy: HEALTH_READY_TOKEN is required for production readiness checks." >&2
   exit 1
 fi
+
+trusted_edge_probe_header="$(resolve_trusted_edge_probe_header "${staged_compose_file}" \
+  "${staged_base_env}" \
+  "${staged_runtime_env}" \
+  "${staged_release_env}")"
 
 assert_no_model_compose_contract "${staged_compose_file}" \
   "${staged_base_env}" \
@@ -1036,9 +1102,13 @@ docker compose \
   up -d --remove-orphans
 
 api_ready=false
+swap_curl_headers=(--header "x-health-token: ${health_ready_token}")
+if [[ -n "${trusted_edge_probe_header:-}" ]]; then
+  swap_curl_headers+=(--header "${trusted_edge_probe_header}")
+fi
 for _ in $(seq 1 30); do
   if curl --fail --silent --show-error --connect-timeout 5 --max-time 15 \
-    --header "x-health-token: ${health_ready_token}" \
+    "${swap_curl_headers[@]}" \
     http://127.0.0.1:5000/health/ready > /dev/null; then
     api_ready=true
     break
