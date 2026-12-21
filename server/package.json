@@ -82,9 +82,9 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@aws-sdk/client-kms": "^3.1187.0",
-    "@aws-sdk/client-s3": "^3.1187.0",
-    "@aws-sdk/client-ssm": "^3.1187.0",
+    "@aws-sdk/client-kms": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/client-ssm": "^3.1189.0",
     "@sentry/node": "^10.74.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "bcryptjs": "^3.0.3",
@@ -96,14 +96,14 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-async-handler": "^1.2.0",
-    "express-rate-limit": "^8.7.5",
+    "express-rate-limit": "^8.7.6",
     "firebase-admin": "^14.6.0",
     "helmet": "^8.3.0",
     "livekit-server-sdk": "^2.20.2",
-    "mongoose": "9.13.3",
+    "mongoose": "9.13.4",
     "node-cron": "^4.6.0",
     "node-domexception": "file:vendor/node-domexception",
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^10.6.6",
     "prom-client": "^15.1.3",
     "qrcode": "^1.5.4",
     "redis": "^6.4.0",
@@ -116,7 +116,7 @@
     "zod": "^4.6.2"
   },
   "optionalDependencies": {
-    "dd-trace": "^6.27.0"
+    "dd-trace": "^6.28.0"
   },
   "overrides": {
     "@isaacs/nonrecursive-glob-match": "1.0.3",
@@ -153,7 +153,7 @@
     "websocket-driver": "^0.8.3"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.5",
+    "@babel/core": "^8.1.7",
     "@babel/preset-env": "^8.1.5",
     "@electron/asar": "^4.3.4",
     "cross-env": "^10.1.0",
