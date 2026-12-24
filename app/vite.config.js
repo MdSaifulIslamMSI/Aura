@@ -46,7 +46,16 @@ const VENDOR_CHUNK_GROUPS = [
   { name: 'vendor-intl', test: /\/node_modules\/(?:react-intl|intl-messageformat|@formatjs\/[^/]+)\// },
   { name: 'vendor-icons', test: /\/node_modules\/lucide-react\// },
   { name: 'vendor-toasts', test: /\/node_modules\/sonner\// },
-  { name: 'vendor-firebase', test: /\/node_modules\/(?:firebase|@firebase\/[^/]+)\// },
+  {
+    name: 'vendor-firebase-analytics',
+    test: /\/node_modules\/(?:firebase\/analytics(?:\/|$)|@firebase\/(?:analytics(?:-compat|-types)?|installations|log_event)(?:\/|$))/,
+    priority: 11,
+    includeDependenciesRecursively: false,
+  },
+  {
+    name: 'vendor-firebase',
+    test: /\/node_modules\/(?:firebase\/(?!analytics(?:\/|$))|@firebase\/(?!analytics(?:-compat|-types)?(?:\/|$)|installations(?:\/|$)|log_event(?:\/|$))[^/]+)\//,
+  },
   { name: 'vendor-motion', test: /\/node_modules\/(?:framer-motion|motion-dom|motion-utils)\// },
   { name: 'vendor-livekit', test: /\/node_modules\/(?:livekit-client|@livekit\/[^/]+)\// },
   { name: 'vendor-markdown', test: /\/node_modules\/(?:react-markdown|remark-[^/]+|micromark[^/]*|mdast-[^/]+|hast-[^/]+|unified|vfile[^/]*|bail|trough|extend|is-plain-obj|ccount|decode-named-character-reference|devlop|longest-streak|markdown-table|property-information|space-separated-tokens|comma-separated-tokens|html-url-attributes|estree-util-is-identifier-name|inline-style-parser|style-to-js|style-to-object|trim-lines|unist-[^/]+|@ungap\/structured-clone)\// },
@@ -248,13 +257,13 @@ export default defineConfig(({ mode }) => {
           groups: [
             ...VENDOR_CHUNK_GROUPS.map((group) => ({
               ...group,
-              priority: 10,
-              includeDependenciesRecursively: true,
+              priority: group.priority ?? 10,
+              includeDependenciesRecursively: group.includeDependenciesRecursively ?? true,
             })),
             {
               debugName: 'aura-app-chunks',
               priority: 0,
-              includeDependenciesRecursively: true,
+              includeDependenciesRecursively: false,
               name: (id) => resolveAppChunk(id),
             },
           ],

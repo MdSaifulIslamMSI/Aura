@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { toast } from 'sonner';
 import { useAuth } from './AuthContext';
 import { useSocketDemand } from './SocketContext';
-import VideoCallOverlay from '../components/features/video/VideoCallOverlay';
+
+const VideoCallOverlay = lazy(() => import('../components/features/video/VideoCallOverlay'));
 import { listingApi, supportApi } from '../services/api';
 import {
     addNativeAppResumeListener,
@@ -1228,19 +1229,21 @@ export const VideoCallProvider = ({ children }) => {
             clearCallError: () => setCallError(''),
         }}>
             {children}
-            <VideoCallOverlay
-                localStream={localStream}
-                remoteStream={remoteStream}
-                callStatus={callStatus}
-                callerInfo={callerInfo}
-                callContext={activeCallContext}
-                callError={callError}
-                callMeta={callMetaValue}
-                onAnswer={answerCall}
-                onHangUp={hangUp}
-                onSwitchCamera={switchCamera}
-                onToggleScreenShare={toggleScreenShare}
-            />
+            <Suspense fallback={null}>
+                <VideoCallOverlay
+                    localStream={localStream}
+                    remoteStream={remoteStream}
+                    callStatus={callStatus}
+                    callerInfo={callerInfo}
+                    callContext={activeCallContext}
+                    callError={callError}
+                    callMeta={callMetaValue}
+                    onAnswer={answerCall}
+                    onHangUp={hangUp}
+                    onSwitchCamera={switchCamera}
+                    onToggleScreenShare={toggleScreenShare}
+                />
+            </Suspense>
         </VideoCallContext.Provider>
     );
 };
