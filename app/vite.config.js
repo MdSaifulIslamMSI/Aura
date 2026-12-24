@@ -40,6 +40,50 @@ const INTERNAL_CHUNK_MATCHERS = [
   { pattern: /\/src\/config\/localePolishMessages\.js$/, chunk: 'market-messages-polish' },
 ]
 
+const VENDOR_CHUNK_GROUPS = [
+  { name: 'vendor-react', test: /\/node_modules\/(?:react|react-dom|scheduler|react-error-boundary)\// },
+  { name: 'vendor-router', test: /\/node_modules\/react-router(?:-dom)?\// },
+  { name: 'vendor-intl', test: /\/node_modules\/(?:react-intl|intl-messageformat|@formatjs\/[^/]+)\// },
+  { name: 'vendor-icons', test: /\/node_modules\/lucide-react\// },
+  { name: 'vendor-toasts', test: /\/node_modules\/sonner\// },
+  {
+    name: 'vendor-firebase-analytics',
+    test: /\/node_modules\/(?:firebase\/analytics(?:\/|$)|@firebase\/(?:analytics(?:-compat|-types)?|installations|log_event)(?:\/|$))/,
+    priority: 11,
+    includeDependenciesRecursively: false,
+  },
+  {
+    name: 'vendor-firebase',
+    test: /\/node_modules\/(?:firebase\/(?!analytics(?:\/|$))|@firebase\/(?!analytics(?:-compat|-types)?(?:\/|$)|installations(?:\/|$)|log_event(?:\/|$))[^/]+)\//,
+  },
+  { name: 'vendor-motion', test: /\/node_modules\/(?:framer-motion|motion-dom|motion-utils)\// },
+  { name: 'vendor-livekit', test: /\/node_modules\/(?:livekit-client|@livekit\/[^/]+)\// },
+  { name: 'vendor-markdown', test: /\/node_modules\/(?:react-markdown|remark-[^/]+|micromark[^/]*|mdast-[^/]+|hast-[^/]+|unified|vfile[^/]*|bail|trough|extend|is-plain-obj|ccount|decode-named-character-reference|devlop|longest-streak|markdown-table|property-information|space-separated-tokens|comma-separated-tokens|html-url-attributes|estree-util-is-identifier-name|inline-style-parser|style-to-js|style-to-object|trim-lines|unist-[^/]+|@ungap\/structured-clone)\// },
+  { name: 'vendor-radix', test: /\/node_modules\/@radix-ui\// },
+]
+
+const resolveAppChunk = (id) => {
+  const matchedInternalChunk = INTERNAL_CHUNK_MATCHERS.find(({ pattern }) => pattern.test(id));
+  if (matchedInternalChunk) return matchedInternalChunk.chunk;
+
+  const localePackMatch = id.match(/\/src\/config\/marketMessagePacks\/([a-z-]+)\.js$/);
+  if (localePackMatch?.[1]) return `market-locale-${localePackMatch[1]}`;
+
+  const icuCatalogMatch = id.match(/\/src\/i18n\/messages\/compiled\/([a-z-]+)\.json$/i);
+  if (icuCatalogMatch?.[1]) return `icu-locale-${icuCatalogMatch[1].toLowerCase()}`;
+
+  const matchedAdminChunk = ADMIN_CHUNK_MATCHERS.find(({ pattern }) => pattern.test(id));
+  if (matchedAdminChunk) return matchedAdminChunk.chunk;
+  if (id.includes('/src/pages/Marketplace/') || id.includes('/src/pages/Listing') || id.includes('/src/components/features/marketplace/')) {
+    return 'marketplace';
+  }
+  if (id.includes('/src/pages/Checkout/') || id.includes('/src/pages/Orders/')) return 'commerce-flow';
+  if (id.includes('/src/pages/Product') || id.includes('/src/components/features/product/')) return 'product-experience';
+  // GlobalSearchBar is statically imported by the entry Navbar; forcing it into
+  // the deferred discovery chunk creates an entry <-> discovery module cycle.
+  if (id.includes('/src/utils/recommendationSignals')) return 'discovery';
+}
+
 const trimValue = (value = '') => (typeof value === 'string' ? value.trim() : '')
 
 const firstNonEmptyValue = (...values) => values.map(trimValue).find(Boolean) || ''
@@ -206,36 +250,25 @@ export default defineConfig(({ mode }) => {
     },
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('/node_modules/react') || id.includes('/node_modules/react-dom') || id.includes('/node_modules/scheduler')) {
-            return 'vendor-react';
-          }
-          if (id.includes('/node_modules/react-router')) return 'vendor-router';
-          if (id.includes('/node_modules/lucide-react')) return 'vendor-icons';
-          if (id.includes('/node_modules/sonner')) return 'vendor-toasts';
-          if (id.includes('/node_modules/firebase')) return 'vendor-firebase';
-          if (id.includes('/node_modules/framer-motion')) return 'vendor-motion';
-          if (id.includes('/node_modules/livekit-client')) return 'vendor-livekit';
-          if (id.includes('/node_modules/react-markdown') || id.includes('/node_modules/remark-gfm')) return 'vendor-markdown';
-          if (id.includes('/node_modules/@radix-ui')) return 'vendor-radix';
-
-          const matchedInternalChunk = INTERNAL_CHUNK_MATCHERS.find(({ pattern }) => pattern.test(id));
-          if (matchedInternalChunk) return matchedInternalChunk.chunk;
-
-          const localePackMatch = id.match(/\/src\/config\/marketMessagePacks\/([a-z-]+)\.js$/);
-          if (localePackMatch?.[1]) return `market-locale-${localePackMatch[1]}`;
-
-          const icuCatalogMatch = id.match(/\/src\/i18n\/messages\/compiled\/([a-z-]+)\.json$/i);
-          if (icuCatalogMatch?.[1]) return `icu-locale-${icuCatalogMatch[1].toLowerCase()}`;
-
-          const matchedAdminChunk = ADMIN_CHUNK_MATCHERS.find(({ pattern }) => pattern.test(id));
-          if (matchedAdminChunk) return matchedAdminChunk.chunk;
-          if (id.includes('/src/pages/Marketplace/') || id.includes('/src/pages/Listing') || id.includes('/src/components/features/marketplace/')) {
-            return 'marketplace';
-          }
-          if (id.includes('/src/pages/Checkout/') || id.includes('/src/pages/Orders/')) return 'commerce-flow';
-          if (id.includes('/src/pages/Product') || id.includes('/src/components/features/product/')) return 'product-experience';
-          if (id.includes('/src/components/shared/GlobalSearchBar') || id.includes('/src/utils/recommendationSignals')) return 'discovery';
+        // Vite 8 / Rolldown migrates output.manualChunks into a single
+        // codeSplitting group with includeDependenciesRecursively enabled.
+        // Declaring vendor families first keeps their dependency closures
+        // (markdown parsers, motion internals, Firebase SDK) out of route
+        // chunks so admin-dashboard is not the de facto shared chunk.
+        codeSplitting: {
+          groups: [
+            ...VENDOR_CHUNK_GROUPS.map((group) => ({
+              ...group,
+              priority: group.priority ?? 10,
+              includeDependenciesRecursively: group.includeDependenciesRecursively ?? true,
+            })),
+            {
+              debugName: 'aura-app-chunks',
+              priority: 0,
+              includeDependenciesRecursively: false,
+              name: (id) => resolveAppChunk(id),
+            },
+          ],
         },
       },
     },

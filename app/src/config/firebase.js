@@ -10,7 +10,6 @@ import {
     setPersistence,
     TwitterAuthProvider,
 } from "firebase/auth";
-import { getAnalytics } from "firebase/analytics";
 import { isCapacitorNativeRuntime } from "../utils/nativeRuntime";
 import {
     HOSTED_DEPLOYMENT_HOST_SUFFIXES,
@@ -280,11 +279,17 @@ if (!hasRequiredConfig) {
         }
 
         if (typeof window !== 'undefined' && enableFirebaseAnalytics) {
-            try {
-                analytics = getAnalytics(app);
-            } catch {
-                analytics = null;
-            }
+            void import('firebase/analytics')
+                .then(({ getAnalytics }) => {
+                    try {
+                        analytics = getAnalytics(app);
+                    } catch {
+                        analytics = null;
+                    }
+                })
+                .catch(() => {
+                    analytics = null;
+                });
         }
     } catch (error) {
         firebaseInitError = error;
