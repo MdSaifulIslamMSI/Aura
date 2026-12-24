@@ -42,6 +42,9 @@ def androidDefaultWebClientId = resolveStringEnv('AURA_ANDROID_DEFAULT_WEB_CLIEN
 android {
     namespace = "com.aura.marketplace.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        resValues = true
+    }
     signingConfigs {
         release {
             if (hasReleaseKeystore) {

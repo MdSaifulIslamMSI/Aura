@@ -253,6 +253,7 @@ jobs:
             echo "desktop=${desktop}"
             echo "frontend=${frontend}"
             echo "gateway=${gateway}"
+            echo "android=${android}"
           } >> "$GITHUB_OUTPUT"
 
           {
@@ -261,6 +262,7 @@ jobs:
             echo "- desktop: ${desktop}"
             echo "- frontend: ${frontend}"
             echo "- gateway: ${gateway}"
+            echo "- android: ${android}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   artifact-guard:
