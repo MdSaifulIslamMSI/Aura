@@ -79,7 +79,9 @@ const resolveAppChunk = (id) => {
   }
   if (id.includes('/src/pages/Checkout/') || id.includes('/src/pages/Orders/')) return 'commerce-flow';
   if (id.includes('/src/pages/Product') || id.includes('/src/components/features/product/')) return 'product-experience';
-  if (id.includes('/src/components/shared/GlobalSearchBar') || id.includes('/src/utils/recommendationSignals')) return 'discovery';
+  // GlobalSearchBar is statically imported by the entry Navbar; forcing it into
+  // the deferred discovery chunk creates an entry <-> discovery module cycle.
+  if (id.includes('/src/utils/recommendationSignals')) return 'discovery';
 }
 
 const trimValue = (value = '') => (typeof value === 'string' ? value.trim() : '')
