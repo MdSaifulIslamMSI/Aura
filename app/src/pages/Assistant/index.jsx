@@ -457,12 +457,15 @@ const AssistantPage = () => {
             },
         ];
     }, [intl, latestAssistantMessage, supportsSpeechInput, voiceSessionConfig, voiceSessionError]);
+    // These three ids are in the committed catalogs; keeping them on
+    // intl.formatMessage preserves translations and lets catalog generation
+    // discover them. Only the new browser-fallback label uses stableT.
     const capabilityStatusLabels = useMemo(() => ({
-        available: stableT('assistant.capability.available', {}, 'Available'),
+        available: intl.formatMessage({ id: 'assistant.capability.available', defaultMessage: 'Available' }),
         fallback: stableT('assistant.capability.browserFallback', {}, 'Browser fallback'),
-        unavailable: stableT('assistant.capability.unavailable', {}, 'Unavailable'),
-        checking: stableT('assistant.capability.checking', {}, 'Checking'),
-    }), [stableT]);
+        unavailable: intl.formatMessage({ id: 'assistant.capability.unavailable', defaultMessage: 'Unavailable' }),
+        checking: intl.formatMessage({ id: 'assistant.capability.checking', defaultMessage: 'Checking' }),
+    }), [intl, stableT]);
     const assistantReadinessCopy = useMemo(() => {
         if (voiceSessionError) {
             return voiceSessionError;
