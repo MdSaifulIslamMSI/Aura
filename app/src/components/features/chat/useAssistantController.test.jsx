@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/context/AuthContext';
 import { WishlistContext } from '@/context/WishlistContext';
@@ -40,12 +40,20 @@ const createDeferred = () => {
     return { promise, reject, resolve };
 };
 
+const locationRef = { current: null };
+
+const LocationSpy = () => {
+    locationRef.current = useLocation();
+    return null;
+};
+
 const wrapper = ({ children }) => (
     <IntlProvider locale="en" messages={{}}>
         <MemoryRouter initialEntries={['/assistant?from=%2Fproducts']}>
             <AuthContext.Provider value={{ isAuthenticated: false }}>
                 <WishlistContext.Provider value={{ wishlistItems: [] }}>
                     {children}
+                    <LocationSpy />
                 </WishlistContext.Provider>
             </AuthContext.Provider>
         </MemoryRouter>
@@ -57,6 +65,7 @@ describe('useAssistantController request ownership', () => {
         vi.restoreAllMocks();
         mocks.streamMessage.mockReset();
         mocks.sendMessage.mockReset();
+        locationRef.current = null;
         resetChatStoreForTests();
         resetCommerceStoreForTests();
     });
@@ -161,5 +170,43 @@ describe('useAssistantController request ownership', () => {
         expect(sessionState.isLoading).toBe(false);
         expect(sessionState.messages.some((message) => message.isStreaming)).toBe(false);
         expect(sessionState.messages.some((message) => /live assistant is unavailable/i.test(message.text))).toBe(false);
+    });
+
+    it('answers an unauthenticated 401 with a truthful sign-in action instead of an offline fallback', async () => {
+        mocks.streamMessage.mockRejectedValue(Object.assign(new Error('Not authorized, no session'), { status: 401 }));
+        const { result } = renderHook(() => useAssistantController(), { wrapper });
+
+        await act(async () => {
+            await result.current.handleUserInput('find phones under 20000');
+        });
+
+        const state = useChatStore.getState();
+        const sessionState = state.sessionStateById[state.activeSessionId];
+        const lastMessage = sessionState.messages[sessionState.messages.length - 1];
+        expect(lastMessage.text).toMatch(/sign in to chat/i);
+        expect(lastMessage.text).not.toMatch(/unavailable|offline/i);
+        expect(sessionState.primaryAction).toMatchObject({ kind: 'sign-in' });
+        expect(sessionState.status).toBe('idle');
+
+        act(() => {
+            result.current.handleAction(sessionState.primaryAction);
+        });
+        expect(locationRef.current.pathname).toBe('/login');
+        expect(locationRef.current.state?.from).toMatchObject({
+            pathname: '/assistant',
+            search: '?from=%2Fproducts',
+        });
+    });
+
+    it('routes a guest Checkout action to sign-in with checkout as the return target', () => {
+        const { result } = renderHook(() => useAssistantController(), { wrapper });
+
+        act(() => {
+            result.current.handleAction({ id: 'prepare-checkout', kind: 'prepare-checkout' });
+        });
+
+        expect(locationRef.current.pathname).toBe('/login');
+        expect(locationRef.current.state?.from).toMatchObject({ pathname: '/checkout' });
+        expect(mocks.sendMessage).not.toHaveBeenCalled();
     });
 });

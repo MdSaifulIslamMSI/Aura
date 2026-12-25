@@ -27,6 +27,20 @@ import { createAssistantActionRegistry } from './assistantActionRegistry';
 
 const MAX_HISTORY_ENTRIES = 12;
 
+// Production keeps the assistant endpoint authenticated. A 401 is a missing
+// session, not an outage: tell the user to sign in and give them the route.
+const AUTH_REQUIRED_MESSAGE = 'Sign in to chat with the live shopping assistant. Product search, comparisons, and cart help need your account.';
+const AUTH_REQUIRED_ACTION = createChatAction('sign-in', 'Sign in to chat', {}, 'primary');
+const buildAuthRequiredAssistantTurn = () => ({
+    intent: 'auth_required',
+    confidence: 1,
+    decision: 'respond',
+    response: AUTH_REQUIRED_MESSAGE,
+    actions: [],
+    ui: { surface: 'plain_answer' },
+    followUps: [],
+});
+
 const extractProductIdFromPath = (pathname = '') => {
     const match = String(pathname || '').match(/^\/product\/([^/?#]+)/i);
     return match?.[1] ? String(match[1]).trim() : null;
@@ -110,6 +124,13 @@ const buildSurfaceActions = ({
         return {
             primaryAction: null,
             secondaryActions: followUpActions,
+        };
+    }
+
+    if (assistantTurn?.intent === 'auth_required') {
+        return {
+            primaryAction: AUTH_REQUIRED_ACTION,
+            secondaryActions: [],
         };
     }
 
@@ -956,6 +977,31 @@ export const useAssistantController = () => {
                 return;
             }
 
+            // A missing or expired session is not a service outage: answer
+            // with the sign-in route instead of inventing an offline reply.
+            if (Number(error?.status) === 401) {
+                finalizeAssistantStream(streamMessageId, {
+                    text: AUTH_REQUIRED_MESSAGE,
+                    mode: 'explore',
+                    cartSummary: cartSummary || null,
+                    primaryAction: AUTH_REQUIRED_ACTION,
+                    secondaryActions: [],
+                    activeProductId: null,
+                    providerInfo: {
+                        name: 'local',
+                        model: 'auth-required',
+                    },
+                    providerCapabilities: {
+                        textInput: true,
+                        imageInput: false,
+                        audioInput: false,
+                    },
+                    decision: 'respond',
+                    assistantTurn: buildAuthRequiredAssistantTurn(),
+                }, initiatingSessionId);
+                return;
+            }
+
             clearTurnActions(initiatingSessionId);
             const fallback = buildUnavailableAssistantResponse(cleanedText, {
                 hasMedia: safeImages.length > 0 || safeAudio.length > 0,
@@ -1065,6 +1111,19 @@ export const useAssistantController = () => {
     const handleAction = useCallback((action) => {
         if (!action?.kind) return;
 
+        if (action.kind === 'sign-in') {
+            navigate('/login', {
+                state: {
+                    from: {
+                        pathname: location.pathname,
+                        search: location.search,
+                        hash: location.hash,
+                    },
+                },
+            });
+            return;
+        }
+
         if (action.kind === 'retry') {
             const lastUserMessage = [...(Array.isArray(conversationHistory) ? conversationHistory : [])]
                 .reverse()
@@ -1141,6 +1200,19 @@ export const useAssistantController = () => {
         }
 
         if (action.kind === 'prepare-checkout') {
+            // Checkout is an account action; guests go straight to sign-in
+            // with checkout as the return target, matching "Go to checkout".
+            if (!isAuthenticated) {
+                navigate('/login', {
+                    state: {
+                        from: {
+                            pathname: '/checkout',
+                        },
+                    },
+                });
+                return;
+            }
+
             const initiatingSessionId = activeSessionIdRef.current;
             const focusEpoch = sessionFocusEpochRef.current;
             const {
@@ -1181,21 +1253,29 @@ export const useAssistantController = () => {
                 presentAssistantTurn(safeTurn, response, null, {
                     sessionId: initiatingSessionId,
                 });
-            }).catch(() => {
+            }).catch((error) => {
                 if (!isCurrentRequest()) return;
-                presentAssistantTurn({
-                    intent: 'navigation',
-                    confidence: 1,
-                    decision: 'respond',
-                    response: 'Checkout confirmation is unavailable right now. Please try again.',
-                    actions: [],
-                    ui: {
-                        surface: 'plain_answer',
+                const sessionExpired = Number(error?.status) === 401;
+                presentAssistantTurn(
+                    sessionExpired
+                        ? buildAuthRequiredAssistantTurn()
+                        : {
+                            intent: 'navigation',
+                            confidence: 1,
+                            decision: 'respond',
+                            response: 'Checkout confirmation is unavailable right now. Please try again.',
+                            actions: [],
+                            ui: {
+                                surface: 'plain_answer',
+                            },
+                            followUps: ['View cart'],
+                        },
+                    sessionExpired ? { providerInfo: { name: 'local', model: 'auth-required' } } : {},
+                    null,
+                    {
+                        sessionId: initiatingSessionId,
                     },
-                    followUps: ['View cart'],
-                }, {}, null, {
-                    sessionId: initiatingSessionId,
-                });
+                );
             }).finally(() => {
                 if (isCurrentRequest()) {
                     requestStateBySessionRef.current.set(initiatingSessionId, {
@@ -1237,8 +1317,13 @@ export const useAssistantController = () => {
         context.lastOrderId,
         context.activeProductId,
         handleUserInput,
+        isAuthenticated,
         isCurrentSessionRequest,
         lastAssistantTurn,
+        location.hash,
+        location.pathname,
+        location.search,
+        navigate,
         ownsActionFocus,
         pendingConfirmation?.token,
         presentAssistantTurn,
