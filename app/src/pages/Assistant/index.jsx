@@ -467,8 +467,15 @@ const AssistantPage = () => {
         checking: intl.formatMessage({ id: 'assistant.capability.checking', defaultMessage: 'Checking' }),
     }), [intl, stableT]);
     const assistantReadinessCopy = useMemo(() => {
+        if (voiceSessionError === 'auth_required') {
+            return stableT(
+                'assistant.readiness.signInForLiveFeatures',
+                {},
+                'Sign in to use live chat, voice intake, and voice output. Catalog search, cart totals, and app navigation remain available without an account.',
+            );
+        }
         if (voiceSessionError) {
-            return voiceSessionError;
+            return intl.formatMessage(composerMessages.voiceWarmupError);
         }
         if (!voiceSessionConfig) {
             return intl.formatMessage({
@@ -635,16 +642,18 @@ const AssistantPage = () => {
             if (cancelled) return;
             setVoiceSessionConfig(payload || null);
             setVoiceSessionError('');
-        }).catch(() => {
+        }).catch((error) => {
             if (cancelled) return;
             setVoiceSessionConfig(null);
-            setVoiceSessionError(intl.formatMessage(composerMessages.voiceWarmupError));
+            // Guests hit the authenticated voice route on load; say that
+            // plainly instead of claiming the surface is "warming up" forever.
+            setVoiceSessionError(Number(error?.status) === 401 ? 'auth_required' : 'unavailable');
         });
 
         return () => {
             cancelled = true;
         };
-    }, [activeVoiceLocale, intl, isAuthenticated]);
+    }, [activeVoiceLocale, isAuthenticated]);
 
     useEffect(() => {
         setIsSidebarOpen(false);
