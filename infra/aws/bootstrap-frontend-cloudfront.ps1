@@ -67,12 +67,13 @@ function Assert-AbsoluteHttpsOrigin {
 function Ensure-CloudFrontFunction {
     param(
         [string]$FunctionName,
-        [string]$Code
+        [string]$Code,
+        [string]$Comment = "Aura frontend SPA fallback rewrite"
     )
 
     $codeFile = Join-Path $env:TEMP "$FunctionName.js"
     $configFile = Write-JsonFile -Name "$FunctionName-config.json" -Value @{
-        Comment = "Aura frontend SPA fallback rewrite"
+        Comment = $Comment
         Runtime = "cloudfront-js-2.0"
     }
     $Code | Set-Content -LiteralPath $codeFile -Encoding ascii
@@ -119,6 +120,34 @@ function Ensure-CloudFrontFunction {
         --output json | ConvertFrom-Json
 
     return $published.FunctionSummary.FunctionMetadata.FunctionARN
+}
+
+function Ensure-CloudFrontResponseHeadersPolicy {
+    param(
+        [string]$Name,
+        [string]$ConfigFile
+    )
+
+    $policies = aws cloudfront list-response-headers-policies --type custom --output json | ConvertFrom-Json
+    $existing = Get-FirstCloudFrontItem -Collection @(
+        $policies.ResponseHeadersPolicyList.Items |
+            Where-Object { $null -ne $_ -and $_.Name -eq $Name }
+    )
+
+    if ($null -ne $existing) {
+        $current = aws cloudfront get-response-headers-policy --id $existing.Id --output json | ConvertFrom-Json
+        $updated = aws cloudfront update-response-headers-policy `
+            --id $existing.Id `
+            --if-match $current.ETag `
+            --response-headers-policy-config "file://$ConfigFile" `
+            --output json | ConvertFrom-Json
+        return $updated.ResponseHeadersPolicy.Id
+    }
+
+    $created = aws cloudfront create-response-headers-policy `
+        --response-headers-policy-config "file://$ConfigFile" `
+        --output json | ConvertFrom-Json
+    return $created.ResponseHeadersPolicy.Id
 }
 
 function New-ProxyCacheBehavior {
@@ -183,6 +212,20 @@ $resolvedBucketName = if ([string]::IsNullOrWhiteSpace($BucketName)) {
 }
 $backendOriginUri = Assert-AbsoluteHttpsOrigin -Value $BackendOrigin
 
+$renderSecurityConfigScript = Join-Path $PSScriptRoot "../../scripts/aws/render-cloudfront-security-config.mjs"
+if (-not (Test-Path -LiteralPath $renderSecurityConfigScript)) {
+    throw "Missing CloudFront security config renderer: $renderSecurityConfigScript"
+}
+$securityFunctionCodeFile = Join-Path $env:TEMP "$StackPrefix-frontend-security-headers.generated.js"
+$responseHeadersPolicyConfigFile = Join-Path $env:TEMP "$StackPrefix-frontend-response-headers.generated.json"
+& node $renderSecurityConfigScript `
+    --stack-prefix $StackPrefix `
+    --function-code $securityFunctionCodeFile `
+    --policy-config $responseHeadersPolicyConfigFile
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to render the CloudFront security headers configuration from the canonical frontend contract."
+}
+
 aws s3api head-bucket --bucket $resolvedBucketName --region $AwsRegion | Out-Null
 
 $originId = "$StackPrefix-frontend-s3-origin"
@@ -190,6 +233,8 @@ $backendOriginId = "$StackPrefix-backend-origin"
 $originDomain = "$resolvedBucketName.s3.$AwsRegion.amazonaws.com"
 $oacName = "$StackPrefix-frontend-oac"
 $functionName = "$StackPrefix-frontend-spa-rewrite"
+$securityHeadersFunctionName = "$StackPrefix-frontend-security-headers"
+$responseHeadersPolicyName = "$StackPrefix-frontend-response-headers"
 $spaRewriteFunctionCode = @'
 function handler(event) {
     var request = event.request;
@@ -214,6 +259,13 @@ function handler(event) {
 }
 '@
 $spaRewriteFunctionArn = Ensure-CloudFrontFunction -FunctionName $functionName -Code $spaRewriteFunctionCode
+$securityHeadersFunctionArn = Ensure-CloudFrontFunction `
+    -FunctionName $securityHeadersFunctionName `
+    -Code (Get-Content -LiteralPath $securityFunctionCodeFile -Raw) `
+    -Comment "Aura storefront canonical Content-Security-Policy header"
+$responseHeadersPolicyId = Ensure-CloudFrontResponseHeadersPolicy `
+    -Name $responseHeadersPolicyName `
+    -ConfigFile $responseHeadersPolicyConfigFile
 
 $originAccessControls = aws cloudfront list-origin-access-controls --output json | ConvertFrom-Json
 $originAccessControl = Get-FirstCloudFrontItem -Collection @(
@@ -308,7 +360,7 @@ if ($null -eq $distributionSummary) {
             TargetOriginId = $originId
             ViewerProtocolPolicy = "redirect-to-https"
             CachePolicyId = "658327ea-f89d-4fab-a63d-7e88639e58f6"
-            ResponseHeadersPolicyId = "67f7725c-6f97-4210-82d7-5512b31e9d03"
+            ResponseHeadersPolicyId = $responseHeadersPolicyId
             Compress = $true
             AllowedMethods = @{
                 Quantity = 3
@@ -330,11 +382,15 @@ if ($null -eq $distributionSummary) {
                 Quantity = 0
             }
             FunctionAssociations = @{
-                Quantity = 1
+                Quantity = 2
                 Items = @(
                     @{
                         EventType = "viewer-request"
                         FunctionARN = $spaRewriteFunctionArn
+                    },
+                    @{
+                        EventType = "viewer-response"
+                        FunctionARN = $securityHeadersFunctionArn
                     }
                 )
             }
@@ -421,12 +477,17 @@ $distributionConfig.Origins = @{
     Quantity = 2
     Items = @($s3Origin, $backendOriginConfig)
 }
+$distributionConfig.DefaultCacheBehavior.ResponseHeadersPolicyId = $responseHeadersPolicyId
 $distributionConfig.DefaultCacheBehavior.FunctionAssociations = @{
-    Quantity = 1
+    Quantity = 2
     Items = @(
         @{
             EventType = "viewer-request"
             FunctionARN = $spaRewriteFunctionArn
+        },
+        @{
+            EventType = "viewer-response"
+            FunctionARN = $securityHeadersFunctionArn
         }
     )
 }
@@ -518,3 +579,5 @@ Write-Host "Distribution ARN: $distributionArn"
 Write-Host "HTTPS URL: https://$distributionDomainName"
 Write-Host "Origin bucket: $resolvedBucketName"
 Write-Host "Origin access control: $($originAccessControl.Id)"
+Write-Host "Response headers policy: $responseHeadersPolicyName ($responseHeadersPolicyId)"
+Write-Host "Security headers function: $securityHeadersFunctionName"

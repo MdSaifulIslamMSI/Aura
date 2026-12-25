@@ -5,8 +5,8 @@ import process from 'node:process';
  * header that names the CURRENT backend origin — and no other CloudFront edge.
  *
  * Why this exists: the repository can regenerate every CSP copy and stay
- * internally consistent while a lane serves a stale one in production. Two real
- * instances of that gap:
+ * internally consistent while a lane serves a stale or missing one in
+ * production. Two real instances of that gap:
  *
  *   - Cloudflare Pages merges every matching `_headers` block by appending, so
  *     the duplicated security set pushed the ~3 KB CSP past Cloudflare's header
@@ -15,9 +15,11 @@ import process from 'node:process';
  *     re-applied, which CI never triggers, so the served header stayed pinned to
  *     the previous origin after a successful origin swap.
  *
- * A lane with no CSP header is reported but not failed: GitHub Pages cannot set
- * custom headers, and those lanes fall back to the meta CSP in index.html,
- * which the CSP drift gate already keeps in sync.
+ * The single authoritative production storefront lane is AWS S3 + CloudFront.
+ * Its bootstrap attaches a response headers policy plus a viewer-response
+ * CloudFront Function that injects the canonical CSP, so a missing header is a
+ * broken lane and fails this blocking gate. Preview-only lanes are not passed
+ * here.
  */
 
 const TIMEOUT_MS = Number(process.env.HEADER_CHECK_TIMEOUT_MS || 20000);
@@ -64,10 +66,19 @@ const checkLane = async ({ label, url }, expectedOrigin) => {
             label,
             url,
             status: response.status,
-            mode: 'meta-only',
+            mode: 'missing',
             cspLength: 0,
-            findings: [],
+            findings: [
+                `${label} (${url}) did not serve a Content-Security-Policy header (HTTP ${response.status}). `
+                + 'The CloudFront security headers function or response headers policy association is missing.'
+            ],
         };
+    }
+
+    if (!csp.includes("frame-ancestors 'none'")) {
+        findings.push(
+            `${label} (${url}) served a CSP header without frame-ancestors 'none'.`
+        );
     }
 
     if (!csp.includes(expectedOrigin)) {
@@ -112,7 +123,6 @@ const main = async () => {
     console.log('');
 
     const failures = [];
-    const metaOnly = [];
     const attempts = Number(process.env.HEADER_CHECK_ATTEMPTS || 4);
     const delayMs = Number(process.env.HEADER_CHECK_DELAY_MS || 15000);
 
@@ -149,19 +159,10 @@ const main = async () => {
 
         console.log(`  ${result.mode.padEnd(9)} HTTP ${result.status}  ${result.url}`);
 
-        if (result.mode === 'meta-only') {
-            metaOnly.push(result.url);
-        }
-
         failures.push(...result.findings);
     }
 
     console.log('');
-
-    if (metaOnly.length > 0) {
-        console.log(`Lanes relying on the meta CSP only: ${metaOnly.join(', ')}`);
-        console.log('');
-    }
 
     if (failures.length > 0) {
         console.error('Served-header contract violated:');
@@ -171,13 +172,14 @@ const main = async () => {
         console.error('');
         console.error('A lane can pass the in-repo CSP drift gate and still serve a stale or missing');
         console.error('CSP header, because that gate only reads committed files. Regenerating config');
-        console.error('does not re-apply a host-side header on its own: Render routes and headers now');
-        console.error('come from scripts/render/sync-render-edge-config.mjs, and Cloudflare Pages');
-        console.error('only picks up _headers on a new upload.');
+        console.error('does not re-apply a host-side header on its own: CloudFront gets its headers');
+        console.error('from scripts/aws/render-cloudfront-security-config.mjs through');
+        console.error('infra/aws/bootstrap-frontend-cloudfront.ps1, and Netlify/Vercel previews');
+        console.error('only apply headers on a new upload.');
         process.exit(1);
     }
 
-    console.log('All lanes serve a CSP header naming the current backend origin.');
+    console.log('All lanes serve a CSP header with frame-ancestors \'none\' naming the current backend origin.');
 };
 
 await main();
