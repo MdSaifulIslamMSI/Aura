@@ -35,13 +35,15 @@ const { isAgentLoopEnabled, runAgentLoop } = require('./agentLoopService');
 const { getLocalVectorIndexHealth, searchProductVectorIndex } = require('./localProductVectorIndexService');
 const { buildKnowledgeAnswerText, resolveAppCapabilityAnswer, retrieveCommerceKnowledge } = require('./commerceKnowledgeRagService');
 const { getRecommendationsForAssistant: getHybridRecommendationsForAssistant } = require('../recommendationService');
+const { CORE_CATEGORY_EXCLUSION_PATTERNS } = require('../../utils/recommendationConstants');
 
 const ROUTE_GENERAL = 'GENERAL';
 const ROUTE_ECOMMERCE = 'ECOMMERCE_SEARCH';
 const ROUTE_ACTION = 'ACTION';
 const HOSTED_GEMMA_PROVIDER = 'gemini';
 const HOSTED_GEMMA_MODEL_TOKEN = 'gemma';
-const ACTION_ROUTE_PATTERN = /\b(add .* cart|remove .* cart|remove (?:the )?(?:(?:first|second|third|fourth|fifth|last|\d+(?:st|nd|rd|th)?) )?(?:item|product)|cart (?:subtotal|total|summary)|(?:subtotal|total|summary) (?:of|for) (?:my )?cart|what(?:'s| is) in (?:my )?cart|checkout|buy now|track (my )?(?:order|package)|order status|where (?:is|are) (?:my )?(?:order|package)|(?:my )?(?:order|package) (?:is )?(?:late|delayed|missing|stuck)|cancel (my )?order|return (my )?order|refund (my )?order|replace (my )?order|apply .*coupon|use .*coupon|support|(?:open|show|view|go to|take me to) (?:my )?(?:cart|checkout|support|orders?|wishlist|account|profile))\b/i;
+const CART_REVIEW_PATTERN = /\b(?:(?:review|summari[sz]e|check|audit|inspect)\s+(?:my\s+|the\s+)?cart|cart\s+(?:review|subtotal|total|summary)|(?:subtotal|total|summary)\s+(?:of|for|from)\s+(?:my\s+)?cart|what(?:'s| is)\s+in\s+(?:my\s+)?cart)\b/i;
+const ACTION_ROUTE_PATTERN = /\b(add .* cart|remove .* cart|remove (?:the )?(?:(?:first|second|third|fourth|fifth|last|\d+(?:st|nd|rd|th)?) )?(?:item|product)|(?:review|summari[sz]e|check|audit|inspect) (?:my |the )?cart|cart (?:review|subtotal|total|summary)|(?:subtotal|total|summary) (?:of|for|from) (?:my )?cart|what(?:'s| is) in (?:my )?cart|checkout|buy now|track (my )?(?:order|package)|order status|where (?:is|are) (?:my )?(?:order|package)|(?:my )?(?:order|package) (?:is )?(?:late|delayed|missing|stuck)|cancel (my )?order|return (my )?order|refund (my )?order|replace (my )?order|apply .*coupon|use .*coupon|support|(?:open|show|view|go to|take me to) (?:my )?(?:cart|checkout|support|orders?|wishlist|account|profile))\b/i;
 const COMMERCE_CONTEXT_INTENTS = new Set(['product_search', 'product_selection']);
 const FOLLOW_UP_REFINEMENT_PATTERN = /^(?:no\b|not\b|only\b|instead\b|more\b|another\b|else\b|different\b|similar\b|cheaper\b|budget\b|premium\b|show\b|in\b|for\b|under\b|above\b|around\b|within\b|prefer\b|want\b)/i;
 const COMMERCE_COMPARISON_PATTERN = /\b(which|best|better|compare|comparison|difference|different|rating|rated|review|reviews|why|worth|spec|specs|feature|features|camera|battery|display|ram|storage|faster|slower|cheapest|highest|lowest|top)\b/i;
@@ -495,6 +497,26 @@ const inferStructuredRetrievalFilters = ({ payload = {}, message = '', assistant
         requiredTerms: Array.isArray(inferred.requiredTerms) ? inferred.requiredTerms : [],
     };
 };
+const ACCESSORY_ATTACHMENT_PREFIX_PATTERN = /\b(?:with|including|includes|comes?\s+with|plus|free)\s+(?:a\s+|an\s+|the\s+)?$/i;
+// "phones under 30000" should not surface chargers or watch accessories, but
+// "phone charger under 5000" explicitly asks for the accessory and must not be
+// filtered out. "phone with charger" stays a phone request.
+const resolveCoreCategoryExclusionPattern = ({ message = '', filters = {} } = {}) => {
+    const category = safeString(filters?.category || '').toLowerCase();
+    const pattern = CORE_CATEGORY_EXCLUSION_PATTERNS[category];
+    if (!(pattern instanceof RegExp)) return null;
+    const normalizedMessage = safeString(message).toLowerCase();
+    const accessoryMatch = normalizedMessage.match(pattern);
+    if (accessoryMatch) {
+        const prefix = normalizedMessage.slice(Math.max(0, accessoryMatch.index - 24), accessoryMatch.index);
+        if (!ACCESSORY_ATTACHMENT_PREFIX_PATTERN.test(prefix)) return null;
+    }
+    return pattern;
+};
+const withCoreCategoryExclusion = ({ message = '', filters = {} } = {}) => {
+    const excludeTitlePattern = resolveCoreCategoryExclusionPattern({ message, filters });
+    return excludeTitlePattern ? { ...filters, excludeTitlePattern } : filters;
+};
 const hasActiveRetrievalFilters = (filters = {}) => Boolean(
     safeString(filters?.category || '')
     || safeString(filters?.brand || '')
@@ -504,6 +526,7 @@ const hasActiveRetrievalFilters = (filters = {}) => Boolean(
     || typeof filters?.inStock === 'boolean'
     || normalizeRetrievalSortBy(filters?.sortBy || '')
     || Array.isArray(filters?.requiredTerms) && filters.requiredTerms.length > 0
+    || filters?.excludeTitlePattern instanceof RegExp
 );
 const matchesCategoryFilter = (requestedCategory = '', productCategory = '') => {
     const normalizedCategory = safeString(requestedCategory || '').toLowerCase();
@@ -528,6 +551,12 @@ const matchesRetrievalFilters = (product = {}, filters = {}) => {
         ...(Array.isArray(product?.specifications) ? product.specifications.map((entry) => `${entry?.key || ''} ${entry?.value || ''}`) : []),
     ].map((entry) => safeString(entry).toLowerCase()).join(' ');
 
+    if (filters?.excludeTitlePattern instanceof RegExp) {
+        const titleText = `${safeString(product?.title || '')} ${safeString(product?.displayTitle || '')}`;
+        if (filters.excludeTitlePattern.test(titleText)) {
+            return false;
+        }
+    }
     if (normalizedCategory) {
         if (!matchesCategoryFilter(normalizedCategory, product?.category)) {
             return false;
@@ -965,6 +994,21 @@ const COMMERCE_RESPONSE_SCHEMA = {
     required: ['answer', 'productIds'],
 };
 
+const SENSITIVE_GROUNDING_HEALTH_KEY = /^(?:api[_-]?key|.*token.*|.*secret.*|password|authorization|cookie)$/i;
+const sanitizeGroundingHealth = (value, depth = 0) => {
+    if (value === null || typeof value !== 'object' || depth > 8) {
+        return value;
+    }
+    if (Array.isArray(value)) {
+        return value.map((entry) => sanitizeGroundingHealth(entry, depth + 1));
+    }
+    return Object.fromEntries(
+        Object.entries(value)
+            .filter(([key]) => !SENSITIVE_GROUNDING_HEALTH_KEY.test(key))
+            .map(([key, entry]) => [key, sanitizeGroundingHealth(entry, depth + 1)])
+    );
+};
+
 const buildGrounding = ({
     assistantMode = 'chat',
     route = ROUTE_GENERAL,
@@ -985,7 +1029,7 @@ const buildGrounding = ({
     sessionId: safeString(sessionId || ''),
     traceId: safeString(traceId || ''),
     status: safeString(status || 'completed'),
-    health,
+    health: sanitizeGroundingHealth(health),
     validator,
 });
 
@@ -1427,9 +1471,12 @@ const deriveRetrievalQuery = async ({
     const safeMessage = safeString(message);
     const hintedQuery = buildMediaHintQuery(mediaHints, safeMessage);
     const categoryHint = extractCommerceCategoryHint(safeMessage);
-    const heuristicFilters = inferStructuredRetrievalFilters({
+    const heuristicFilters = withCoreCategoryExclusion({
         message: safeMessage,
-        assistantSession,
+        filters: inferStructuredRetrievalFilters({
+            message: safeMessage,
+            assistantSession,
+        }),
     });
     const heuristicQuery = buildHeuristicRetrievalQueryText({
         message: hintedQuery || safeMessage,
@@ -1549,10 +1596,13 @@ const deriveRetrievalQuery = async ({
             query: parsed.data.query,
             provider: response.provider,
             providerModel: response.providerModel,
-            filters: inferStructuredRetrievalFilters({
-                payload: parsed.data.filters,
+            filters: withCoreCategoryExclusion({
                 message: `${safeMessage}\n${parsed.data.query}`,
-                assistantSession,
+                filters: inferStructuredRetrievalFilters({
+                    payload: parsed.data.filters,
+                    message: `${safeMessage}\n${parsed.data.query}`,
+                    assistantSession,
+                }),
             }),
             validator: { ok: true, reason: 'model_query_valid' },
         };
@@ -2011,6 +2061,7 @@ const buildRelaxedRetrievalPlans = ({ query = '', filters = {} } = {}) => {
         inStock: typeof filters?.inStock === 'boolean' ? filters.inStock : null,
         sortBy: normalizeRetrievalSortBy(filters?.sortBy || ''),
         requiredTerms: Array.isArray(filters?.requiredTerms) ? filters.requiredTerms : [],
+        ...(filters?.excludeTitlePattern instanceof RegExp ? { excludeTitlePattern: filters.excludeTitlePattern } : {}),
     };
     const plans = [];
     const pushPlan = (reason, label, nextFilters) => {
@@ -2498,6 +2549,260 @@ const runAgentCommerceTurn = async ({
     });
 };
 
+const COMPARISON_TRAILING_CLAUSE_PATTERN = /\s+(?:and|then)\s+(?:tell|explain|say|pick|recommend|suggest|decide|help|which|what|show|give)\b.*$/i;
+const COMPARISON_LEADING_WRAPPER_PATTERN = /^(?:(?:hey|hi|hello|ok(?:ay)?|so|please|can\s+you|could\s+you|would\s+you|will\s+you|i\s+want\s+to|i'd\s+like\s+to|help\s+me(?:\s+to)?)\s+)+/i;
+const COMPARAND_STOPWORDS = new Set([
+    'the', 'a', 'an', 'of', 'for', 'and', 'or', 'with', 'in', 'on', 'at', 'to', 'by', 'from', 'is', 'are', 'vs', 'versus',
+]);
+const GENERIC_COMPARAND_TERMS = new Set([
+    'best', 'top', 'cheapest', 'good', 'great', 'strongest', 'value', 'pick', 'picks', 'recommended',
+    'phone', 'phones', 'mobile', 'mobiles', 'smartphone', 'smartphones', 'laptop', 'laptops',
+    'shoe', 'shoes', 'footwear', 'shirt', 'shirts', 'tshirt', 'tshirts', 'dress', 'dresses',
+    'product', 'products', 'item', 'items', 'device', 'devices', 'option', 'options', 'model', 'models',
+    'price', 'prices', 'budget', 'under', 'below', 'within', 'around', 'between', 'above', 'over',
+    'rupees', 'rs', 'inr', 'thousand', 'lakh', 'lakhs', 'new', 'latest',
+]);
+
+const cleanComparisonComparand = (raw = '') => safeString(raw)
+    .replace(/^["'`\u201c\u201d\u2018\u2019]+|["'`\u201c\u201d\u2018\u2019]+$/g, '')
+    .replace(/^(?:the|a|an)\s+/i, '')
+    .replace(/\s+please$/i, '')
+    .trim();
+
+const isNamedComparisonComparand = (comparand = '') => {
+    const safe = safeString(comparand);
+    if (safe.length < 2 || safe.length > 64) return false;
+    const words = safe.split(/\s+/).filter(Boolean);
+    if (words.length === 0 || words.length > 8) return false;
+    if (/^(?:best|top|cheapest|good|great|strongest|value|recommended)\b/i.test(safe)) return false;
+    if (/\b(?:under|below|within|above|over|around|less\s+than|more\s+than|between)\b/i.test(safe)) return false;
+    const tokens = safe.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 1 && !COMPARAND_STOPWORDS.has(token));
+    if (tokens.length === 0) return false;
+    return tokens.some((token) => !GENERIC_COMPARAND_TERMS.has(token));
+};
+
+const extractNamedComparisonComparands = (message = '') => {
+    const original = safeString(message);
+    if (!original) return [];
+    let normalized = original.replace(/\s+/g, ' ').trim().replace(COMPARISON_LEADING_WRAPPER_PATTERN, '');
+    const hadCompareVerb = /\b(?:compare|comparing)\b/i.test(normalized);
+    const hadDifferencePrefix = /\bdifference\s+between\b/i.test(original);
+    const hadWhichBetterPrefix = /\bwhich\s+(?:one\s+)?(?:is\s+)?(?:better|best|cheaper|worth|should)\b/i.test(original);
+    normalized = normalized
+        .replace(/^(?:compare|comparing)\s+(?:between\s+)?/i, '')
+        .replace(/^(?:what(?:'s| is)\s+)?(?:the\s+)?difference\s+between\s+/i, '')
+        .replace(/^which\s+(?:one\s+)?(?:is\s+)?(?:better|best|cheaper|worth\s+(?:buying|it)|should\s+i\s+(?:buy|choose|pick))(?:\s+between)?[,\s]+/i, '');
+    normalized = normalized.replace(COMPARISON_TRAILING_CLAUSE_PATTERN, '').replace(/[?.!]+$/g, '').trim();
+    if (!normalized) return [];
+    const hasVsSeparator = /\s+(?:vs\.?|versus)\s+/i.test(normalized);
+    if (!hadCompareVerb && !hasVsSeparator && !hadDifferencePrefix && !hadWhichBetterPrefix) return [];
+    const parts = normalized
+        .split(/\s+(?:and|vs\.?|versus|or)\s+/i)
+        .map(cleanComparisonComparand)
+        .filter(Boolean);
+    if (parts.length < 2) return [];
+    const comparands = parts.slice(0, 2);
+    return comparands.every(isNamedComparisonComparand) ? comparands : [];
+};
+
+const buildComparandMatchTokens = (comparand = '') => safeString(comparand)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length > 1 && !COMPARAND_STOPWORDS.has(token));
+
+const escapeRegexToken = (token = '') => String(token).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const productMatchesComparandTokens = (product = {}, tokens = []) => {
+    const title = safeString(product?.displayTitle || product?.title || '').toLowerCase();
+    if (!title || tokens.length === 0) return false;
+    return tokens.every((token) => new RegExp(`(?:^|[^a-z0-9])${escapeRegexToken(token)}(?:$|[^a-z0-9])`, 'i').test(title));
+};
+
+const resolveNamedComparisonProducts = async (comparands = []) => {
+    const resolved = [];
+    for (const comparand of comparands.slice(0, 2)) {
+        const tokens = buildComparandMatchTokens(comparand);
+        const retrieval = await searchProductVectorIndex(comparand, { limit: 8 }).catch((error) => {
+            logger.warn('assistant.comparison.search_failed', {
+                comparand,
+                error: safeString(error?.message || 'comparison_lookup_failed'),
+            });
+            return null;
+        });
+        const results = Array.isArray(retrieval?.results) ? retrieval.results : [];
+        const matched = results
+            .map((entry) => entry?.product)
+            .find((product) => product
+                && !resolved.some((existing) => String(existing.id) === String(product.id))
+                && productMatchesComparandTokens(product, tokens));
+        if (!matched) return null;
+        resolved.push(normalizeProductCard(matched));
+    }
+    return resolved.length >= 2 ? resolved : null;
+};
+
+const buildNamedComparisonText = (products = []) => {
+    const [left, right] = products;
+    if (!left || !right) return '';
+    const describe = (product) => {
+        const facts = [
+            formatCommercePrice(product.price),
+            product.originalPrice > product.price && product.discountPercentage > 0
+                ? `${Math.round(product.discountPercentage)}% off ${formatCommercePrice(product.originalPrice)}`
+                : '',
+            product.rating > 0
+                ? `${Number(product.rating).toFixed(1)}/5 from ${Math.max(0, Number(product.ratingCount || 0)).toLocaleString('en-IN')} ratings`
+                : 'no rating yet',
+            product.stock > 0 ? `${product.stock} in stock` : 'out of stock',
+        ].filter(Boolean);
+        const highlights = (Array.isArray(product.highlights) ? product.highlights : []).slice(0, 3).filter(Boolean);
+        const highlightText = highlights.length > 0 ? ` Highlights: ${highlights.join(', ')}.` : '';
+        return `- **${product.title}**${product.brand ? ` by ${product.brand}` : ''}: ${facts.join('; ')}.${highlightText}`;
+    };
+    const tradeoffs = [];
+    const leftPrice = Number(left.price || 0);
+    const rightPrice = Number(right.price || 0);
+    if (leftPrice > 0 && rightPrice > 0) {
+        if (leftPrice === rightPrice) {
+            tradeoffs.push(`Both are listed at ${formatCommercePrice(leftPrice)}.`);
+        } else {
+            const cheaper = leftPrice < rightPrice ? left : right;
+            const pricier = leftPrice < rightPrice ? right : left;
+            tradeoffs.push(`${cheaper.title} costs ${formatCommercePrice(Math.abs(leftPrice - rightPrice))} less (${formatCommercePrice(cheaper.price)} vs ${formatCommercePrice(pricier.price)}).`);
+        }
+    }
+    const leftRating = Number(left.rating || 0);
+    const rightRating = Number(right.rating || 0);
+    if (leftRating > 0 && rightRating > 0) {
+        if (Math.abs(leftRating - rightRating) >= 0.05) {
+            const higher = leftRating > rightRating ? left : right;
+            const lower = leftRating > rightRating ? right : left;
+            tradeoffs.push(`${higher.title} is rated higher (${higher.rating.toFixed(1)} vs ${lower.rating.toFixed(1)}, ${Math.max(0, Number(higher.ratingCount || 0)).toLocaleString('en-IN')} vs ${Math.max(0, Number(lower.ratingCount || 0)).toLocaleString('en-IN')} ratings).`);
+        } else {
+            tradeoffs.push(`Both are rated ${leftRating.toFixed(1)}/5; review depth is ${Math.max(0, Number(left.ratingCount || 0)).toLocaleString('en-IN')} vs ${Math.max(0, Number(right.ratingCount || 0)).toLocaleString('en-IN')} ratings.`);
+        }
+    }
+    if ((left.stock > 0) !== (right.stock > 0)) {
+        const outOfStock = left.stock > 0 ? right : left;
+        tradeoffs.push(`${outOfStock.title} is currently out of stock.`);
+    } else if (left.stock > 0 && right.stock > 0) {
+        tradeoffs.push('Both are in stock right now.');
+    }
+    const leftCheaper = leftPrice > 0 && rightPrice > 0 && leftPrice < rightPrice;
+    const rightCheaper = leftPrice > 0 && rightPrice > 0 && rightPrice < leftPrice;
+    const leftBetterRated = leftRating > rightRating + 0.049;
+    const rightBetterRated = rightRating > leftRating + 0.049;
+    let verdict = 'It is a genuine trade-off: compare the facts above against what you value most.';
+    if ((leftCheaper && leftBetterRated) || (rightCheaper && rightBetterRated)) {
+        const leader = leftCheaper && leftBetterRated ? left : right;
+        verdict = `On the listed price and rating evidence, ${leader.title} leads this comparison; confirm the specs on the comparison page before buying.`;
+    } else if (leftCheaper || rightCheaper) {
+        const cheaper = leftCheaper ? left : right;
+        verdict = `${cheaper.title} costs less, so it is the budget-first pick; check the rating and highlight differences before deciding.`;
+    }
+    return [
+        '**Side-by-side comparison**',
+        describe(left),
+        describe(right),
+        '**Trade-offs**',
+        tradeoffs.map((line) => `- ${line}`).join('\n'),
+        '**Bottom line**',
+        verdict,
+    ].filter(Boolean).join('\n\n');
+};
+
+const buildNamedComparisonEnvelope = async ({
+    message = '',
+    sessionId = '',
+    traceId = '',
+    assistantMode = 'chat',
+    assistantSession = {},
+    gatewayHealth = {},
+    vectorStoreHealth = null,
+    abortSignal = null,
+} = {}) => {
+    const comparands = extractNamedComparisonComparands(message);
+    if (comparands.length < 2) return null;
+    throwIfAssistantAborted(abortSignal);
+    const compared = await resolveNamedComparisonProducts(comparands);
+    if (!compared) return null;
+    throwIfAssistantAborted(abortSignal);
+    const decorated = decorateCommerceProducts(compared, {});
+    const responseText = buildNamedComparisonText(decorated);
+    const productCitations = decorated.map((product) => ({
+        id: String(product.id),
+        label: safeString(product.title || ''),
+        type: 'product',
+        title: safeString(product.title || ''),
+        excerpt: `Price Rs. ${Number(product.price || 0)} | Stock ${Math.max(0, Number(product.stock || 0))}`,
+        score: 1,
+    }));
+    const toolRuns = comparands.map((comparand, index) => ({
+        id: `comparison-search-${Date.now()}-${index}`,
+        toolName: 'search_products',
+        status: 'completed',
+        latencyMs: 0,
+        summary: `Catalog lookup for "${comparand}"`,
+        inputPreview: { query: comparand },
+        outputPreview: { productId: String(decorated[index]?.id || '') },
+    }));
+    const followUps = ['Show cheaper alternatives', 'Compare these with another product', 'Check delivery and warranty'];
+    const assistantTurn = buildAssistantTurn({
+        intent: 'product_search',
+        confidence: 0.95,
+        decision: 'respond',
+        response: responseText,
+        followUps,
+        ui: {
+            surface: 'product_results',
+            title: 'Side-by-side comparison',
+            products: decorated,
+            product: null,
+            insights: buildCommerceResultInsights(decorated, {}, null),
+        },
+        verification: {
+            label: 'app_grounded',
+            confidence: 1,
+            summary: `Compared ${decorated.length} named products resolved from the live catalog.`,
+            evidenceCount: decorated.length,
+        },
+        citations: productCitations,
+        toolRuns,
+        answerMode: 'commerce',
+    });
+    return buildResponseEnvelope({
+        assistantTurn,
+        route: ROUTE_ECOMMERCE,
+        provider: 'rule',
+        providerModel: '',
+        products: decorated,
+        followUps,
+        sessionId,
+        traceId,
+        assistantMode,
+        assistantSession: {
+            ...assistantSession,
+            lastIntent: 'product_search',
+            lastEntities: {
+                ...assistantSession.lastEntities,
+                query: safeString(message),
+                productId: '',
+                category: '',
+                maxPrice: 0,
+            },
+            lastResults: decorated,
+            activeProduct: null,
+            pendingAction: null,
+            pendingTask: null,
+        },
+        health: { gateway: gatewayHealth, vectorStore: vectorStoreHealth },
+        providerCapabilities: gatewayHealth?.capabilities || null,
+        retrievalHitCount: decorated.length,
+        validator: { ok: true, reason: 'named_product_comparison' },
+        messageId: createMessageId(),
+    });
+};
+
 const performCommerceTurn = async ({
     user = null,
     message = '',
@@ -2657,6 +2962,20 @@ const performCommerceTurn = async ({
     });
     const reuseSessionResults = shouldReuseSessionResultsForCommerce({ message, assistantSession });
 
+    if ((!Array.isArray(images) || images.length === 0) && (!Array.isArray(audio) || audio.length === 0)) {
+        const comparisonEnvelope = await buildNamedComparisonEnvelope({
+            message,
+            sessionId,
+            traceId,
+            assistantMode,
+            assistantSession,
+            gatewayHealth,
+            vectorStoreHealth: await vectorStoreHealthPromise,
+            abortSignal,
+        });
+        if (comparisonEnvelope) return comparisonEnvelope;
+    }
+
     if (
         shouldUseRecommendationEngineForAssistant({ message, context })
         && !reuseSessionResults
@@ -2726,9 +3045,12 @@ const performCommerceTurn = async ({
                 : (buildMediaHintQuery(mediaHints, message) || safeString(assistantSession?.lastEntities?.query || '') || 'product'),
             provider: '',
             providerModel: '',
-            filters: inferStructuredRetrievalFilters({
+            filters: withCoreCategoryExclusion({
                 message,
-                assistantSession,
+                filters: inferStructuredRetrievalFilters({
+                    message,
+                    assistantSession,
+                }),
             }),
             validator: {
                 ok: false,
@@ -2807,6 +3129,18 @@ const performCommerceTurn = async ({
         retrieval = await searchProductVectorIndex(retrievalQuery.query || buildMediaHintQuery(mediaHints, message), {
             limit: 5,
             filters: retrievalQuery.filters,
+        }).catch((error) => {
+            logger.warn('assistant.retrieval.failed', {
+                traceId,
+                error: safeString(error?.message || 'retrieval_failed'),
+            });
+            return {
+                results: [],
+                retrievalHitCount: 0,
+                provider: 'catalog_unavailable',
+                fallbackUsed: true,
+                fallbackReason: safeString(error?.message || 'catalog_retrieval_failed'),
+            };
         });
         throwIfAssistantAborted(abortSignal);
     }
@@ -3801,9 +4135,9 @@ const resolveActionPlan = async ({ message = '', actionRequest = null, user = nu
             requiresConfirmation: false,
         };
     }
-    if (/\bcart (?:subtotal|total|summary)\b/i.test(normalized)
-        || /\b(?:subtotal|total|summary) (?:of|for) (?:my )?cart\b/i.test(normalized)
-        || /\bwhat(?:'s| is) in (?:my )?cart\b/i.test(normalized)) {
+    // A request to review the cart ("...before checkout") is advisory and must
+    // not be misread as a request to jump to checkout because it mentions it.
+    if (CART_REVIEW_PATTERN.test(normalized)) {
         return { type: 'get_cart_summary', requiresConfirmation: false };
     }
     if (/\bcheckout\b/i.test(normalized) || /\bbuy now\b/i.test(normalized)) {
@@ -4885,8 +5219,10 @@ const resetSession = async ({ user, sessionId }) => resetAssistantThread({ userI
 const archiveSession = async ({ user, sessionId }) => archiveAssistantThread({ userId: user?._id, sessionId });
 const getCommerceAssistantHealth = async () => ({
     route: 'hybrid_rag_commerce',
-    gateway: getModelGatewayHealth(),
-    vectorStore: await getLocalVectorIndexHealth().catch((error) => ({ healthy: false, error: error.message })),
+    gateway: sanitizeGroundingHealth(getModelGatewayHealth()),
+    vectorStore: sanitizeGroundingHealth(
+        await getLocalVectorIndexHealth().catch((error) => ({ healthy: false, error: error.message }))
+    ),
 });
 
 module.exports = {
@@ -4920,8 +5256,11 @@ module.exports = {
         extractMediaLookupHints,
         filterInjectedKnowledgeChunks,
         buildHeuristicRetrievalQueryText,
+        buildNamedComparisonText,
+        extractNamedComparisonComparands,
         inferStructuredRetrievalFilters,
         inferConfirmationFromMessage,
+        isNamedComparisonComparand,
         maybeAdvanceAssistantTask,
         needsAgentReasoning,
         parseOrderReference,
@@ -4936,6 +5275,7 @@ module.exports = {
         resolveActionPlan,
         resolveNavigationPath,
         resolveOrderReference,
+        sanitizeGroundingHealth,
         shouldAnswerKnowledgeBeforeCatalog,
         shouldReuseSessionResultsForCommerce,
         shouldRouteAsCommerceFollowUp,

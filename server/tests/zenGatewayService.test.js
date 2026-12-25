@@ -161,6 +161,17 @@ describe('zenGatewayService', () => {
         expect(health.error).toBe('connect ECONNREFUSED');
     });
 
+    test('getZenHealth never forwards the configured API key', () => {
+        process.env.ZEN_API_KEY = 'fixture-zen-secret';
+        const { getZenHealth } = require('../services/ai/zenGatewayService');
+
+        const health = getZenHealth();
+
+        expect(health.apiKey).toBeUndefined();
+        expect(health.baseUrl).toBe('https://opencode.ai/zen/v1');
+        expect(JSON.stringify(health)).not.toContain('fixture-zen-secret');
+    });
+
     test('embedText fails loud so retrieval falls back to lexical search', async () => {
         const { embedText } = require('../services/ai/zenGatewayService');
 

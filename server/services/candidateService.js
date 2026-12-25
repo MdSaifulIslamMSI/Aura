@@ -361,6 +361,56 @@ const getRecentlyViewedBasedCandidates = async ({ userId = null, sessionId = '',
     return merged;
 };
 
+const getCategoryProductCandidates = async ({
+    category = '',
+    maxPrice = 0,
+    excludeTitlePattern = null,
+    limit = 24,
+} = {}) => {
+    const safeCategory = safeString(category);
+    if (!safeCategory) return [];
+    const safeMaxPrice = Number(maxPrice) || 0;
+    const filter = {
+        category: new RegExp(`^${escapeRegExp(safeCategory)}$`, 'i'),
+    };
+    if (safeMaxPrice > 0) filter.price = { $lte: safeMaxPrice };
+    if (excludeTitlePattern instanceof RegExp) {
+        filter.$and = [
+            { title: { $not: excludeTitlePattern } },
+            { displayTitle: { $not: excludeTitlePattern } },
+        ];
+    }
+
+    const products = await findActiveProducts(filter, {
+        limit: 100,
+        sort: { ratingCount: -1, rating: -1 },
+    });
+
+    // Confidence-weighted rating keeps a handful of 5.0 reviews from
+    // outranking a sustained 4.8 across thousands of reviews.
+    const bayesianRating = (product = {}) => {
+        const rating = Number(product.rating) || 0;
+        const count = Math.max(0, Number(product.ratingCount) || 0);
+        const priorWeight = 150;
+        return ((rating * count) + (3.8 * priorWeight)) / (count + priorWeight);
+    };
+
+    return products
+        .map((product, index) => ({ product, index, quality: bayesianRating(product) }))
+        .sort((left, right) => right.quality - left.quality || left.index - right.index)
+        .slice(0, clampRecommendationLimit(limit, 24, 48))
+        .map(({ product, quality }) => buildCandidate({
+            product,
+            source: SOURCE_LABELS.search,
+            reason: RECOMMENDATION_REASONS.searchBased,
+            scores: {
+                contentSimilarityScore: 70,
+                popularityScore: Math.min(95, 30 + Math.log10(Math.max(1, Number(product.ratingCount) || 1) + 10) * 12),
+            },
+            metadata: { qualityRating: Number(quality.toFixed(2)) },
+        }));
+};
+
 const getSearchBasedCandidates = async ({
     query = '',
     category = '',
@@ -518,6 +568,7 @@ module.exports = {
     buildCandidate,
     findActiveProducts,
     getCartAddOnCandidates,
+    getCategoryProductCandidates,
     getFallbackProductCandidates,
     getFrequentlyBoughtTogetherCandidates,
     getPersonalizedCandidates,

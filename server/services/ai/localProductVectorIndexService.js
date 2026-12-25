@@ -203,6 +203,7 @@ const normalizeRetrievalFilters = (filters = {}) => {
         requiredTerms: uniq((Array.isArray(filters?.requiredTerms) ? filters.requiredTerms : [])
             .map((entry) => safeString(entry).toLowerCase().slice(0, MAX_REQUIRED_TERM_CHARS))
             .filter(Boolean)).slice(0, 6),
+        ...(filters?.excludeTitlePattern instanceof RegExp ? { excludeTitlePattern: filters.excludeTitlePattern } : {}),
     };
 
     const rawRating = Number(filters?.minRating || 0);
@@ -232,6 +233,7 @@ const hasActiveRetrievalFilters = (filters = {}) => {
         || normalized.inStock !== null
         || normalized.sortBy
         || normalized.requiredTerms.length > 0
+        || normalized.excludeTitlePattern instanceof RegExp
     );
 };
 
@@ -279,6 +281,12 @@ const matchesProductFilters = (product = {}, filters = {}) => {
     const rating = Number(product?.rating || 0);
     const searchable = buildSearchableText(product);
 
+    if (normalized.excludeTitlePattern instanceof RegExp) {
+        const titleText = `${safeString(product?.title)} ${safeString(product?.displayTitle)}`;
+        if (normalized.excludeTitlePattern.test(titleText)) {
+            return false;
+        }
+    }
     if (normalized.category && !matchesFilterText(normalized.category, product?.category)) {
         return false;
     }
@@ -426,6 +434,14 @@ const buildMongoFilterQuery = (filters = {}) => {
             $or: buildMongoLexicalFieldClauses(regex),
         });
     });
+    if (normalized.excludeTitlePattern instanceof RegExp) {
+        andClauses.push({
+            $and: [
+                { title: { $not: normalized.excludeTitlePattern } },
+                { displayTitle: { $not: normalized.excludeTitlePattern } },
+            ],
+        });
+    }
 
     return andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
 };
@@ -773,19 +789,37 @@ const hydrateLexicalCandidates = async (query = '', { limit = 10, filters = {} }
         ? Math.min(32, Math.max(8, limit * 3))
         : 0;
     const broadCandidateLimit = Math.max(10, totalCandidateLimit - strictCandidateLimit);
-    const loadCandidateLane = (queryObject, laneLimit) => Product.find(queryObject)
-        .sort({ rating: -1, ratingCount: -1, id: 1 })
-        .limit(laneLimit)
-        .maxTimeMS(2000)
-        .select(productProjection)
-        .lean();
+    let laneFailureCount = 0;
+    const loadCandidateLane = async (queryObject, laneLimit, lane) => {
+        try {
+            return await Product.find(queryObject)
+                .sort({ rating: -1, ratingCount: -1, id: 1 })
+                .limit(laneLimit)
+                .maxTimeMS(2000)
+                .select(productProjection)
+                .lean();
+        } catch (error) {
+            laneFailureCount += 1;
+            logger.warn('assistant.vector_index.lexical_lane_failed', {
+                lane,
+                query: safeString(query).slice(0, 120),
+                error: safeString(error?.message || ''),
+            });
+            return [];
+        }
+    };
 
     const strictCandidates = strictQuery
-        ? await loadCandidateLane(strictQuery, strictCandidateLimit)
+        ? await loadCandidateLane(strictQuery, strictCandidateLimit, 'strict')
         : [];
-    const broadCandidates = await loadCandidateLane(broadQuery, broadCandidateLimit);
+    const broadCandidates = await loadCandidateLane(broadQuery, broadCandidateLimit, 'broad');
+    // Regex lanes can exceed maxTimeMS on large catalogs. Fall back to the
+    // index-friendly filter-only query instead of failing the whole turn.
+    const filterOnlyCandidates = (laneFailureCount > 0 && strictCandidates.length === 0 && broadCandidates.length === 0)
+        ? await loadCandidateLane(mongoQuery, Math.max(10, broadCandidateLimit), 'filter_only')
+        : [];
     const candidatesById = new Map();
-    [...strictCandidates, ...broadCandidates].forEach((candidate) => {
+    [...strictCandidates, ...broadCandidates, ...filterOnlyCandidates].forEach((candidate) => {
         const key = safeString(candidate?.id || candidate?._id || '');
         if (key && !candidatesById.has(key)) candidatesById.set(key, candidate);
     });

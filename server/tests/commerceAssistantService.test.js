@@ -115,6 +115,40 @@ describe('commerceAssistantService helpers', () => {
         });
     });
 
+    test('detectRoute sends cart review wording to the action route', () => {
+        [
+            'review my cart',
+            'review my cart and tell me the smartest next step before checkout',
+            'check my cart',
+            'summarize the cart',
+        ].forEach((message) => {
+            expect(__testables.detectRoute({ message }).route).toBe(ROUTE_ACTION);
+        });
+    });
+
+    test('extracts only explicitly named product comparisons', () => {
+        expect(__testables.extractNamedComparisonComparands('compare iPhone 13 Pro and Galaxy S7')).toEqual([
+            'iPhone 13 Pro',
+            'Galaxy S7',
+        ]);
+        expect(__testables.extractNamedComparisonComparands('iPhone 13 Pro vs Galaxy S7')).toEqual([
+            'iPhone 13 Pro',
+            'Galaxy S7',
+        ]);
+        expect(__testables.extractNamedComparisonComparands('Compare iPhone 13 Pro vs Galaxy S7 and tell me which is better')).toEqual([
+            'iPhone 13 Pro',
+            'Galaxy S7',
+        ]);
+        expect(__testables.extractNamedComparisonComparands('which is better Dell XPS 13 or MacBook Air')).toEqual([
+            'Dell XPS 13',
+            'MacBook Air',
+        ]);
+        expect(__testables.extractNamedComparisonComparands('Compare the best phones under 50000 and tell me the strongest value pick.')).toEqual([]);
+        expect(__testables.extractNamedComparisonComparands('compare the top results')).toEqual([]);
+        expect(__testables.extractNamedComparisonComparands('compare these two')).toEqual([]);
+        expect(__testables.extractNamedComparisonComparands('compare best phones and best laptops')).toEqual([]);
+    });
+
     test.each([
         'how do I become a seller',
         'list a product',
@@ -437,6 +471,57 @@ describe('commerceAssistantService helpers', () => {
         });
     });
 
+    test('deriveRetrievalQuery excludes mobile accessories unless the accessory is explicitly requested', async () => {
+        const phoneQuery = await __testables.deriveRetrievalQuery({
+            message: 'show me phones under 30000',
+        });
+        expect(phoneQuery.filters).toMatchObject({
+            category: 'Mobiles',
+            maxPrice: 30000,
+        });
+        expect(phoneQuery.filters.excludeTitlePattern).toBeInstanceOf(RegExp);
+        expect(__testables.matchesRetrievalFilters({
+            title: 'Galaxy S10 Dubai Runway Signature',
+            category: 'Mobiles',
+            price: 15999,
+            stock: 4,
+            rating: 4.5,
+        }, phoneQuery.filters)).toBe(true);
+        expect(__testables.matchesRetrievalFilters({
+            title: 'iPhone Charger Casablanca Runway Signature',
+            category: 'Mobiles',
+            price: 1499,
+            stock: 9,
+            rating: 4.8,
+        }, phoneQuery.filters)).toBe(false);
+        expect(__testables.matchesRetrievalFilters({
+            title: 'Galaxy Watch Active 2',
+            category: 'Mobiles',
+            price: 12999,
+            stock: 2,
+            rating: 4.1,
+        }, phoneQuery.filters)).toBe(false);
+
+        const bundledQuery = await __testables.deriveRetrievalQuery({
+            message: 'show me phones with charger under 30000',
+        });
+        expect(bundledQuery.filters.excludeTitlePattern).toBeInstanceOf(RegExp);
+
+        const accessoryQuery = await __testables.deriveRetrievalQuery({
+            message: 'phone charger under 5000',
+        });
+        expect(accessoryQuery.filters.excludeTitlePattern).toBeUndefined();
+
+        const relaxedPlans = __testables.buildRelaxedRetrievalPlans({
+            query: 'phone',
+            filters: { category: 'Mobiles', maxPrice: 30000, excludeTitlePattern: phoneQuery.filters.excludeTitlePattern },
+        });
+        expect(relaxedPlans.length).toBeGreaterThan(0);
+        relaxedPlans.forEach((plan) => {
+            expect(plan.filters.excludeTitlePattern).toBeInstanceOf(RegExp);
+        });
+    });
+
     test('inferStructuredRetrievalFilters still supports explicit gaming accessories', () => {
         expect(__testables.inferStructuredRetrievalFilters({
             message: 'show me gaming accessories under 5000',
@@ -709,6 +794,37 @@ describe('commerceAssistantService helpers', () => {
         });
         find.mockRestore();
         findOne.mockRestore();
+    });
+
+    test('sanitizeGroundingHealth strips credentials at every nesting depth', () => {
+        const sanitized = __testables.sanitizeGroundingHealth({
+            gateway: {
+                provider: 'zen',
+                apiKey: 'fixture-secret',
+                capabilities: { textInput: true },
+            },
+            vectorStore: {
+                gateway: {
+                    apiKey: 'nested-secret',
+                    breaker: { state: 'OPEN', secretToken: 'drop-me' },
+                },
+                entries: [{ token: 'entry-token', id: 'safe' }],
+            },
+        });
+
+        expect(sanitized).toEqual({
+            gateway: {
+                provider: 'zen',
+                capabilities: { textInput: true },
+            },
+            vectorStore: {
+                gateway: {
+                    breaker: { state: 'OPEN' },
+                },
+                entries: [{ id: 'safe' }],
+            },
+        });
+        expect(JSON.stringify(sanitized)).not.toMatch(/fixture-secret|nested-secret|drop-me|entry-token/);
     });
 
     test('resolveActionPlan rejects an ambiguous displayed order suffix', async () => {

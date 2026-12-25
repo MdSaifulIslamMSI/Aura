@@ -1,7 +1,7 @@
 const { __testables } = require('../services/recommendationService');
 
-const recommendation = ({ id, category, price }) => ({
-    product: { id, category, price },
+const recommendation = ({ id, category, price, title = '' }) => ({
+    product: { id, category, price, title },
     score: 1,
     source: 'test',
     reason: 'test',
@@ -79,5 +79,56 @@ describe('recommendationService assistant intent constraints', () => {
             maxPrice: 75000,
             wantsAddOns: false,
         });
+    });
+
+    test('excludes mobile accessories and non-phone gadgets when shopping for phones', () => {
+        const intent = __testables.getRecommendationIntent('Recommend the best phone under 30000');
+
+        expect(intent).toMatchObject({
+            category: 'Mobiles',
+            maxPrice: 30000,
+            wantsAddOns: false,
+        });
+        expect(intent.excludeTitlePattern).toBeInstanceOf(RegExp);
+        expect(__testables.filterByAssistantIntent([
+            recommendation({ id: 1, category: 'Mobiles', price: 15999, title: 'Galaxy S10 Dubai Runway Signature' }),
+            recommendation({ id: 2, category: 'Mobiles', price: 8999, title: 'iPhone Charger Casablanca Runway Signature' }),
+            recommendation({ id: 3, category: 'Mobiles', price: 4999, title: 'iPhone 12 Silicone Case With MagSafe Plum' }),
+            recommendation({ id: 4, category: 'Mobiles', price: 12999, title: 'Galaxy Watch Active 2' }),
+            recommendation({ id: 5, category: 'Mobiles', price: 21999, title: 'Airpods Pro 2' }),
+        ], intent, 5).map((item) => item.product.id)).toEqual([1]);
+    });
+
+    test('routes an explicit accessory request to accessory listings instead of core phones', () => {
+        const intent = __testables.getRecommendationIntent('phone charger under 5000');
+
+        expect(intent).toMatchObject({
+            category: '',
+            seedCategory: 'Mobiles',
+            maxPrice: 5000,
+            searchQuery: 'charger',
+            excludeTitlePattern: null,
+        });
+        expect(__testables.buildAssistantSearchCandidateRequest({
+            message: 'phone charger under 5000',
+            intent,
+            limit: 10,
+        })).toEqual({
+            query: 'charger',
+            category: '',
+            maxPrice: 5000,
+            limit: 10,
+        });
+    });
+
+    test('keeps a bundled accessory phrase attached to a core phone request', () => {
+        const intent = __testables.getRecommendationIntent('best phone with charger under 30000');
+
+        expect(intent).toMatchObject({
+            category: 'Mobiles',
+            maxPrice: 30000,
+            searchQuery: '',
+        });
+        expect(intent.excludeTitlePattern).toBeInstanceOf(RegExp);
     });
 });

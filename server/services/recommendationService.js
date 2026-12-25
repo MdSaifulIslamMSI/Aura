@@ -1,12 +1,14 @@
 const RecommendationEvent = require('../models/RecommendationEvent');
 const logger = require('../utils/logger');
 const {
+    CORE_CATEGORY_EXCLUSION_PATTERNS,
     RECOMMENDATION_REASONS,
     SOURCE_LABELS,
     clampRecommendationLimit,
 } = require('../utils/recommendationConstants');
 const {
     getCartAddOnCandidates,
+    getCategoryProductCandidates,
     getFallbackProductCandidates,
     getFrequentlyBoughtTogetherCandidates,
     getPersonalizedCandidates,
@@ -61,6 +63,17 @@ const ASSISTANT_ADD_ON_STOPWORDS = new Set([
     'with', 'you',
 ]);
 
+const ACCESSORY_REQUEST_PATTERN = /\b(chargers?|cables?|cases?|covers?|protectors?|screen\s+guards?|tempered\s+glass|adapters?|power\s+banks?|earbuds?|earphones?|headphones?|headsets?|speakers?|smartwatch|monopods?|selfie\s+sticks?|battery\s+packs?)\b/i;
+// "phone with charger" asks for a phone; "phone charger" asks for the charger.
+const ACCESSORY_ATTACHMENT_PREFIX = /\b(?:with|including|includes|comes?\s+with|plus|and|free)\s+(?:a\s+|an\s+|the\s+)?$/i;
+const KEEP_PLURAL_ACCESSORY_TERMS = new Set(['earbuds', 'earphones', 'headphones', 'headsets', 'smartwatch']);
+
+const normalizeAccessorySearchTerm = (term = '') => {
+    const normalized = safeLower(term).replace(/\s+/g, ' ');
+    if (!normalized || KEEP_PLURAL_ACCESSORY_TERMS.has(normalized)) return normalized;
+    return normalized.replace(/s$/, '');
+};
+
 const normalizeAssistantAddOnSearchQuery = (message = '', intent = {}) => {
     if (!intent?.wantsAddOns) return safeString(message);
     let normalized = safeLower(message)
@@ -83,7 +96,7 @@ const normalizeAssistantAddOnSearchQuery = (message = '', intent = {}) => {
 const buildAssistantSearchCandidateRequest = ({ message = '', intent = {}, limit = 10 } = {}) => ({
     query: intent.wantsAddOns
         ? normalizeAssistantAddOnSearchQuery(message, intent)
-        : (intent.category || (!intent.seedCategory && intent.maxPrice) ? '' : safeString(message)),
+        : (intent.searchQuery || (intent.category || (!intent.seedCategory && intent.maxPrice) ? '' : safeString(message))),
     category: safeString(intent.category || ''),
     maxPrice: Number(intent.maxPrice || 0),
     limit,
@@ -112,16 +125,28 @@ const getRecommendationIntent = (message = '') => {
     const wantsAddOns = /\b(?:accessor(?:y|ies)|add[\s-]?ons?|bundle|complete\s+(?:my\s+)?(?:setup|cart)|go(?:es)?\s+with|pair(?:ed)?\s+with|frequently\s+bought\s+together)\b/i.test(normalized);
     const wantsSimilar = /\b(similar|like this|related|alternative|alternatives)\b/i.test(normalized);
     const wantsPersonal = /\b(for me|my|personal|recommend|suggest)\b/i.test(normalized);
+    const accessoryMatch = wantsAddOns ? null : normalized.match(ACCESSORY_REQUEST_PATTERN);
+    const accessoryPrefix = accessoryMatch
+        ? normalized.slice(Math.max(0, accessoryMatch.index - 24), accessoryMatch.index)
+        : '';
+    // "phone with charger" keeps the phone as the core product; "phone charger"
+    // switches the query to charger listings instead.
+    const requestsAccessory = Boolean(accessoryMatch) && !ACCESSORY_ATTACHMENT_PREFIX.test(accessoryPrefix);
+    const category = (wantsAddOns || requestsAccessory) ? '' : safeString(categoryHint?.category || '');
 
     return {
         // In "laptop accessories", Laptops is the seed product category, not
         // a hard category constraint on the accessory we need to return.
-        category: wantsAddOns ? '' : safeString(categoryHint?.category || ''),
+        category,
         seedCategory: safeString(categoryHint?.category || ''),
         maxPrice,
         wantsAddOns,
         wantsSimilar,
         wantsPersonal,
+        searchQuery: requestsAccessory ? normalizeAccessorySearchTerm(accessoryMatch[0]) : '',
+        excludeTitlePattern: (!wantsAddOns && !requestsAccessory && category)
+            ? (CORE_CATEGORY_EXCLUSION_PATTERNS[safeLower(category)] || null)
+            : null,
     };
 };
 
@@ -130,6 +155,9 @@ const matchesIntent = (recommendation = {}, intent = {}) => {
     const maxPrice = Number(intent.maxPrice || 0);
     const productPrice = Number(product.price);
     if (maxPrice > 0 && (!Number.isFinite(productPrice) || productPrice <= 0 || productPrice > maxPrice)) return false;
+    if (intent.excludeTitlePattern instanceof RegExp && intent.excludeTitlePattern.test(safeString(product.title || product.name || ''))) {
+        return false;
+    }
     if (intent.category) {
         const requested = safeLower(intent.category).replace(/&/g, 'and');
         const category = safeLower(product.category).replace(/&/g, 'and');
@@ -410,13 +438,29 @@ const getAssistantRecommendations = async ({
             intent,
             limit: safeLimit * 2,
         });
-        const groups = await Promise.all([
-            currentProductId ? getSimilarProductCandidates({ productId: currentProductId, limit: safeLimit * 2 }) : Promise.resolve([]),
-            (cartItems.length > 0 || intent.wantsAddOns) ? getCartAddOnCandidates({ cartItems, limit: safeLimit * 2 }) : Promise.resolve([]),
-            (safeString(message) || intent.category || intent.maxPrice) ? getSearchBasedCandidates(searchCandidateRequest) : Promise.resolve([]),
-            getPersonalizedCandidates({ profile, limit: safeLimit * 2 }),
-            getTrendingProductCandidates({ limit: safeLimit }),
-        ]);
+        const constrainedCategory = safeString(intent.category);
+        const searchCandidatesPromise = constrainedCategory
+            ? getCategoryProductCandidates({
+                category: constrainedCategory,
+                maxPrice: Number(intent.maxPrice || 0),
+                excludeTitlePattern: intent.excludeTitlePattern,
+                limit: safeLimit * 3,
+            })
+            : ((safeString(message) || intent.maxPrice)
+                ? getSearchBasedCandidates(searchCandidateRequest)
+                : Promise.resolve([]));
+        // Any generic/personalized candidates would be discarded by the hard
+        // category filter after ranking, so category asks are filled only from
+        // constraint-satisfying catalog candidates.
+        const groups = constrainedCategory
+            ? [await searchCandidatesPromise]
+            : await Promise.all([
+                currentProductId ? getSimilarProductCandidates({ productId: currentProductId, limit: safeLimit * 2 }) : Promise.resolve([]),
+                (cartItems.length > 0 || intent.wantsAddOns) ? getCartAddOnCandidates({ cartItems, limit: safeLimit * 2 }) : Promise.resolve([]),
+                searchCandidatesPromise,
+                getPersonalizedCandidates({ profile, limit: safeLimit * 2 }),
+                getTrendingProductCandidates({ limit: safeLimit }),
+            ]);
 
         let recommendations = await runPipeline({
             candidateGroups: groups,
@@ -428,7 +472,7 @@ const getAssistantRecommendations = async ({
             limit: safeLimit * 2,
             debug,
             maxPerBrand: 3,
-            maxPerCategory: 4,
+            maxPerCategory: constrainedCategory ? Math.max(safeLimit * 2, 10) : 4,
         });
 
         recommendations = filterByAssistantIntent(recommendations, intent, safeLimit).map((item) => {
