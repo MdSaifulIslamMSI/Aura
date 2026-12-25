@@ -481,12 +481,18 @@ jobs:
           # previews but are not part of the production mutation surface.
           frontend_aws_changed="$(surface_changed frontend_aws \
             'app/*' \
+            'config/desktopAuthLoopback.cjs' \
             'netlify.toml' \
             'vercel.json' \
             'app/vercel.json' \
             'infra/aws/bootstrap-frontend-s3.ps1' \
+            'infra/aws/bootstrap-frontend-cloudfront.ps1' \
             'infra/aws/bootstrap-frontend-github-oidc.ps1' \
             'infra/aws/deploy-frontend-s3.ps1' \
+            'scripts/aws/*' \
+            'scripts/security/check-csp-drift.mjs' \
+            'scripts/smoke/assert-served-security-headers.mjs' \
+            'scripts/smoke-production-login.mjs' \
             'docs/aws-frontend-deployment.md' \
             'docs/ci-cd-secrets.md' \
             'package.json' \
