@@ -53,9 +53,10 @@ constant.
    `infra/aws/bootstrap-frontend-cloudfront.ps1` with
    `-BackendOrigin https://<new-origin>` so the distro's `/api`, `/socket.io`,
    `/health`, and `/uploads` behaviors target the new edge.
-5. Deploy: command center → `deploy_targets=frontend-multihost` (and `backend`
-   if the edge itself moved). The byte-coherence gate verifies all seven lanes
-   serve identical bundles; auto-rollback protects the release.
+5. Deploy: command center → `deploy_targets=frontend-aws` (and `backend`
+   if the edge itself moved). AWS S3/CloudFront is the only production
+   storefront lane; auto-rollback restores the captured snapshot on failure.
+   Legacy provider names (`frontend-multihost`, `storefront`) are aliases only.
 6. Verify: `curl https://dip82eloip5zb.cloudfront.net/health/live` (or the new
    router), plus the production smoke tests in the deploy run.
 

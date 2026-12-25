@@ -25,7 +25,7 @@ export const CommerceProvider = ({ children }) => {
     }
 
     bindAuthUser(canUseProtectedCommerce ? currentUser : null).catch(() => {});
-  }, [bindAuthUser, canUseProtectedCommerce, currentUser?.email, currentUser?.uid, isAuthLoading]);
+  }, [bindAuthUser, canUseProtectedCommerce, currentUser, isAuthLoading]);
 
   useEffect(() => {
     if (!socket || !canUseProtectedCommerce) {

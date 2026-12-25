@@ -20,6 +20,15 @@ on:
         required: false
         default: false
         type: boolean
+    # Reusable-workflow callers (production-cicd.yml) read needs.<job>.outputs.*,
+    # which GitHub only exposes when the callee declares them here.
+    outputs:
+      site_url:
+        description: Public storefront URL serving the deployed release
+        value: ${{ jobs.deploy-production.outputs.site_url }}
+      rollback_ref:
+        description: Commit SHA whose S3 snapshot rollback-frontend-aws.yml can restore
+        value: ${{ jobs.deploy-production.outputs.rollback_ref }}
     secrets:
       AWS_FRONTEND_DEPLOY_ROLE_ARN:
         required: false
@@ -220,6 +229,9 @@ jobs:
       url: ${{ steps.publish.outputs.site_url }}
     outputs:
       site_url: ${{ steps.publish.outputs.site_url }}
+      # Snapshot captured by this run lives at _aura-rollback/<sha>/; the
+      # rollback script resolves that prefix from the manifest there.
+      rollback_ref: ${{ github.sha }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -265,9 +277,27 @@ jobs:
             > /dev/null
 
       - name: Snapshot current AWS frontend for rollback
+        id: snapshot
         run: |
           set -euo pipefail
           BACKUP_PREFIX="_aura-rollback/${GITHUB_SHA}"
+
+          cleanup_partial_snapshot() {
+            local status="$?"
+            trap - EXIT
+            if [ "${status}" -ne 0 ]; then
+              echo "AWS frontend rollback snapshot failed; removing the partial snapshot." >&2
+              aws s3 rm "s3://${AWS_FRONTEND_BUCKET}/${BACKUP_PREFIX}" \
+                --region "${AWS_REGION}" \
+                --recursive >/dev/null || true
+            fi
+            exit "${status}"
+          }
+          trap cleanup_partial_snapshot EXIT
+
+          aws s3 rm "s3://${AWS_FRONTEND_BUCKET}/${BACKUP_PREFIX}" \
+            --region "${AWS_REGION}" \
+            --recursive >/dev/null
 
           aws s3 sync "s3://${AWS_FRONTEND_BUCKET}" "s3://${AWS_FRONTEND_BUCKET}/${BACKUP_PREFIX}" \
             --region "${AWS_REGION}" \
@@ -287,6 +317,9 @@ jobs:
             --region "${AWS_REGION}" \
             --cache-control "no-cache,no-store,must-revalidate" \
             --content-type "application/json"
+
+          echo "rollback_ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          trap - EXIT
 
       - name: Publish frontend to S3 origin bucket
         id: publish

@@ -38,22 +38,23 @@ Use `Manual Production Command Center` only for controlled operations:
 
 - rerun one lane without waiting for a new merge
 - deploy a selected surface
-- roll back backend, the complete multi-host storefront, or gateway
+- roll back backend, the AWS S3/CloudFront storefront, or gateway
 - publish signed desktop/mobile releases when signing secrets are configured
 
 Manual production actions require typing `PRODUCTION` into the workflow input.
 Select lanes with comma-separated target inputs so the workflow remains within
 GitHub's 25-input `workflow_dispatch` limit:
 
-- `deploy_targets=backend,frontend-multihost,gateway`
+- `deploy_targets=backend,frontend-aws,gateway`
 - `release_targets=desktop,mobile`
-- `rollback_targets=backend,frontend-multihost,gateway`
-- `rollback_refs_json={"backend":"sha","netlify":"deploy-id","vercel-storefront":"deployment-id","aws-frontend":"snapshot-ref","render":"deploy-id","cloudflare":"deployment-id","github-pages":"commit-sha","gateway":"deployment-id"}`
+- `rollback_targets=backend,frontend-aws,gateway`
+- `rollback_refs_json={"backend":"sha","aws-frontend":"snapshot-ref","gateway":"deployment-id"}`
 
 Leave target inputs blank for no-op validation runs. Use only the target names
-you intend to run. `frontend-multihost` always covers Netlify, the Vercel
-storefront, AWS CloudFront, Render, Cloudflare Pages, and GitHub Pages
-together. A lane cannot appear in both
+you intend to run. `frontend-aws` is the single authoritative production
+storefront lane: it builds the bundle once and publishes it to S3 behind
+CloudFront. The legacy `frontend-multihost` and `storefront` names remain
+accepted aliases for `frontend-aws`. A lane cannot appear in both
 `deploy_targets` and `rollback_targets` in the same run; the command center
 rejects that request before any production mutation. Supply only the
 provider-specific keys needed by the selected rollback lanes in
@@ -71,12 +72,14 @@ exactly `no running EC2 instance has Environment=staging`. Leaving the flag
 `true` while `vars.STAGING_INFRA_PAUSED` is not `true` is rejected before any
 mutation.
 
-All command-center, direct multi-host, AWS-only frontend, and gateway production
-mutations share one non-canceling production lock. Reusable children set the
-internal `parent_holds_production_lock=true` input only when their caller already
-owns that lock, which prevents self-deadlock during automatic rollback. Preview
-workflows keep their per-branch cancellation behavior and do not enter the
-production lock.
+All command-center, direct AWS frontend, and gateway production mutations share
+one non-canceling production lock. Reusable children set the internal
+`parent_holds_production_lock=true` input only when their caller already owns
+that lock, which prevents self-deadlock during automatic rollback. Preview
+workflows (`deploy-netlify.yml`, which publishes only ephemeral Netlify and
+Vercel previews) keep their per-branch cancellation behavior and do not enter
+the production lock. Legacy Netlify/Vercel-storefront/Render/Cloudflare/GitHub
+Pages production deploy and rollback workflows have been retired.
 
 ## Required GitHub Settings
 
@@ -88,11 +91,14 @@ Repository settings:
 
 Required repository secrets:
 
-- `VERCEL_TOKEN`
+- `VERCEL_TOKEN` (gateway production deploy and Vercel preview cleanup)
+- `AWS_DEPLOY_ROLE_ARN` (backend production deploy)
+- `AWS_FRONTEND_DEPLOY_ROLE_ARN` (AWS S3/CloudFront storefront deploy)
+
+Optional preview-only repository secrets:
+
 - `NETLIFY_AUTH_TOKEN`
-- `RENDER_API_KEY`
-- `CLOUDFLARE_API_TOKEN`
-- `GH_PAGES_TOKEN`
+- `NETLIFY_SITE_ID`
 
 Optional for trusted Windows desktop releases:
 
@@ -115,21 +121,17 @@ The free GitHub release lane can publish unsigned Windows desktop artifacts with
 
 Required repository variables or secrets:
 
-- `NETLIFY_SITE_ID`
-- `VERCEL_ORG_ID`
-- `VERCEL_PROJECT_ID`
-- `RENDER_SERVICE_ID`
-- `CLOUDFLARE_ACCOUNT_ID`
+- `VERCEL_ORG_ID` (gateway deploy and preview)
+- `VERCEL_PROJECT_ID` (gateway deploy and preview)
+- `AWS_FRONTEND_BUCKET`
+- `AWS_FRONTEND_DISTRIBUTION_ID`
+- `AWS_FRONTEND_PUBLIC_URL`
 
 Optional repository variables:
 
-- `NETLIFY_SITE_NAME`, defaults to `aurapilot`
+- `AWS_REGION`, defaults to `ap-south-1`
+- `NETLIFY_SITE_ID` / `NETLIFY_SITE_NAME` for preview deploys
 - `VERCEL_PROJECT_NAME`, defaults to `app`
-- `RENDER_PRODUCTION_URL`, defaults to `https://aura-storefront.onrender.com`
-- `CLOUDFLARE_PAGES_PROJECT`, defaults to `aura-storefront`
-- `CLOUDFLARE_PAGES_PRODUCTION_URL`, defaults to `https://aura-storefront.pages.dev`
-- `GH_PAGES_REPO`, defaults to `mdsaifulislammsi.github.io`
-- `GH_PAGES_PRODUCTION_URL`, defaults to `https://mdsaifulislammsi.github.io`
 
 AWS deployment is configured through OIDC in `.github/workflows/deploy-backend-aws.yml`:
 

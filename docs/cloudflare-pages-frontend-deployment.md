@@ -1,5 +1,11 @@
 # Cloudflare Pages Storefront Deployment
 
+> **RETIRED.** Cloudflare Pages is no longer a production storefront lane. The
+> production deploy/rollback jobs and hook script were removed; AWS
+> S3/CloudFront (`deploy-frontend-aws.yml`, `rollback-frontend-aws.yml`) is the
+> single authoritative storefront lane. This page is retained as historical
+> context only.
+
 Sixth storefront lane (Netlify, Vercel, AWS CloudFront, Render,
 Cloudflare Pages). Unlike the source-building lanes, Cloudflare Pages receives
 the shared CI artifact directly (`npx wrangler pages deploy`), so its bytes

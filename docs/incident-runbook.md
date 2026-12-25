@@ -66,9 +66,11 @@ Netlify/Vercel/AWS S3. There is no Kubernetes, no Argo CD, and no Loki.
 - Restrict CORS allowlist and verify admin-only route protection.
 - Audit recent profile updates and privilege-related changes.
 - Disable a compromised release by redeploying the previous backend image via
-  the rollback workflow; frontend rollbacks have dedicated workflows
-  (`rollback-netlify`, `rollback-storefront-vercel`, `rollback-gateway-vercel`,
-  `rollback-frontend-aws`).
+  the rollback workflow. Frontend production rollback is AWS-only
+  (`rollback-frontend-aws`, driven by the command center `rollback_targets=backend,frontend-aws,gateway`
+  or standalone rollback workflow); gateway rollback uses
+  `rollback-gateway-vercel`. Legacy Netlify/Vercel-storefront/Render/Cloudflare/GitHub
+  Pages production rollback lanes are retired.
 
 ## Alerting Layers
 

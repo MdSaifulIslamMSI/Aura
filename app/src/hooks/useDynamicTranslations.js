@@ -42,7 +42,10 @@ export const useDynamicTranslations = (values = [], { enabled = true } = {}) => 
     }));
 
     useEffect(() => {
-        if (!enabled || language === 'en' || translatableTexts.length === 0) {
+        // Derive the batch from the stable signature so a re-created `values`
+        // array with identical content does not re-run the effect.
+        const batchTexts = signature ? signature.split('\u0001') : [];
+        if (!enabled || language === 'en' || batchTexts.length === 0) {
             setTranslations((currentTranslations) => (
                 Object.keys(currentTranslations).length === 0 ? currentTranslations : {}
             ));
@@ -51,7 +54,7 @@ export const useDynamicTranslations = (values = [], { enabled = true } = {}) => 
 
         const cachedEntries = getCachedRuntimeTranslations({
             language,
-            texts: translatableTexts,
+            texts: batchTexts,
         });
 
         setTranslations((currentTranslations) => (
@@ -61,7 +64,7 @@ export const useDynamicTranslations = (values = [], { enabled = true } = {}) => 
         let cancelled = false;
 
         void requestRuntimeTranslations({
-            texts: translatableTexts,
+            texts: batchTexts,
             language,
         }).then((nextTranslations) => {
             if (!cancelled) {

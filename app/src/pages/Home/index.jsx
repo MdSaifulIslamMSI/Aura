@@ -117,6 +117,7 @@ const Home = () => {
   const [homeError, setHomeError] = useState(false);
   const [homeReloadKey, setHomeReloadKey] = useState(0);
   const { currentUser = null, isAuthenticated = false } = useContext(AuthContext) || {};
+  const hasCurrentUser = Boolean(currentUser);
   const { cartItems = [], isLoading: cartLoading = false } = useContext(CartContext) || {};
   const { wishlistItems = [], isLoading: wishlistLoading = false } = useContext(WishlistContext) || {};
   const { colorMode } = useColorMode();
@@ -364,7 +365,7 @@ const Home = () => {
     };
 
     const loadRecommendations = async () => {
-      if (currentUser && isAuthenticated && (cartLoading || wishlistLoading)) {
+      if (hasCurrentUser && isAuthenticated && (cartLoading || wishlistLoading)) {
         return;
       }
 
@@ -375,7 +376,7 @@ const Home = () => {
       let nextCopy = localCopy;
 
       try {
-        if (!currentUser || isAuthenticated) {
+        if (!hasCurrentUser || isAuthenticated) {
           const serverResponse = await recommendationApi.getHomeRecommendations({ limit: 6 });
           nextProducts = (serverResponse?.recommendations || []).map(decorateRecommendedProduct);
           nextCopy = {
@@ -411,7 +412,7 @@ const Home = () => {
     return () => {
       active = false;
     };
-  }, [currentUser?.uid, isAuthenticated, recommendationSignals, localizedRecommendationCopy, cartLoading, wishlistLoading]);
+  }, [currentUser?.uid, hasCurrentUser, isAuthenticated, recommendationSignals, localizedRecommendationCopy, cartLoading, wishlistLoading]);
 
   // Category icons - updated with modern styling
   const categories = useMemo(() => [

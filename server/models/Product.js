@@ -138,6 +138,7 @@ const productSchema = new mongoose.Schema({
         feedVersion: { type: String, trim: true, default: '' },
         schemaVersion: { type: String, trim: true, default: '' },
         manifestSha256: { type: String, trim: true, default: '' },
+        editionTag: { type: String, trim: true, default: '' },
         observedAt: { type: Date, default: null },
         ingestedAt: { type: Date, default: Date.now },
         imageSourceType: {

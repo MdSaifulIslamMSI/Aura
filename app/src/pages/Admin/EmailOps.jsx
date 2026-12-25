@@ -151,7 +151,7 @@ export default function AdminEmailOps() {
         } finally {
             setSummaryLoading(false);
         }
-    }, []);
+    }, [t]);
 
     const loadDeliveries = useCallback(async () => {
         try {
@@ -169,7 +169,7 @@ export default function AdminEmailOps() {
         } finally {
             setDeliveriesLoading(false);
         }
-    }, [deliveryFilters]);
+    }, [deliveryFilters, t]);
 
     const loadQueue = useCallback(async () => {
         try {
@@ -187,7 +187,7 @@ export default function AdminEmailOps() {
         } finally {
             setQueueLoading(false);
         }
-    }, [queueFilters]);
+    }, [queueFilters, t]);
 
     const refreshAll = useCallback(async () => {
         await Promise.all([loadSummary(), loadDeliveries(), loadQueue()]);

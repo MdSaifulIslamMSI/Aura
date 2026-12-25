@@ -122,7 +122,7 @@ export default function ClientDiagnosticsPanel() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         loadDiagnostics(appliedFilters);

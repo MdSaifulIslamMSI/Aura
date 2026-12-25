@@ -1,9 +1,13 @@
 const {
     buildSearchText,
+    hasSyntheticTitleSuffix,
     normalizeAdCampaign,
+    normalizeProductRecord,
     normalizeSpecifications,
     detectCatalogSourceType,
     normalizeCategory,
+    sanitizeProductTitle,
+    sanitizeProductTitleFields,
     PLACEHOLDER_IMAGE_PATTERNS,
 } = require('../services/catalog/normalizer');
 
@@ -126,5 +130,89 @@ describe('catalog normalizer: normalizeCategory and placeholders', () => {
         expect(PLACEHOLDER_IMAGE_PATTERNS.some((p) => p.test('https://placehold.co/600x600'))).toBe(true);
         expect(PLACEHOLDER_IMAGE_PATTERNS.some((p) => p.test('https://dummyimage.com/600x400'))).toBe(true);
         expect(PLACEHOLDER_IMAGE_PATTERNS.some((p) => p.test('https://cdn.aura.dev/img/phone.jpg'))).toBe(false);
+    });
+});
+
+describe('catalog normalizer: synthetic title suffix cleanup', () => {
+    test('strips legacy "<City> <Collection> <Style> <NNNNN-V>" suffixes', () => {
+        expect(sanitizeProductTitle('Samsung Galaxy S24 Mumbai Skyline Select 00001-1')).toBe('Samsung Galaxy S24');
+        expect(sanitizeProductTitle('Aura Desk Lamp New Delhi Luxe Collective   00012-3')).toBe('Aura Desk Lamp');
+        expect(sanitizeProductTitle('Noise Cancelling Headphones Pune Pulse Signature 09876-5 (preview)'))
+            .toBe('Noise Cancelling Headphones Pune Pulse Signature 09876-5 (preview)');
+    });
+
+    test('removes repeated suffixes and trailing separators', () => {
+        expect(sanitizeProductTitle('Aura Runner - Mumbai Skyline Select 00001-1 Delhi Luxe Studio 00002-2'))
+            .toBe('Aura Runner');
+    });
+
+    test('leaves genuine product names untouched', () => {
+        const untouched = [
+            'Samsung Galaxy S24 Ultra',
+            'Sony WH-1000XM5 2024',
+            'Aura Runner Pro',
+            'Apple iPhone 15 (Blue, 128 GB)',
+        ];
+        for (const title of untouched) {
+            expect(sanitizeProductTitle(title)).toBe(title);
+            expect(hasSyntheticTitleSuffix(title)).toBe(false);
+        }
+    });
+
+    test('detects synthetic suffix without mutating the title', () => {
+        expect(hasSyntheticTitleSuffix('Aura Lamp Mumbai Skyline Select 00001-1')).toBe(true);
+        expect(hasSyntheticTitleSuffix('  Aura   Lamp  Mumbai  Skyline  Select  00001-1  ')).toBe(true);
+    });
+
+    test('normalizeProductRecord stores the cleaned title and title key', () => {
+        const result = normalizeProductRecord({
+            raw: {
+                title: 'Aura Desk Lamp Mumbai Skyline Select 00012-3',
+                brand: 'Aura Living',
+                category: 'Home & Kitchen',
+                price: 1499,
+                description: 'A grounded, factual catalog description for a desk lamp used in daily workspace setups.',
+                warranty: '6 month home care coverage',
+                stock: 4,
+            },
+            defaultSource: 'batch',
+            catalogVersion: 'test-version',
+            sourceRef: 'server/data/catalog_snapshot.jsonl',
+        });
+
+        expect(result.error).toBeUndefined();
+        expect(result.product.title).toBe('Aura Desk Lamp');
+        expect(result.product.titleKey).toBe('aura desk lamp');
+    });
+
+    test('normalizeProductRecord rejects titles that become empty after cleanup', () => {
+        for (const title of ['Mumbai Skyline Select 00001-1', 'A Mumbai Skyline Select 00001-1']) {
+            const result = normalizeProductRecord({
+                raw: { title, price: 100, category: 'Home & Kitchen' },
+                defaultSource: 'batch',
+                catalogVersion: 'test-version',
+            });
+            expect(result.error?.code).toBe('INVALID_TITLE');
+            expect(result.product).toBeUndefined();
+        }
+    });
+
+    test('sanitizeProductTitleFields cleans legacy public responses without mutating input', () => {
+        const legacy = {
+            id: 1,
+            title: 'Airpods Max Silver Riyadh Pulse Collective 05179-1',
+            displayTitle: 'Airpods Max Silver Riyadh Pulse Collective 05179-1',
+            brand: 'Apple',
+        };
+        const cleaned = sanitizeProductTitleFields(legacy);
+
+        expect(cleaned).not.toBe(legacy);
+        expect(cleaned.title).toBe('Airpods Max Silver');
+        expect(cleaned.displayTitle).toBe('Airpods Max Silver');
+        expect(cleaned.brand).toBe('Apple');
+        expect(legacy.title).toBe('Airpods Max Silver Riyadh Pulse Collective 05179-1');
+
+        const clean = { title: 'Samsung Galaxy S24', displayTitle: 'Samsung Galaxy S24' };
+        expect(sanitizeProductTitleFields(clean)).toBe(clean);
     });
 });

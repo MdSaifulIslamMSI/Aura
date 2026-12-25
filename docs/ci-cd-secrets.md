@@ -8,11 +8,13 @@ This production pipeline is planner-driven. Missing cloud configuration does not
 |---|---|---|
 | `AWS_DEPLOY_ROLE_ARN` | Backend AWS deploy and rollback | GitHub OIDC role for backend deployment. |
 | `AWS_FRONTEND_DEPLOY_ROLE_ARN` | AWS frontend deploy and rollback | GitHub OIDC role for S3 / CloudFront deployment. |
-| `NETLIFY_AUTH_TOKEN` | Netlify frontend deploy | Netlify CLI authentication token. |
-| `VERCEL_TOKEN` | Gateway and Vercel frontend deploys | Vercel CLI authentication token. |
-| `RENDER_API_KEY` | Render frontend deploy and rollback | Render API key for the coordinated multi-host storefront release. |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare Pages frontend deploy and rollback | Cloudflare API token with Pages Edit permission. |
-| `GH_PAGES_TOKEN` | GitHub Pages frontend deploy and rollback | Fine-grained PAT with contents write on the `GH_PAGES_REPO` user-site repo. |
+| `VERCEL_TOKEN` | Gateway production deploy and Vercel preview cleanup | Vercel CLI authentication token. |
+
+Preview-only (not referenced by the production command center):
+
+| Secret | Used by | Purpose |
+|---|---|---|
+| `NETLIFY_AUTH_TOKEN` | Ephemeral Netlify preview builds | Netlify CLI authentication token. |
 
 ## Optional Sentry Secrets for Error Tracking
 
@@ -35,20 +37,15 @@ frontend deploy uploads releases/sourcemaps only when `SENTRY_AUTH_TOKEN` exists
 | `AWS_INSTANCE_TAG_VALUE` | Backend AWS deploy | EC2 instance tag value used to locate the backend host. |
 | `AWS_PARAMETER_STORE_PATH_PREFIX` | Backend AWS deploy | Parameter Store path prefix for runtime config. |
 | `AURA_BACKEND_ORIGIN` or `AWS_BACKEND_BASE_URL` | Backend, frontend, smoke tests | Public backend origin used by deploys and health checks. |
-| `NETLIFY_SITE_ID` | Netlify frontend deploy | Netlify site identifier. |
-| `NETLIFY_PRODUCTION_URL` | Netlify smoke tests | Public Netlify production URL. |
 | `AWS_FRONTEND_BUCKET` | AWS frontend deploy | S3 bucket for the hosted storefront. |
 | `AWS_FRONTEND_DISTRIBUTION_ID` | AWS frontend deploy | CloudFront distribution for cache invalidation and verification. |
 | `AWS_FRONTEND_PUBLIC_URL` | AWS frontend deploy and smoke tests | Public CloudFront or custom domain URL. |
-| `VERCEL_ORG_ID` | Gateway and Vercel deploy readiness | Vercel organization/team id. |
-| `VERCEL_PROJECT_ID` | Gateway and Vercel deploy readiness | Vercel project id. |
-| `RENDER_SERVICE_ID` | Render frontend deploy and rollback | Render service id (`srv-…`) for `aura-storefront`; may also be a secret. |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Pages deploy and rollback | Cloudflare account id; may also be a secret. |
-| `CLOUDFLARE_PAGES_PROJECT` | Cloudflare Pages deploy | Pages project name, defaults to `aura-storefront`. |
-| `CLOUDFLARE_PAGES_PRODUCTION_URL` | Cloudflare Pages deploy and smoke tests | Public Pages production URL, defaults to `https://aura-storefront.pages.dev`. |
-| `GH_PAGES_REPO` | GitHub Pages deploy and rollback | User-site repo name, defaults to `mdsaifulislammsi.github.io`. |
-| `GH_PAGES_PRODUCTION_URL` | GitHub Pages deploy and smoke tests | Public user-site URL, defaults to `https://mdsaifulislammsi.github.io`. |
+| `VERCEL_ORG_ID` | Gateway deploy and preview readiness | Vercel organization/team id. |
+| `VERCEL_PROJECT_ID` | Gateway deploy and preview readiness | Vercel project id. |
 | `GATEWAY_PRODUCTION_URL` | Gateway smoke tests | Public gateway production URL. |
+
+Preview-only variables (`NETLIFY_SITE_ID`, `NETLIFY_PRODUCTION_URL`) are used by
+ephemeral preview builds and smoke checks; production stores only the AWS lane.
 | `BACKEND_HEALTH_PATH` | Optional smoke tests | Backend health path, defaults to `/health`. |
 | `GATEWAY_HEALTH_PATH` | Optional smoke tests | Gateway health path, defaults to `/`. |
 

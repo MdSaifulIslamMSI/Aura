@@ -1,5 +1,11 @@
 # GitHub Pages Storefront Deployment
 
+> **RETIRED.** GitHub Pages is no longer a production storefront lane. The
+> production deploy/rollback jobs and hook script were removed; AWS
+> S3/CloudFront (`deploy-frontend-aws.yml`, `rollback-frontend-aws.yml`) is the
+> single authoritative storefront lane. This page is retained as historical
+> context only.
+
 Seventh storefront lane (Netlify, Vercel, AWS CloudFront, Render,
 Cloudflare Pages, GitHub Pages). The shared CI artifact is published to the
 deployment-dedicated **user-site repo** (`mdsaifulislammsi.github.io`), which

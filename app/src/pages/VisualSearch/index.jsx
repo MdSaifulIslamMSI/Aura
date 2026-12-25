@@ -294,7 +294,7 @@ const VisualSearch = () => {
     });
   }, [intl, t]);
 
-  const runSearchWithPayload = async ({
+  const runSearchWithPayload = useCallback(async ({
     incomingUrl = imageUrl,
     incomingImageDataUrl = imageDataUrl,
     incomingFileName = fileName,
@@ -343,7 +343,7 @@ const VisualSearch = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [fileName, hints, imageDataUrl, imageMeta, imageUrl, intl, limit, t]);
 
   const runSearch = async () => {
     await runSearchWithPayload();
@@ -396,7 +396,7 @@ const VisualSearch = () => {
         incomingLimit: presetLimit,
       });
     }
-  }, [searchParams, limit, clearUploadedPreview]);
+  }, [searchParams, limit, clearUploadedPreview, runSearchWithPayload]);
 
   useEffect(() => {
     const handlePaste = async (event) => {

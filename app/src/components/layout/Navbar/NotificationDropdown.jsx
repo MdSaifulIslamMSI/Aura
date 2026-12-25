@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useIntl } from 'react-intl';
 import { Bell, Check, ExternalLink } from 'lucide-react';
 import { useNotifications } from '../../../context/NotificationContext';
@@ -18,12 +18,12 @@ const NotificationDropdown = ({ isCompact = false, isOpen: controlledIsOpen, onO
     const isControlled = typeof controlledIsOpen === 'boolean';
     const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
 
-    const setIsOpen = (nextValue) => {
+    const setIsOpen = useCallback((nextValue) => {
         if (!isControlled) {
             setInternalIsOpen(nextValue);
         }
         onOpenChange?.(nextValue);
-    };
+    }, [isControlled, onOpenChange]);
 
     useDismissableLayer({
         enabled: isOpen,
@@ -38,7 +38,7 @@ const NotificationDropdown = ({ isCompact = false, isOpen: controlledIsOpen, onO
 
     useEffect(() => {
         setIsOpen(false);
-    }, [location.pathname, location.search]);
+    }, [location.pathname, location.search, setIsOpen]);
 
     const handleNotificationClick = async (notification) => {
         setIsOpen(false);

@@ -287,7 +287,7 @@ export default function AdminSupport() {
                 setLoading(false);
             }
         }
-    }, [statusFilter]);
+    }, [statusFilter, t]);
 
     const fetchMessages = useCallback(async (ticketId, { silent = false } = {}) => {
         if (!ticketId) {
@@ -315,7 +315,7 @@ export default function AdminSupport() {
                 setMessagesLoading(false);
             }
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         fetchTickets();
@@ -710,7 +710,7 @@ export default function AdminSupport() {
                 detail: `${queueSummary.resolvedTickets + queueSummary.closedTickets} tickets already have durable outcomes captured in-thread.`,
             },
         ];
-    }, [activeCallContext, activeTicket, callStatus, queueSummary]);
+    }, [activeCallContext, activeTicket, callStatus, queueSummary, t]);
     const adminArchitectureBadges = useMemo(() => ([
         {
             label: socketStatusLabel,

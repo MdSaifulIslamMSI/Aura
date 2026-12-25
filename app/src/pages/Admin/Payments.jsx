@@ -139,7 +139,7 @@ export default function AdminPayments() {
             reason: '',
             amountMode: isInternational ? 'charge' : 'settlement',
         });
-    }, [selectedDetail?.intentId, selectedDetail?.currency, selectedDetail?.settlementCurrency, selectedDetail?.providerBaseCurrency]);
+    }, [selectedDetail]);
 
     const onCaptureNow = async () => {
         if (!selectedDetail?.intentId) return;

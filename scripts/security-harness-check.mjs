@@ -489,10 +489,10 @@ addCheck(
   !productionWorkflow.includes('secrets: inherit') && [
     'AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}',
     'AWS_FRONTEND_DEPLOY_ROLE_ARN: ${{ secrets.AWS_FRONTEND_DEPLOY_ROLE_ARN }}',
-    'NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}',
     'VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}',
-  ].every((needle) => productionWorkflow.includes(needle)),
-  'production-cicd.yml avoids broad reusable-workflow secret inheritance'
+  ].every((needle) => productionWorkflow.includes(needle)) &&
+    !productionWorkflow.includes('NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}'),
+  'production-cicd.yml avoids broad reusable-workflow secret inheritance and does not forward retired storefront provider credentials'
 );
 
 const firebaseConfigNeedles = [

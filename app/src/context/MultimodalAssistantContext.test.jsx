@@ -242,7 +242,6 @@ describe('MultimodalAssistantContext.startContextualCall', () => {
 
         await act(async () => {
             for (let index = 0; index < 22; index += 1) {
-                // eslint-disable-next-line no-await-in-loop
                 await result.current.startContextualCall({ mediaMode: 'video' });
             }
         });

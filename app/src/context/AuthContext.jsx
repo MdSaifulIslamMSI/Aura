@@ -1398,6 +1398,19 @@ export const AuthProvider = ({ children }) => {
   const linkMicrosoftProvider = async () => linkOAuthProvider(microsoftProvider, 'Microsoft', 'microsoft.com');
   const linkAppleProvider = async () => linkOAuthProvider(appleProvider, 'Apple', 'apple.com');
 
+  // Mount-only auth effects run once; keep the latest action closures in refs so
+  // they call current handlers without re-subscribing on every provider render.
+  const applySignedOutStateRef = useRef(applySignedOutState);
+  applySignedOutStateRef.current = applySignedOutState;
+  const applySessionLoadingStateRef = useRef(applySessionLoadingState);
+  applySessionLoadingStateRef.current = applySessionLoadingState;
+  const clearControlledAuthFlowRef = useRef(clearControlledAuthFlow);
+  clearControlledAuthFlowRef.current = clearControlledAuthFlow;
+  const refreshSessionRef = useRef(refreshSession);
+  refreshSessionRef.current = refreshSession;
+  const resolveOAuthUserRef = useRef(resolveOAuthUser);
+  resolveOAuthUserRef.current = resolveOAuthUser;
+
   useEffect(() => {
     if (!isFirebaseReady || !auth || redirectResolutionRef.current) return undefined;
 
@@ -1412,12 +1425,12 @@ export const AuthProvider = ({ children }) => {
         if (!result?.user) {
           clearRedirectAuthPending();
           if (auth.currentUser && !hasActiveControlledAuthFlow()) {
-            return refreshSession(auth.currentUser, { force: true, silent: true }).catch(() => {});
+            return refreshSessionRef.current(auth.currentUser, { force: true, silent: true }).catch(() => {});
           }
           return null;
         }
 
-        return resolveOAuthUser(result.user, {
+        return resolveOAuthUserRef.current(result.user, {
           isNewUser: result._tokenResponse?.isNewUser || false,
           silent: true,
         }).finally(() => {
@@ -1560,7 +1573,7 @@ export const AuthProvider = ({ children }) => {
 
     if (!isFirebaseReady || !auth) {
       setCurrentUser(null);
-      applySignedOutState();
+      applySignedOutStateRef.current();
       clearTimeout(bootstrapTimeout);
       return () => {
         isMounted = false;
@@ -1573,23 +1586,23 @@ export const AuthProvider = ({ children }) => {
       setCurrentUser(user);
 
       if (!user) {
-        applySignedOutState();
+        applySignedOutStateRef.current();
         return;
       }
 
       clearCsrfTokenCache();
-      applySessionLoadingState(user);
+      applySessionLoadingStateRef.current(user);
 
       if (readRedirectAuthPending() && !isControlledAuthFlow(user)) {
         return;
       }
 
       if (isControlledAuthFlow(user)) {
-        clearControlledAuthFlow();
+        clearControlledAuthFlowRef.current();
         return;
       }
 
-      refreshSession(user).catch(() => {});
+      refreshSessionRef.current(user).catch(() => {});
     });
 
     return () => {

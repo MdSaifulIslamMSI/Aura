@@ -225,7 +225,7 @@ const ProductDetails = () => {
 
     loadCompatibility();
     return () => { active = false; };
-  }, [activeTab, hasLoadedCompatibility, product?.id, product?._id]);
+  }, [activeTab, hasLoadedCompatibility, product?.id, product?._id, t]);
 
   const loadReviews = useCallback(async (sort = reviewSort) => {
     const productIdentifier = product?.id || product?._id;
@@ -253,7 +253,7 @@ const ProductDetails = () => {
     } finally {
       setReviewsLoading(false);
     }
-  }, [product?.id, product?._id, reviewSort]);
+  }, [product?.id, product?._id, reviewSort, t]);
 
   useEffect(() => {
     if (activeTab !== 'reviews') return;
@@ -539,7 +539,7 @@ const ProductDetails = () => {
     setQuantity(newQty);
   };
 
-  const resolvedProduct = product || {};
+  const resolvedProduct = useMemo(() => product || {}, [product]);
 
   // Safe Data Access
   const {

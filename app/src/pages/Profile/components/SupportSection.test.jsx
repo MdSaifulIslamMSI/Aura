@@ -14,12 +14,14 @@ const apiMocks = vi.hoisted(() => ({
     sendMessage: vi.fn(),
 }));
 
+const stableMarket = vi.hoisted(() => ({
+    t: (_key, _values, fallback) => fallback,
+    formatDateTime: (value) => new Date(value).toISOString(),
+    formatNumber: (value) => String(value),
+}));
+
 vi.mock('@/context/MarketContext', () => ({
-    useMarket: () => ({
-        t: (_key, _values, fallback) => fallback,
-        formatDateTime: (value) => new Date(value).toISOString(),
-        formatNumber: (value) => String(value),
-    }),
+    useMarket: () => stableMarket,
 }));
 
 vi.mock('@/i18n/useStableIcuMessages', () => ({

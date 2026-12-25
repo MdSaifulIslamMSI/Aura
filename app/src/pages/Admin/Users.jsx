@@ -97,7 +97,7 @@ export default function AdminUsers() {
         } finally {
             setLoading(false);
         }
-    }, [filters.accountState, filters.isSeller, filters.isVerified, filters.search, page, selectedUserId]);
+    }, [filters.accountState, filters.isSeller, filters.isVerified, filters.search, page, selectedUserId, t]);
 
     const loadDetail = useCallback(async () => {
         if (!selectedUserId) {
@@ -114,7 +114,7 @@ export default function AdminUsers() {
         } finally {
             setDetailLoading(false);
         }
-    }, [selectedUserId]);
+    }, [selectedUserId, t]);
 
     useEffect(() => {
         loadUsers();

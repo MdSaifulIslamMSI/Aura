@@ -27,7 +27,7 @@ const {
     escapeRegExp, clonePlain, isSystemStateWriteBlocked, isDuplicateKeyError,
     mapDuplicateToAppError,
 } = require('../utils/catalogUtils');
-const { normalizeProductRecord } = require('./catalog/normalizer');
+const { normalizeProductRecord, sanitizeProductTitleFields } = require('./catalog/normalizer');
 
 const WORKER_ID = `${os.hostname()}-${process.pid}`;
 const IMPORT_BATCH_SIZE = 500;
@@ -891,7 +891,10 @@ const buildSponsoredCandidateFilter = ({
     return adFilter;
 };
 
-const toPlainProduct = (product) => (product?.toObject?.() ? product.toObject() : product);
+const toPlainProduct = (product) => {
+    const plain = product?.toObject?.() ? product.toObject() : product;
+    return sanitizeProductTitleFields(plain);
+};
 
 const fetchSponsoredProducts = async ({
     mergedBase,

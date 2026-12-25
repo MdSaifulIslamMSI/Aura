@@ -11,15 +11,16 @@ The reusable lane workflows are intentionally separate so each surface can be te
 
 This repository uses the full manual command center from the package, with repo-specific compatibility fixes:
 
-- The storefront deploy still calls the existing multi-host workflow that
-  publishes Netlify, Vercel, and AWS from one shared build.
-- AWS-only storefront deploy remains available as a direct manual fallback; it
-  is not a separate command-center target.
+- AWS S3/CloudFront (`deploy-frontend-aws.yml`) is the single authoritative
+  production storefront lane and the `frontend-aws` command-center target.
+  Legacy `frontend-multihost` and `storefront` target names are accepted aliases.
+- `deploy-netlify.yml` is preview-only: it publishes ephemeral Netlify/Vercel
+  previews and has no production deploy or rollback jobs.
 - Desktop release signing remains optional for the current free/internal release
   lane. Unsigned desktop artifacts are internal testing builds only until real
   platform signing/notarization is configured.
-- Rollback hook scripts are checked in for backend AWS, AWS frontend, Netlify,
-  and the Vercel gateway.
+- Rollback hook scripts are checked in for backend AWS, AWS frontend, and the
+  Vercel gateway.
 
 Copy these files into your repository:
 
@@ -29,8 +30,6 @@ Copy these files into your repository:
 .github/workflows/production-admin-access.yml
 .github/workflows/rollback-backend-aws.yml
 .github/workflows/rollback-frontend-aws.yml
-.github/workflows/rollback-netlify.yml
-.github/workflows/rollback-storefront-vercel.yml
 .github/workflows/rollback-gateway-vercel.yml
 ```
 
@@ -60,9 +59,6 @@ AWS_DEPLOY_BUCKET
 AWS_INSTANCE_TAG_VALUE
 AWS_PARAMETER_STORE_PATH_PREFIX
 AURA_BACKEND_ORIGIN or AWS_BACKEND_BASE_URL
-NETLIFY_AUTH_TOKEN
-NETLIFY_SITE_ID
-NETLIFY_PRODUCTION_URL
 AWS_FRONTEND_BUCKET
 AWS_FRONTEND_DISTRIBUTION_ID
 AWS_FRONTEND_PUBLIC_URL
@@ -73,13 +69,14 @@ VERCEL_PROJECT_ID
 GATEWAY_PRODUCTION_URL
 ```
 
+Preview deploys additionally use `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID`; no
+preview credential is referenced by the production command center.
+
 Rollback workflows intentionally call project rollback hooks. Add the hook that matches your platform:
 
 ```text
 infra/aws/rollback-backend.sh or infra/aws/rollback-backend.ps1
 infra/aws/rollback-frontend-s3.sh or infra/aws/rollback-frontend-s3.ps1
-scripts/rollback-netlify.sh or scripts/rollback-netlify.ps1
-scripts/rollback-storefront-vercel.sh
 scripts/rollback-gateway-vercel.sh or scripts/rollback-gateway-vercel.ps1
 ```
 
@@ -102,28 +99,29 @@ workflow within GitHub's 10-input `workflow_dispatch` limit while preserving
 per-surface deploy and rollback gates.
 
 ```text
-deploy_targets=backend,frontend-multihost,gateway
+deploy_targets=backend,frontend-aws,gateway
 release_targets=desktop,mobile
-rollback_targets=backend,frontend-multihost,gateway
-rollback_refs_json={"backend":"sha","netlify":"deploy-id","vercel-storefront":"deployment-id","aws-frontend":"snapshot-ref","gateway":"deployment-id"}
+rollback_targets=backend,frontend-aws,gateway
+rollback_refs_json={"backend":"sha","aws-frontend":"snapshot-ref","gateway":"deployment-id"}
 ```
 
 Leave target inputs blank for no-op validation runs. Use only the targets you
-intend to run; for example, the storefront multi-host deploy is
-`frontend-multihost`. It deploys or rolls back Netlify, the Vercel storefront,
-and AWS CloudFront as one command-center lane. The command center rejects a lane
+intend to run; for example, the storefront deploy is `frontend-aws`.
+It deploys or rolls back the single authoritative AWS S3/CloudFront storefront
+lane. `frontend-multihost` and `storefront` remain accepted aliases for
+`frontend-aws`, not separate providers. The command center rejects a lane
 selected for both deploy and rollback before any mutation. For rollback, supply
 the selected providers' immutable identifiers through `rollback_refs_json`.
 Backend rollback always requires a full known-good 40-character release SHA;
 the workflow never guesses from release-directory timestamps. Automatic
 post-deploy rollback uses the SHA captured before the backend mutation.
 
-The command center and every direct production frontend or gateway mutation use
-the same non-canceling production lock. Reusable deploy and rollback workflows
-set `parent_holds_production_lock=true` only when the command center or the
-multi-host parent already owns the lock; standalone calls leave it false.
-Preview runs retain cancel-on-new-run behavior and never share the production
-lock.
+The command center and every direct production AWS frontend or gateway mutation
+use the same non-canceling production lock. Reusable deploy and rollback
+workflows set `parent_holds_production_lock=true` only when the command center
+already owns the lock; standalone calls leave it false. Preview runs
+(`deploy-netlify.yml`) retain cancel-on-new-run behavior and never share the
+production lock.
 
 Deploy and release targets must be dispatched from `main`. Before the
 production environment approval can open, the command center calls

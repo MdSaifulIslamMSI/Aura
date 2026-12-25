@@ -81,16 +81,23 @@ export function useSupportConversation({
         shouldStickToBottomRef.current = isNearBottom(messagesContainerRef.current);
     };
 
+    const prefillCategory = String(prefill?.category || '');
+    const prefillRelatedActionId = String(prefill?.relatedActionId || '');
+    const prefillSubject = String(prefill?.subject || '');
+    const prefillIntent = String(prefill?.intent || '');
+    const prefillIsMeaningful = Boolean(
+        prefillCategory || prefillRelatedActionId || prefillSubject || prefillIntent
+    );
     const supportLaunchSignature = useMemo(() => JSON.stringify({
         focusTicketId: String(focusTicketId || ''),
         startCompose: Boolean(startCompose),
         prefill: {
-            category: String(prefill?.category || ''),
-            relatedActionId: String(prefill?.relatedActionId || ''),
-            subject: String(prefill?.subject || ''),
-            intent: String(prefill?.intent || ''),
+            category: prefillCategory,
+            relatedActionId: prefillRelatedActionId,
+            subject: prefillSubject,
+            intent: prefillIntent,
         },
-    }), [focusTicketId, prefill?.category, prefill?.intent, prefill?.relatedActionId, prefill?.subject, startCompose]);
+    }), [focusTicketId, prefillCategory, prefillIntent, prefillRelatedActionId, prefillSubject, startCompose]);
 
     const fetchTickets = useCallback(async ({ silent = false } = {}) => {
         try {
@@ -111,7 +118,7 @@ export function useSupportConversation({
                 if (previous && nextTickets.some((ticket) => String(ticket._id) === String(previous))) {
                     return previous;
                 }
-                if (creating || startCompose || isPrefillMeaningful(prefill)) {
+                if (creating || startCompose || prefillIsMeaningful) {
                     return null;
                 }
                 return previous || nextTickets[0]?._id || null;
@@ -123,7 +130,7 @@ export function useSupportConversation({
                 setLoading(false);
             }
         }
-    }, [creating, focusTicketId, prefill, startCompose]);
+    }, [creating, focusTicketId, prefillIsMeaningful, startCompose, t]);
 
     const fetchMessages = useCallback(async (ticketId, { silent = false } = {}) => {
         if (!ticketId) {
@@ -151,7 +158,7 @@ export function useSupportConversation({
                 setMessagesLoading(false);
             }
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         fetchTickets();

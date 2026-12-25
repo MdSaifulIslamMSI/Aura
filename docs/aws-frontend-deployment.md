@@ -2,10 +2,12 @@
 
 > **Path status:** this page documents the standalone low-spend S3 website path.
 > The canonical production AWS lane is S3 behind CloudFront, managed by
-> [`deploy-netlify.yml`](../.github/workflows/deploy-netlify.yml) and
+> [`deploy-frontend-aws.yml`](../.github/workflows/deploy-frontend-aws.yml) and
 > [`bootstrap-frontend-cloudfront.ps1`](../infra/aws/bootstrap-frontend-cloudfront.ps1).
 > CloudFront proxies `/api`, `/health`, `/socket.io`, and `/uploads`; the plain
 > S3 website path does not. That distribution is also the shared backend edge.
+> [`deploy-netlify.yml`](../.github/workflows/deploy-netlify.yml) is preview-only
+> and never mutates production.
 
 This path hosts the Vite frontend as a static S3 website. It is intentionally low spend: no EC2, no Amplify app, no CloudFront distribution, and no Route 53 zone by default.
 
@@ -57,11 +59,9 @@ npm run aws:frontend:deploy -- -BackendOrigin https://api.example.com
 
 ## GitHub Actions
 
-The canonical production storefront workflow is [`deploy-netlify.yml`](../.github/workflows/deploy-netlify.yml). It builds `app/dist` once and publishes that artifact to Netlify, Vercel, AWS CloudFront (S3 origin), Cloudflare Pages, and GitHub Pages. Render rebuilds from the same commit and build inputs. A post-deploy coherence gate compares what all six fronts serve, so they show the same commit and release metadata.
+The single authoritative production storefront workflow is [`deploy-frontend-aws.yml`](../.github/workflows/deploy-frontend-aws.yml). It builds `app/dist` once, captures a manifest-backed rollback snapshot under `_aura-rollback/<sha>/`, publishes that artifact to the S3 origin bucket behind CloudFront, invalidates the distribution, and verifies the app shell is served. It runs from the production command center (`frontend-aws`, with `frontend-multihost` and `storefront` kept as aliases) and from confirmed main-push dispatches.
 
-[`deploy-frontend-aws.yml`](../.github/workflows/deploy-frontend-aws.yml) remains available as an AWS-only manual or reusable fallback, but it no longer runs on every push. That prevents AWS from racing the shared Netlify/Vercel/AWS production deploy.
-
-After production deploys, the workflow fetches the Netlify, Vercel, and AWS URLs and compares their `aura-release-*` meta tags. If any host serves a different release id, commit, channel, target, or build time, the workflow fails instead of silently allowing drift.
+The former six-host production topology is retired. `deploy-netlify.yml` now only builds ephemeral Netlify/Vercel previews, and the Netlify, Vercel-storefront, Render, Cloudflare Pages, and GitHub Pages production deploy/rollback workflows and hook scripts have been removed. `rollback-frontend-aws.yml` is the only frontend production rollback workflow.
 
 ## Backend CORS
 

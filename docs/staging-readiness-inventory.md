@@ -18,8 +18,8 @@ Current status: Code is staging-safe, and live staging infrastructure is present
 | `.github/workflows/free-security-scanners.yml` | Scheduled/manual free scanners | Safe after preflight env wiring | Was guarded only by `STAGING_URL` | Pass staging contract vars into scanner script. |
 | `.github/workflows/production-cicd.yml` | Production deployment | Production-only | Intended production URLs | Keep production smoke read-only and guarded by `ALLOW_PRODUCTION_SMOKE=true`. |
 | `.github/workflows/deploy-backend-aws.yml` | Backend production deploy | Production | Uses production backend vars and health | Staging deploy must be a separate environment using `/aura/staging`, not this production job. |
-| `.github/workflows/deploy-frontend-aws.yml` | Frontend production deploy | Production | Uses production backend origin for `/api` | Staging frontend deploy must pass isolated staging backend origin. |
-| `.github/workflows/deploy-netlify.yml` | Netlify production deploy | Production plus hosted preview artifact | Uses production backend origin when configured | Do not label Netlify preview as backend staging. |
+| `.github/workflows/deploy-frontend-aws.yml` | Authoritative frontend production deploy (S3/CloudFront) | Production | Uses production backend origin for `/api` | Staging frontend deploy must pass isolated staging backend origin. |
+| `.github/workflows/deploy-netlify.yml` | Hosted preview artifact (preview-only) | Preview only; no production deploy or rollback jobs | Uses production backend origin when configured | Do not label Netlify preview as backend staging. |
 | `.github/workflows/deploy-gateway-vercel.yml` | Gateway deploy | Production gateway | No staging backend | Gateway preview remains frontend/gateway review only. |
 | `.github/workflows/rollback-*.yml` | Production rollback | Production | Intended production rollback vars | Add staging rollback workflow only when staging infra exists. |
 | `.github/workflows/desktop-release.yml` | Desktop release | Production backend origin | Uses production backend origin | Desktop preview/release is not backend staging. |

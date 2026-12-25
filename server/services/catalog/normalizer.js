@@ -24,6 +24,76 @@ const PLACEHOLDER_IMAGE_PATTERNS = [
     /^https?:\/\/(?:[^/?#]+\.)?dummyimage\.com(?:[/?#]|$)/i,
 ];
 
+// Legacy generated catalogs appended "<City> <Collection> <Style> <NNNNN-V>"
+// to display titles. Ingestion strips that synthetic suffix so older snapshots
+// and feeds are cleaned into usable commercial names.
+const SYNTHETIC_TITLE_COLLECTIONS = ['Metro', 'Skyline', 'Luxe', 'Pulse', 'Latitude', 'Runway', 'Summit', 'Origin'];
+const SYNTHETIC_TITLE_STYLES = ['Studio', 'Select', 'Edition', 'Collective', 'Series', 'Signature', 'Prime', 'Mode'];
+const SYNTHETIC_TITLE_MULTIWORD_CITIES = [
+    'Abu Dhabi', 'New Delhi', 'New York', 'Los Angeles', 'San Francisco', 'Kuala Lumpur',
+    'Hong Kong', 'Sao Paulo', 'Rio de Janeiro', 'Buenos Aires', 'Mexico City', 'Cape Town',
+    'Addis Ababa', 'Tel Aviv',
+];
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SYNTHETIC_TITLE_CITY_PATTERN = [
+    ...SYNTHETIC_TITLE_MULTIWORD_CITIES
+        .slice()
+        .sort((left, right) => right.length - left.length)
+        .map(escapeRegExp),
+    "[A-Za-z][A-Za-z.'-]*",
+].join('|');
+const SYNTHETIC_TITLE_SUFFIX_PATTERN = new RegExp(
+    `(?:^|\\s+)(?:${SYNTHETIC_TITLE_CITY_PATTERN})\\s+(?:${SYNTHETIC_TITLE_COLLECTIONS.join('|')})\\s+(?:${SYNTHETIC_TITLE_STYLES.join('|')})\\s+\\d{4,8}-\\d{1,3}\\s*$`,
+    'i'
+);
+
+const normalizeTitleWhitespace = (value) => String(value === undefined || value === null ? '' : value)
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const hasSyntheticTitleSuffix = (value) => SYNTHETIC_TITLE_SUFFIX_PATTERN.test(normalizeTitleWhitespace(value));
+
+const sanitizeProductTitle = (value) => {
+    let title = normalizeTitleWhitespace(value);
+    let stripped = false;
+
+    for (let pass = 0; pass < 3; pass += 1) {
+        const next = normalizeTitleWhitespace(title.replace(SYNTHETIC_TITLE_SUFFIX_PATTERN, ''));
+        if (next === title) break;
+        stripped = true;
+        title = next;
+    }
+
+    if (stripped) {
+        title = title.replace(/[\s\-–—|,;:/]+$/g, '').trim();
+    }
+    return title;
+};
+
+const normalizeTitleForIngestion = (value) => {
+    const collapsed = normalizeTitleWhitespace(value);
+    const title = sanitizeProductTitle(collapsed);
+    return { title, strippedSyntheticSuffix: title !== collapsed };
+};
+
+// Read-side guard for documents ingested before the generator/ingestion fix:
+// strip the synthetic suffix from public title fields without mutating the
+// caller's object.
+const sanitizeProductTitleFields = (product) => {
+    if (!product || typeof product !== 'object') return product;
+    const titleNeedsCleanup = typeof product.title === 'string' && hasSyntheticTitleSuffix(product.title);
+    const displayNeedsCleanup = typeof product.displayTitle === 'string' && hasSyntheticTitleSuffix(product.displayTitle);
+    if (!titleNeedsCleanup && !displayNeedsCleanup) return product;
+
+    const cleanTitle = titleNeedsCleanup ? sanitizeProductTitle(product.title) : product.title;
+    const cleanDisplayTitle = displayNeedsCleanup ? sanitizeProductTitle(product.displayTitle) : product.displayTitle;
+    return {
+        ...product,
+        title: cleanTitle || product.title,
+        displayTitle: cleanDisplayTitle || cleanTitle || product.displayTitle,
+    };
+};
+
 // Lazy-load Product model to avoid circular dependency issues.
 const getProductModel = () => require('../../models/Product');
 
@@ -207,7 +277,8 @@ const buildCatalogQualitySignals = ({
 const normalizeProductRecord = ({
     raw, defaultSource, catalogVersion, sourceRef = '', snapshotManifest = null, forSync = false,
 }) => {
-    const title = safeString(raw.title || raw.name || raw.productName);
+    const rawTitle = safeString(raw.title || raw.name || raw.productName);
+    const { title, strippedSyntheticSuffix } = normalizeTitleForIngestion(rawTitle);
     const brand = safeString(raw.brand || raw.manufacturer || 'Unknown');
     const category = normalizeCategory(raw.category || raw.subCategory || raw.department || 'Misc');
     const description = safeString(raw.description || raw.summary || '');
@@ -218,6 +289,9 @@ const normalizeProductRecord = ({
     const adCampaign = normalizeAdCampaign(raw.adCampaign);
 
     if (!title) return { error: { code: 'INVALID_TITLE', message: 'title is required' } };
+    if (strippedSyntheticSuffix && title.length < 2) {
+        return { error: { code: 'INVALID_TITLE', message: 'title is required after removing synthetic suffix' } };
+    }
     if (!Number.isFinite(price) || price < 0) return { error: { code: 'INVALID_PRICE', message: 'price must be a non-negative number' } };
     if (!category) return { error: { code: 'INVALID_CATEGORY', message: 'category is required' } };
 
@@ -296,10 +370,15 @@ module.exports = {
     buildSearchText,
     buildCatalogQualitySignals,
     detectCatalogSourceType,
+    hasSyntheticTitleSuffix,
     normalizeAdCampaign,
     normalizeCategory,
     normalizeProductRecord,
     normalizeSpecifications,
+    normalizeTitleWhitespace,
+    sanitizeProductTitle,
+    sanitizeProductTitleFields,
     NO_IMAGE_PLACEHOLDER,
     PLACEHOLDER_IMAGE_PATTERNS,
+    SYNTHETIC_TITLE_SUFFIX_PATTERN,
 };

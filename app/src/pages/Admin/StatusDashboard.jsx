@@ -194,7 +194,6 @@ export default function AdminStatusDashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  const groups = dashboard?.groups || [];
   const components = dashboard?.components || [];
   const incidents = dashboard?.incidents || [];
   const activeIncidents = incidents.filter((incident) => incident.status !== 'resolved');
@@ -210,9 +209,9 @@ export default function AdminStatusDashboard() {
   const incidentStatusOptions = useMemo(() => localizeOptions(INCIDENT_STATUS_OPTIONS), [localizeOptions]);
 
   const componentGroupNames = useMemo(() => {
-    const names = groups.map((group) => group.name);
+    const names = (dashboard?.groups || []).map((group) => group.name);
     return names.length ? names : ['Web App', 'API', 'Database'];
-  }, [groups]);
+  }, [dashboard?.groups]);
 
   const runAction = async (key, action, success) => {
     try {

@@ -218,6 +218,28 @@ const normalizeCallRequest = (targetOrRequest, listingId) => {
     };
 };
 
+const getLiveKitApi = (channelType) => (
+    channelType === 'support_ticket'
+        ? {
+            start: supportApi.startVideoSession,
+            join: supportApi.joinVideoSession,
+            markConnected: supportApi.markVideoSessionConnected,
+            end: supportApi.endVideoSession,
+        }
+        : {
+            start: listingApi.startVideoSession,
+            join: listingApi.joinVideoSession,
+            markConnected: listingApi.markVideoSessionConnected,
+            end: listingApi.endVideoSession,
+        }
+);
+
+const getCallContextId = (context = {}) => String(
+    context?.channelType === 'support_ticket'
+        ? (context?.supportTicketId || context?.contextId || '')
+        : (context?.listingId || context?.contextId || '')
+).trim();
+
 const collectLocalTracks = (room, trackApi) => {
     if (!trackApi?.Source) {
         return null;
@@ -317,28 +339,6 @@ export const VideoCallProvider = ({ children }) => {
 
     const isSupportAdmin = Boolean(roles?.isAdmin || profile?.isAdmin);
 
-    const getLiveKitApi = (channelType) => (
-        channelType === 'support_ticket'
-            ? {
-                start: supportApi.startVideoSession,
-                join: supportApi.joinVideoSession,
-                markConnected: supportApi.markVideoSessionConnected,
-                end: supportApi.endVideoSession,
-            }
-            : {
-                start: listingApi.startVideoSession,
-                join: listingApi.joinVideoSession,
-                markConnected: listingApi.markVideoSessionConnected,
-                end: listingApi.endVideoSession,
-            }
-    );
-
-    const getCallContextId = (context = {}) => String(
-        context?.channelType === 'support_ticket'
-            ? (context?.supportTicketId || context?.contextId || '')
-            : (context?.listingId || context?.contextId || '')
-    ).trim();
-
     useEffect(() => {
         callStatusRef.current = callStatus;
     }, [callStatus]);
@@ -390,15 +390,15 @@ export const VideoCallProvider = ({ children }) => {
         }
     }, []);
 
-    const setLocalMediaStream = (stream) => {
+    const setLocalMediaStream = useCallback((stream) => {
         localStreamRef.current = stream || null;
         setLocalStream(stream || null);
-    };
+    }, []);
 
-    const setRemoteMediaStream = (stream) => {
+    const setRemoteMediaStream = useCallback((stream) => {
         remoteStreamRef.current = stream || null;
         setRemoteStream(stream || null);
-    };
+    }, []);
 
     useEffect(() => {
         if (callStatus === 'idle' || !navigator?.mediaDevices?.addEventListener) {
@@ -413,30 +413,13 @@ export const VideoCallProvider = ({ children }) => {
         return () => navigator.mediaDevices.removeEventListener('devicechange', handleDeviceChange);
     }, [callStatus, refreshVideoInputDevices]);
 
-    useEffect(() => {
-        if (callStatus === 'idle') {
-            return undefined;
-        }
-
-        return addNativeAppResumeListener(() => {
-            const room = supportRoomRef.current;
-            if (!room) {
-                return;
-            }
-
-            void loadLiveKitModule()
-                .then(({ Track }) => syncSupportRoomState(room, Track))
-                .catch(() => refreshVideoInputDevices());
-        });
-    }, [callStatus, refreshVideoInputDevices]);
-
     const reportCallError = (message) => {
         const nextMessage = formatLiveCallErrorMessage(message, 'Live call failed');
         setCallError(nextMessage);
         toast.error(nextMessage);
     };
 
-    const endLiveKitSessionForContext = async (context = {}, {
+    const endLiveKitSessionForContext = useCallback(async (context = {}, {
         reason = 'hangup',
         sessionKey = '',
     } = {}) => {
@@ -451,9 +434,9 @@ export const VideoCallProvider = ({ children }) => {
             reason,
         });
         return true;
-    };
+    }, []);
 
-    const cleanupCallState = async ({ disconnectSupportRoom = true, preserveError = false } = {}) => {
+    const cleanupCallState = useCallback(async ({ disconnectSupportRoom = true, preserveError = false } = {}) => {
         const room = supportRoomRef.current;
         supportRoomRef.current = null;
         supportSessionRef.current = null;
@@ -487,7 +470,7 @@ export const VideoCallProvider = ({ children }) => {
         if (!preserveError) {
             setCallError('');
         }
-    };
+    }, [setLocalMediaStream, setRemoteMediaStream]);
 
     const handleUnexpectedRoomDisconnect = async (room, disconnectReason) => {
         if (supportRoomRef.current !== room) {
@@ -521,7 +504,7 @@ export const VideoCallProvider = ({ children }) => {
         await cleanupCallState({ disconnectSupportRoom: false });
     };
 
-    const syncSupportRoomState = async (room, trackApi) => {
+    const syncSupportRoomState = useCallback(async (room, trackApi) => {
         if (supportRoomRef.current !== room) {
             return;
         }
@@ -547,7 +530,24 @@ export const VideoCallProvider = ({ children }) => {
                 });
             }
         }
-    };
+    }, [refreshVideoInputDevices, setLocalMediaStream, setRemoteMediaStream]);
+
+    useEffect(() => {
+        if (callStatus === 'idle') {
+            return undefined;
+        }
+
+        return addNativeAppResumeListener(() => {
+            const room = supportRoomRef.current;
+            if (!room) {
+                return;
+            }
+
+            void loadLiveKitModule()
+                .then(({ Track }) => syncSupportRoomState(room, Track))
+                .catch(() => refreshVideoInputDevices());
+        });
+    }, [callStatus, refreshVideoInputDevices, syncSupportRoomState]);
 
     const toggleScreenShare = async () => {
         if (!canUseScreenShareInBrowser()) {
@@ -1068,7 +1068,7 @@ export const VideoCallProvider = ({ children }) => {
         } finally {
             setSwitchingCamera(false);
         }
-    }, [activeVideoInputId, intl, refreshVideoInputDevices, switchingCamera, videoInputDevices]);
+    }, [activeVideoInputId, intl, refreshVideoInputDevices, switchingCamera, syncSupportRoomState, videoInputDevices]);
 
     useEffect(() => {
         if (!currentUser || typeof window === 'undefined') {
@@ -1183,7 +1183,7 @@ export const VideoCallProvider = ({ children }) => {
             socket.off('listing:video:incoming', handleIncoming);
             socket.off('listing:video:terminated', handleSupportTerminated);
         };
-    }, [intl, socket]);
+    }, [cleanupCallState, endLiveKitSessionForContext, intl, socket]);
 
     const callMetaValue = useMemo(() => ({
         roomConnectionState,
