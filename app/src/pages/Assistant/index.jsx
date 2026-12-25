@@ -471,7 +471,7 @@ const AssistantPage = () => {
             return stableT(
                 'assistant.readiness.signInForLiveFeatures',
                 {},
-                'Sign in to use live chat, voice intake, and voice output. Catalog search, cart totals, and app navigation remain available without an account.',
+                'Sign in to use the live shopping assistant, voice intake, and voice output. Browsing products, using your cart, and navigating the storefront remain available without an account.',
             );
         }
         if (voiceSessionError) {
