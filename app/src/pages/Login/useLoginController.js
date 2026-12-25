@@ -2228,6 +2228,9 @@ export const useLoginController = () => {
     t,
   ]);
 
+  const applySavedIdentityRef = useRef(applySavedIdentity);
+  applySavedIdentityRef.current = applySavedIdentity;
+
   const accelerationCards = useMemo(() => {
     const cards = [];
 
@@ -2273,7 +2276,7 @@ export const useLoginController = () => {
         body: identityBody,
         meta: identityMemory.maskedPhone || '',
         actionLabel: t('login.acceleration.useIdentity', {}, 'Use saved identity'),
-        onAction: () => applySavedIdentity(identityMemory),
+        onAction: () => applySavedIdentityRef.current(identityMemory),
       });
     }
 

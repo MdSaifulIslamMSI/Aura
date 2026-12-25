@@ -252,7 +252,7 @@ const VoiceSearch = ({
         setIsProcessing(false);
       }
     },
-    [applyAssistantActions, executeLocalCommand, speak, t, voiceLocale]
+    [applyAssistantActions, executeLocalCommand, onTelemetryEvent, speak, t, voiceLocale]
   );
 
   const startListening = useCallback(() => {
@@ -321,7 +321,7 @@ const VoiceSearch = ({
     };
 
     recognition.start();
-  }, [browserSupportsSpeechRecognition, executeCommand, intl, voiceLocale]);
+  }, [browserSupportsSpeechRecognition, executeCommand, intl, t, voiceLocale]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -369,7 +369,7 @@ const VoiceSearch = ({
         window.speechSynthesis.cancel();
       }
     };
-  }, [startListening, voiceLocale]);
+  }, [onTelemetryEvent, startListening, voiceLocale]);
 
   return (
     <div

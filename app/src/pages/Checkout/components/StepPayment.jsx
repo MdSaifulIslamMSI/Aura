@@ -413,7 +413,10 @@ const StepPayment = ({
     const enabledPaymentMethods = paymentMethods.length > 0 ? paymentMethods : PAYMENT_OPTIONS.map((option) => option.id);
     const enabledPaymentMethodSet = new Set(enabledPaymentMethods);
     const featuredBanks = Array.isArray(netbankingCatalog?.featuredBanks) ? netbankingCatalog.featuredBanks : [];
-    const cardCurrencies = paymentCapabilities?.markets?.railMatrix?.CARD?.currencies || [];
+    const cardCurrencies = useMemo(
+        () => paymentCapabilities?.markets?.railMatrix?.CARD?.currencies || [],
+        [paymentCapabilities?.markets?.railMatrix?.CARD?.currencies]
+    );
     const cardCurrencyOptions = useMemo(() => {
         if (Array.isArray(currencyOptions) && currencyOptions.length > 0) {
             return currencyOptions;

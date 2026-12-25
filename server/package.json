@@ -75,7 +75,8 @@
     "verify:account-center-queries": "node scripts/verify_account_center_queries.js",
     "migrate:run": "node scripts/run_migrations.js",
     "migrate:status": "node scripts/run_migrations.js --status",
-    "db:doctor": "node scripts/db_doctor.js"
+    "db:doctor": "node scripts/db_doctor.js",
+    "catalog:backfill-titles": "node scripts/backfill_catalog_titles.js"
   },
   "keywords": [],
   "author": "",

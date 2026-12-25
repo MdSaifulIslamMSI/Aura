@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback } from 'react';
 import { orderApi } from '@/services/api/orderApi';
 import { AuthContext } from '@/context/AuthContext';
 import { formatPrice } from '@/utils/format';
@@ -31,7 +31,7 @@ const OrderList = () => {
     const [trackingDrafts, setTrackingDrafts] = useState({});
     const { currentUser } = useContext(AuthContext);
 
-    const loadOrders = async () => {
+    const loadOrders = useCallback(async () => {
         setLoading(true);
         try {
             const data = await orderApi.getAllOrders();
@@ -62,11 +62,11 @@ const OrderList = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [t]);
 
     useEffect(() => {
         if (currentUser) loadOrders();
-    }, [currentUser]);
+    }, [currentUser, loadOrders]);
 
     const setDraftStatus = (orderId, value) => {
         setStatusDrafts((prev) => ({ ...prev, [orderId]: value }));

@@ -1378,7 +1378,7 @@ describe('repo environment contract scripts', () => {
 
         for (const [jobName, dispatchedWorkflow] of [
             ['deploy-backend', 'deploy-backend-aws.yml'],
-            ['deploy-storefront', 'deploy-netlify.yml'],
+            ['deploy-storefront', 'deploy-frontend-aws.yml'],
             ['deploy-gateway', 'deploy-gateway-vercel.yml'],
             ['release-desktop', 'desktop-release.yml'],
             ['release-mobile', 'mobile-release.yml'],
@@ -1433,10 +1433,11 @@ describe('repo environment contract scripts', () => {
         expect(workflow).toContain("if: always() && (needs.gate-evidence.result != 'success' || needs.gate-evidence.outputs.quality_trusted != 'true')");
         expect(workflow).toContain("needs.gate-evidence.outputs.release_safety_trusted != 'true'");
 
-        // Seven lanes (approval + six deploy/release jobs) accept the
-        // evidence-backed skip but nothing else changed.
+        // Six lanes (approval + five deploy/release jobs) accept the
+        // evidence-backed skip but nothing else changed. The retired multi-host
+        // storefront lane no longer contributes an acceptance site.
         const skippedAcceptance = workflow.match(/needs\.quality-gates\.result == 'skipped'/g) || [];
-        expect(skippedAcceptance.length).toBe(7);
+        expect(skippedAcceptance.length).toBe(6);
 
         // security-gates has no push-run equivalent: it must never be skipped.
         expect(workflow).not.toContain("needs.security-gates.result == 'skipped'");
@@ -1462,23 +1463,23 @@ describe('repo environment contract scripts', () => {
         expect(promotionGate).toContain("needs.release-safety-gates.result == 'skipped'");
 
         // The gate stays load-bearing: a deploy only runs when it actually passed.
-        for (const jobName of ['deploy-backend', 'deploy-frontend-netlify', 'deploy-frontend-aws', 'deploy-gateway']) {
+        for (const jobName of ['deploy-backend', 'deploy-frontend-aws', 'deploy-gateway']) {
             const section = jobSection(jobName);
             expect(section).toContain('staging-promotion-gate');
             expect(section).toContain("needs.staging-promotion-gate.result == 'success'");
         }
     });
 
-    test('production command center forwards every storefront secret the called workflow declares', () => {
-        const netlify = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-netlify.yml'), 'utf8');
+    test('production command center forwards every AWS storefront secret the called workflow declares', () => {
+        const aws = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-frontend-aws.yml'), 'utf8');
         const cicd = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-cicd.yml'), 'utf8');
 
         // Secret names declared under on.workflow_call.secrets. Extracted by
         // indentation because the server test tier installs only server
         // dependencies and must not rely on the root-only YAML parser.
-        const callIndex = netlify.indexOf('\n  workflow_call:');
+        const callIndex = aws.indexOf('\n  workflow_call:');
         expect(callIndex).toBeGreaterThan(-1);
-        const lines = netlify.slice(callIndex + 1).split('\n');
+        const lines = aws.slice(callIndex + 1).split('\n');
         const secretsIndex = lines.indexOf('    secrets:');
         expect(secretsIndex).toBeGreaterThan(-1);
         const declared = [];
@@ -1494,15 +1495,14 @@ describe('repo environment contract scripts', () => {
         }
         expect(declared).toContain('VITE_SENTRY_DSN');
 
-        const jobStart = cicd.indexOf('\n  deploy-frontend-netlify:\n');
-        const jobEnd = cicd.indexOf('\n  deploy-frontend-netlify-noop:\n');
+        const jobStart = cicd.indexOf('\n  deploy-frontend-aws:\n');
+        const jobEnd = cicd.indexOf('\n  deploy-frontend-aws-noop:\n');
         expect(jobStart).toBeGreaterThan(-1);
         expect(jobEnd).toBeGreaterThan(jobStart);
         const job = cicd.slice(jobStart, jobEnd);
 
         // A secret the caller drops reaches the called workflow empty, so the
-        // command center builds different bytes than a direct dispatch. That is
-        // exactly the divergence the Render host-parity gate rejects.
+        // command center builds different bytes than a direct dispatch.
         const missing = declared.filter((name) => !job.includes(`${name}: \${{ secrets.${name} }}`));
         expect(missing).toEqual([]);
     });
@@ -1560,7 +1560,7 @@ describe('repo environment contract scripts', () => {
         const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-cicd.yml'), 'utf8');
 
         expect(workflow).toContain('reject_overlapping_lane backend "${INPUT_DEPLOY_BACKEND}" "${INPUT_ROLLBACK_BACKEND}"');
-        expect(workflow).toContain('reject_overlapping_lane frontend-multihost "${INPUT_DEPLOY_FRONTEND_NETLIFY}" "${INPUT_ROLLBACK_FRONTEND_NETLIFY}"');
+        expect(workflow).toContain('reject_overlapping_lane frontend-aws "${INPUT_DEPLOY_FRONTEND_AWS}" "${INPUT_ROLLBACK_FRONTEND_AWS}"');
         expect(workflow).toContain('reject_overlapping_lane gateway "${INPUT_DEPLOY_GATEWAY}" "${INPUT_ROLLBACK_GATEWAY}"');
     });
 
@@ -1576,19 +1576,23 @@ describe('repo environment contract scripts', () => {
         expect(releaseGates).toMatch(/workflow_call:\s*\n\s*secrets:/);
     });
 
-    test('multi-host deploy rolls back every provider whose mutation was attempted', () => {
-        const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-netlify.yml'), 'utf8');
+    test('authoritative AWS storefront deploy owns its rollback snapshot and rollback lane', () => {
+        const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-frontend-aws.yml'), 'utf8');
+        const production = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-cicd.yml'), 'utf8');
 
-        expect(workflow.match(/deployment_attempted: \$\{\{ steps\.mutation\.outputs\.attempted \}\}/g)).toHaveLength(6);
-        expect(workflow).toContain("needs.deploy-production.outputs.deployment_attempted == 'true'");
-        expect(workflow).toContain("needs.deploy-vercel-production.outputs.deployment_attempted == 'true'");
-        expect(workflow).toContain("needs.deploy-aws-production.outputs.deployment_attempted == 'true'");
-        expect(workflow).toContain("needs.deploy-render-production.outputs.deployment_attempted == 'true'");
-        expect(workflow).toContain("needs.deploy-cloudflare-production.outputs.deployment_attempted == 'true'");
-        expect(workflow).toContain("needs.deploy-github-pages-production.outputs.deployment_attempted == 'true'");
-        expect(workflow).not.toContain("needs.deploy-production.outputs.deploy_url != ''");
-        expect(workflow).not.toContain("needs.deploy-vercel-production.outputs.deploy_url != ''");
-        expect(workflow).not.toContain("needs.deploy-aws-production.outputs.site_url != ''");
+        const snapshotIndex = workflow.indexOf('- name: Snapshot current AWS frontend for rollback');
+        const publishIndex = workflow.indexOf('- name: Publish frontend to S3 origin bucket');
+        expect(snapshotIndex).toBeGreaterThan(-1);
+        expect(publishIndex).toBeGreaterThan(snapshotIndex);
+        expect(workflow).toContain('cleanup_partial_snapshot()');
+        expect(workflow).toContain('AWS frontend rollback snapshot failed; removing the partial snapshot.');
+        expect(workflow).toContain('rollback_ref: ${{ github.sha }}');
+        expect(workflow).not.toContain('continuing with the new production deploy');
+
+        expect(production).toContain('rollback-frontend-aws:');
+        expect(production).toContain("needs.plan.outputs.should_rollback_frontend_aws == 'true'");
+        expect(production).toContain('needs.deploy-frontend-aws.outputs.rollback_ref');
+        expect(production).toContain('uses: ./.github/workflows/rollback-frontend-aws.yml');
     });
 
     test('the retired Railway storefront lane is gone from the release pipeline', () => {
@@ -1608,43 +1612,57 @@ describe('repo environment contract scripts', () => {
         expect(fs.existsSync(path.join(repoRoot, '.github', 'workflows', 'rollback-railway.yml'))).toBe(false);
     });
 
-    test('multi-host deploy captures exact rollback targets before mutation', () => {
-        const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-netlify.yml'), 'utf8');
+    test('legacy multi-host production storefront lanes are retired', () => {
+        const preview = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-netlify.yml'), 'utf8');
+        const production = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-cicd.yml'), 'utf8');
+        const onPush = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-on-push.yml'), 'utf8');
 
-        expect(workflow).toContain('https://api.vercel.com/v4/aliases/${vercel_production_host}');
-        expect(workflow).toContain(".deploymentId // .deployment.id // empty");
-        expect(workflow).toContain('test "${vercel_project_id}" = "${VERCEL_PROJECT_ID}"');
-        expect(workflow).not.toContain('api.vercel.com/v6/deployments');
+        for (const file of [
+            '.github/workflows/rollback-netlify.yml',
+            '.github/workflows/rollback-storefront-vercel.yml',
+            '.github/workflows/rollback-render.yml',
+            '.github/workflows/rollback-cloudflare.yml',
+            '.github/workflows/rollback-github-pages.yml',
+            'scripts/rollback-netlify.sh',
+            'scripts/rollback-storefront-vercel.sh',
+            'scripts/rollback-render.sh',
+            'scripts/rollback-cloudflare.sh',
+            'scripts/rollback-github-pages.sh',
+        ]) {
+            expect(fs.existsSync(path.join(repoRoot, file))).toBe(false);
+        }
+        for (const jobName of [
+            'deploy-production:',
+            'deploy-vercel-production:',
+            'deploy-aws-production:',
+            'deploy-render-production:',
+            'deploy-cloudflare-production:',
+            'deploy-github-pages-production:',
+            'verify-production-coherence:',
+            'rollback-netlify-on-production-failure:',
+            'rollback-vercel-storefront-on-production-failure:',
+        ]) {
+            expect(preview).not.toContain(jobName);
+        }
+        expect(preview).not.toContain('allow_missing_rollback_target');
+        expect(preview).not.toContain('inputs.target');
+        expect(preview).toContain('VITE_RELEASE_CHANNEL: preview');
 
-        const snapshotIndex = workflow.indexOf('- name: Snapshot current AWS frontend for rollback');
-        const snapshotRefIndex = workflow.indexOf('echo "rollback_ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"');
-        const mutationIndex = workflow.indexOf('- name: Mark AWS production mutation attempt');
-        const publishIndex = workflow.indexOf('- name: Publish shared frontend to S3 origin bucket');
-        expect(snapshotIndex).toBeGreaterThan(-1);
-        expect(snapshotRefIndex).toBeGreaterThan(snapshotIndex);
-        expect(mutationIndex).toBeGreaterThan(snapshotRefIndex);
-        expect(publishIndex).toBeGreaterThan(mutationIndex);
-        expect(workflow).toContain('cleanup_partial_snapshot()');
-        expect(workflow).toContain('AWS frontend rollback snapshot failed; removing the partial snapshot.');
-        expect(workflow).not.toContain('continuing with the new production deploy');
-    });
-
-    test('Vercel storefront rollback verifies immutable org and project ids', () => {
-        const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'rollback-storefront-vercel.yml'), 'utf8');
-        const script = fs.readFileSync(path.join(repoRoot, 'scripts', 'rollback-storefront-vercel.sh'), 'utf8');
-
-        expect(workflow).toContain('VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || secrets.VERCEL_ORG_ID }}');
-        expect(workflow).toContain('VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}');
-        expect(script).toContain('require_env VERCEL_ORG_ID');
-        expect(script).toContain('require_env VERCEL_PROJECT_ID');
-        expect(script).toContain('fs.writeFileSync(');
-        expect(script).toContain('JSON.stringify({ orgId: expectedOrgId, projectId: expectedProjectId })');
-        expect(script).toContain('VERCEL_LINK_FILE="${vercel_link_file}" node');
-        expect(script).toContain('linked.orgId !== expectedOrgId || linked.projectId !== expectedProjectId');
-        expect(script).toContain('npx vercel rollback status "${VERCEL_PROJECT_ID}"');
-        expect(script).not.toContain('npx vercel link');
-        expect(script).not.toContain('VERCEL_STOREFRONT_PROJECT_NAME');
-        expect(script).not.toContain('--scope');
+        for (const jobName of [
+            'deploy-frontend-netlify:',
+            'deploy-frontend-netlify-noop:',
+            'rollback-frontend-netlify:',
+            'rollback-frontend-vercel-storefront:',
+            'rollback-frontend-render:',
+            'rollback-frontend-cloudflare:',
+            'rollback-frontend-github-pages:',
+        ]) {
+            expect(production).not.toContain(jobName);
+        }
+        expect(production).not.toContain('INPUT_DEPLOY_FRONTEND_NETLIFY');
+        expect(production).not.toContain('INPUT_ROLLBACK_FRONTEND_NETLIFY');
+        expect(onPush).toContain('--workflow deploy-frontend-aws.yml');
+        expect(onPush).not.toContain('--workflow deploy-netlify.yml');
     });
 
     test('production storefront builds receive the admin security state-engine flag', () => {
@@ -1726,22 +1744,17 @@ describe('repo environment contract scripts', () => {
 
     test('production mutations share one non-canceling lock without reusable-workflow deadlock', () => {
         const production = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-cicd.yml'), 'utf8');
-        const multiHost = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-netlify.yml'), 'utf8');
+        const preview = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-netlify.yml'), 'utf8');
         const gateway = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'deploy-gateway-vercel.yml'), 'utf8');
         const serializedChildren = [
             'deploy-frontend-aws.yml',
-            'rollback-netlify.yml',
-            'rollback-storefront-vercel.yml',
             'rollback-frontend-aws.yml',
-            'rollback-render.yml',
-            'rollback-cloudflare.yml',
-            'rollback-github-pages.yml',
             'rollback-gateway-vercel.yml',
         ].map((filename) => fs.readFileSync(path.join(repoRoot, '.github', 'workflows', filename), 'utf8'));
 
         expect(production).toContain('group: aura-production-mutation');
         expect(production).toContain('cancel-in-progress: false');
-        expect(production.match(/parent_holds_production_lock: true/g)).toHaveLength(10);
+        expect(production.match(/parent_holds_production_lock: true/g)).toHaveLength(4);
 
         serializedChildren.forEach((workflow) => {
             expect(workflow).toContain('parent_holds_production_lock:');
@@ -1749,26 +1762,32 @@ describe('repo environment contract scripts', () => {
             expect(workflow).toContain('cancel-in-progress: false');
         });
 
-        expect(multiHost.match(/parent_holds_production_lock: true/g)).toHaveLength(6);
-        [multiHost, gateway].forEach((workflow) => {
-            expect(workflow).toContain("inputs.target == 'production' && 'aura-production-mutation'");
-            expect(workflow).toContain("cancel-in-progress: ${{ inputs.target != 'production' }}");
-        });
-        expect(multiHost).toContain("format('frontend-{0}'");
+        // Preview builds never enter the production lock and always use the
+        // per-PR cancellation group.
+        expect(preview).not.toContain('aura-production-mutation');
+        expect(preview).not.toContain('parent_holds_production_lock');
+        expect(preview).toContain("format('frontend-preview-{0}'");
+        expect(preview).toContain('cancel-in-progress: true');
+
+        expect(gateway).toContain('parent_holds_production_lock:');
+        expect(gateway).toContain("inputs.target == 'production' && 'aura-production-mutation'");
+        expect(gateway).toContain("cancel-in-progress: ${{ inputs.target != 'production' }}");
         expect(gateway).toContain("format('gateway-vercel-{0}'");
     });
 
-    test('production command-center docs use canonical multi-host rollback contracts', () => {
+    test('production command-center docs use canonical single-lane AWS storefront contracts', () => {
         const documents = [
             fs.readFileSync(path.join(repoRoot, 'docs', 'ci-cd.md'), 'utf8'),
             fs.readFileSync(path.join(repoRoot, 'docs', 'production-cicd-install.md'), 'utf8'),
         ];
 
         documents.forEach((document) => {
-            expect(document).toContain('deploy_targets=backend,frontend-multihost,gateway');
-            expect(document).toContain('rollback_targets=backend,frontend-multihost,gateway');
+            expect(document).toContain('deploy_targets=backend,frontend-aws,gateway');
+            expect(document).toContain('rollback_targets=backend,frontend-aws,gateway');
             expect(document).toContain('rollback_refs_json={"backend":"sha"');
             expect(document).toContain('parent_holds_production_lock');
+            expect(document).not.toContain('deploy_targets=backend,frontend-multihost,gateway');
+            expect(document).not.toContain('rollback_targets=backend,frontend-multihost,gateway');
             expect(document).not.toContain('deploy_targets=backend,frontend-netlify,gateway');
             expect(document).not.toContain('rollback_targets=backend,frontend-netlify,frontend-aws,gateway');
         });

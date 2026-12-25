@@ -12,9 +12,7 @@ const requiredWorkflows = [
   'deploy-frontend-aws.yml',
   'deploy-gateway-vercel.yml',
   'rollback-backend-aws.yml',
-  'rollback-netlify.yml',
   'rollback-frontend-aws.yml',
-  'rollback-storefront-vercel.yml',
   'rollback-gateway-vercel.yml',
   'desktop-release.yml',
   'mobile-release.yml',
@@ -47,15 +45,9 @@ const gateway = read('.github/workflows/deploy-gateway-vercel.yml');
 const deployBackend = read('.github/workflows/deploy-backend-aws.yml');
 const deployFrontendNetlify = read('.github/workflows/deploy-netlify.yml');
 const deployFrontendAws = read('.github/workflows/deploy-frontend-aws.yml');
-const rollbackNetlify = read('.github/workflows/rollback-netlify.yml');
 const rollbackFrontendAws = read('.github/workflows/rollback-frontend-aws.yml');
 const rollbackFrontendAwsScript = read('infra/aws/rollback-frontend-s3.sh');
-const rollbackStorefrontVercel = read('.github/workflows/rollback-storefront-vercel.yml');
-const rollbackRender = read('.github/workflows/rollback-render.yml');
-const rollbackCloudflare = read('.github/workflows/rollback-cloudflare.yml');
-const rollbackGithubPages = read('.github/workflows/rollback-github-pages.yml');
 const rollbackGateway = read('.github/workflows/rollback-gateway-vercel.yml');
-const rollbackStorefrontVercelScript = read('scripts/rollback-storefront-vercel.sh');
 const ciCdDocs = read('docs/ci-cd.md');
 const productionInstallDocs = read('docs/production-cicd-install.md');
 const rootDockerignore = read('.dockerignore');
@@ -191,19 +183,26 @@ addCheck(
 );
 
 addCheck(
-  'production storefront target is one non-overlapping multi-host lane',
-  production.includes('backend, frontend-multihost, gateway') &&
-    production.includes('INPUT_DEPLOY_FRONTEND_NETLIFY="$(target_selected "${INPUT_DEPLOY_TARGETS}" frontend-multihost storefront)"') &&
-    production.includes('INPUT_DEPLOY_FRONTEND_AWS="false"') &&
-    !production.includes('frontend-netlify netlify storefront') &&
-    !production.includes('frontend-aws aws-frontend'),
-  'the command center cannot concurrently dispatch two writers to the AWS storefront bucket'
+  'production storefront target is the single authoritative AWS lane',
+  production.includes('backend, frontend-aws, gateway') &&
+    production.includes('INPUT_DEPLOY_FRONTEND_AWS="$(target_selected "${INPUT_DEPLOY_TARGETS}" frontend-aws frontend-multihost storefront)"') &&
+    production.includes('INPUT_ROLLBACK_FRONTEND_AWS="$(target_selected "${INPUT_ROLLBACK_TARGETS}" frontend-aws frontend-multihost storefront)"') &&
+    !production.includes('INPUT_DEPLOY_FRONTEND_NETLIFY') &&
+    !production.includes('rollback-frontend-netlify') &&
+    !production.includes('rollback-frontend-vercel') &&
+    !production.includes('rollback-frontend-render') &&
+    !production.includes('rollback-frontend-cloudflare') &&
+    !production.includes('rollback-frontend-github-pages') &&
+    !deployFrontendNetlify.includes('deploy-production:') &&
+    !deployFrontendNetlify.includes('deploy-aws-production:') &&
+    !deployFrontendNetlify.includes('verify-production-coherence:'),
+  'AWS S3/CloudFront is the only production storefront writer; legacy aliases map to it and previews stay in deploy-netlify.yml'
 );
 
 addCheck(
   'production command center rejects deploy and rollback overlap',
   production.includes('reject_overlapping_lane backend "${INPUT_DEPLOY_BACKEND}" "${INPUT_ROLLBACK_BACKEND}"') &&
-    production.includes('reject_overlapping_lane frontend-multihost "${INPUT_DEPLOY_FRONTEND_NETLIFY}" "${INPUT_ROLLBACK_FRONTEND_NETLIFY}"') &&
+    production.includes('reject_overlapping_lane frontend-aws "${INPUT_DEPLOY_FRONTEND_AWS}" "${INPUT_ROLLBACK_FRONTEND_AWS}"') &&
     production.includes('reject_overlapping_lane gateway "${INPUT_DEPLOY_GATEWAY}" "${INPUT_ROLLBACK_GATEWAY}"'),
   'a provider lane cannot deploy and roll back in the same workflow run'
 );
@@ -212,104 +211,83 @@ addCheck(
   'production mutations share one non-canceling parent lock',
   production.includes('group: aura-production-mutation') &&
     production.includes('cancel-in-progress: false') &&
-    (production.match(/parent_holds_production_lock: true/g) || []).length === 10 &&
-    [deployFrontendAws, rollbackNetlify, rollbackFrontendAws, rollbackStorefrontVercel, rollbackRender, rollbackCloudflare, rollbackGithubPages, rollbackGateway]
+    (production.match(/parent_holds_production_lock: true/g) || []).length === 4 &&
+    [deployFrontendAws, rollbackFrontendAws, rollbackGateway]
       .every((workflow) =>
         workflow.includes('parent_holds_production_lock:') &&
         workflow.includes("|| 'aura-production-mutation'") &&
         workflow.includes('cancel-in-progress: false')
       ) &&
-    (deployFrontendNetlify.match(/parent_holds_production_lock: true/g) || []).length === 6,
+    gateway.includes('parent_holds_production_lock:') &&
+    !deployFrontendNetlify.includes('aura-production-mutation'),
   'command-center and standalone frontend/gateway operations serialize without child reusable-workflow deadlock'
 );
 
 addCheck(
   'production deploys queue while previews retain cancellation',
-  [deployFrontendNetlify, gateway].every((workflow) =>
-    workflow.includes("inputs.target == 'production' && 'aura-production-mutation'") &&
-    workflow.includes("cancel-in-progress: ${{ inputs.target != 'production' }}")
-  ) &&
-    deployFrontendNetlify.includes("format('frontend-{0}'") &&
-    gateway.includes("format('gateway-vercel-{0}'"),
-  'production multi-host and gateway runs never cancel in-flight; preview runs still supersede stale work'
+  gateway.includes("inputs.target == 'production' && 'aura-production-mutation'") &&
+    gateway.includes("cancel-in-progress: ${{ inputs.target != 'production' }}") &&
+    gateway.includes("format('gateway-vercel-{0}'") &&
+    deployFrontendNetlify.includes("format('frontend-preview-{0}'") &&
+    deployFrontendNetlify.includes('cancel-in-progress: true') &&
+    deployFrontendAws.includes('cancel-in-progress: false'),
+  'production AWS and gateway runs never cancel in-flight; preview runs still supersede stale work'
 );
 
 addCheck(
   'production command-center docs use canonical lanes and rollback refs',
   [ciCdDocs, productionInstallDocs].every((document) =>
-    document.includes('deploy_targets=backend,frontend-multihost,gateway') &&
-    document.includes('rollback_targets=backend,frontend-multihost,gateway') &&
+    document.includes('deploy_targets=backend,frontend-aws,gateway') &&
+    document.includes('rollback_targets=backend,frontend-aws,gateway') &&
     document.includes('rollback_refs_json={"backend":"sha"') &&
     document.includes('parent_holds_production_lock') &&
     !document.includes('deploy_targets=backend,frontend-netlify,gateway') &&
     !document.includes('rollback_targets=backend,frontend-netlify,frontend-aws,gateway')
   ),
-  'operator docs match the accepted target vocabulary, per-provider refs, and same-lane rejection policy'
+  'operator docs match the accepted target vocabulary, provider rollback refs, and same-lane rejection policy'
 );
 
 addCheck(
   'production rollback refs are provider-specific',
   productionDispatchInputs.includes('rollback_refs_json') &&
     !productionDispatchInputs.includes('rollback_ref') &&
-    ['rollback_backend_ref', 'rollback_netlify_ref', 'rollback_vercel_storefront_ref', 'rollback_aws_frontend_ref', 'rollback_render_ref', 'rollback_cloudflare_ref', 'rollback_github_pages_ref', 'rollback_gateway_ref']
+    ['rollback_backend_ref', 'rollback_aws_frontend_ref', 'rollback_gateway_ref']
       .every((name) => production.includes(`${name}: \${{ steps.plan.outputs.${name} }}`)),
-  'one JSON object carries independently keyed backend and provider rollback identifiers'
+  'one JSON object carries independently keyed backend, AWS frontend, and gateway rollback identifiers'
 );
 
 addCheck(
-  'multi-host storefront auto rollback covers every mutated provider',
-  deployFrontendNetlify.includes('Capture provider-specific production rollback targets') &&
-    deployFrontendNetlify.includes('rollback-netlify-on-production-failure:') &&
-    deployFrontendNetlify.includes('rollback-vercel-storefront-on-production-failure:') &&
-    deployFrontendNetlify.includes('rollback-aws-storefront-on-production-failure:') &&
-    deployFrontendNetlify.includes('rollback-render-storefront-on-production-failure:') &&
-    deployFrontendNetlify.includes('rollback-cloudflare-storefront-on-production-failure:') &&
-    deployFrontendNetlify.includes('rollback-github-pages-storefront-on-production-failure:') &&
-    production.includes('rollback-frontend-netlify:') &&
-    production.includes('rollback-frontend-vercel-storefront:') &&
+  'authoritative AWS storefront lane owns rollback on failure',
+  deployFrontendAws.includes('Snapshot current AWS frontend for rollback') &&
+    deployFrontendAws.includes('rollback_ref: ${{ github.sha }}') &&
     production.includes('rollback-frontend-aws:') &&
-    production.includes('rollback-frontend-render:') &&
-    production.includes('rollback-frontend-cloudflare:') &&
-    production.includes('rollback-frontend-github-pages:') &&
-    rollbackStorefrontVercel.includes('scripts/rollback-storefront-vercel.sh') &&
-    rollbackStorefrontVercelScript.includes('npx vercel rollback') &&
-    rollbackRender.includes('scripts/rollback-render.sh') &&
-    rollbackCloudflare.includes('scripts/rollback-cloudflare.sh') &&
-    rollbackGithubPages.includes('scripts/rollback-github-pages.sh') &&
-    (deployFrontendNetlify.match(/deployment_attempted: \$\{\{ steps\.mutation\.outputs\.attempted \}\}/g) || []).length === 6 &&
-    deployFrontendNetlify.includes("needs.deploy-production.outputs.deployment_attempted == 'true'") &&
-    deployFrontendNetlify.includes("needs.deploy-vercel-production.outputs.deployment_attempted == 'true'") &&
-    deployFrontendNetlify.includes("needs.deploy-aws-production.outputs.deployment_attempted == 'true'") &&
-    deployFrontendNetlify.includes("needs.deploy-render-production.outputs.deployment_attempted == 'true'") &&
-    deployFrontendNetlify.includes("needs.deploy-cloudflare-production.outputs.deployment_attempted == 'true'") &&
-    deployFrontendNetlify.includes("needs.deploy-github-pages-production.outputs.deployment_attempted == 'true'"),
-  'partial deploy failures and post-deploy smoke failures restore Netlify, Vercel, AWS, Render, Cloudflare Pages, and GitHub Pages independently'
+    production.includes('needs.deploy-frontend-aws.outputs.rollback_ref') &&
+    production.includes("needs.plan.outputs.should_rollback_frontend_aws == 'true'") &&
+    production.includes("needs.deploy-frontend-aws.result == 'success'") &&
+    production.includes('uses: ./.github/workflows/rollback-frontend-aws.yml') &&
+    !production.includes('deploy-frontend-netlify'),
+  'production-cicd and deploy-frontend-aws share the immutable S3 snapshot rollback contract'
 );
 
 addCheck(
-  'storefront rollback targets are captured and bound immutably',
-  deployFrontendNetlify.includes('https://api.vercel.com/v4/aliases/${vercel_production_host}') &&
-    deployFrontendNetlify.includes(".deploymentId // .deployment.id // empty") &&
-    deployFrontendNetlify.includes('test "${vercel_project_id}" = "${VERCEL_PROJECT_ID}"') &&
-    !deployFrontendNetlify.includes('api.vercel.com/v6/deployments') &&
-    rollbackStorefrontVercelScript.includes('require_env VERCEL_ORG_ID') &&
-    rollbackStorefrontVercelScript.includes('require_env VERCEL_PROJECT_ID') &&
-    rollbackStorefrontVercelScript.includes('fs.writeFileSync(') &&
-    rollbackStorefrontVercelScript.includes('JSON.stringify({ orgId: expectedOrgId, projectId: expectedProjectId })') &&
-    rollbackStorefrontVercelScript.includes('VERCEL_LINK_FILE="${vercel_link_file}" node') &&
-    rollbackStorefrontVercelScript.includes('npx vercel rollback status "${VERCEL_PROJECT_ID}"') &&
-    !rollbackStorefrontVercelScript.includes('npx vercel link') &&
-    !rollbackStorefrontVercelScript.includes('--scope'),
-  'Vercel restores the deployment currently bound to production and verifies immutable org/project ids'
+  'legacy multi-host production lanes are retired',
+  ['rollback-netlify.yml', 'rollback-storefront-vercel.yml', 'rollback-render.yml', 'rollback-cloudflare.yml', 'rollback-github-pages.yml']
+    .every((file) => !exists(path.join('.github', 'workflows', file))) &&
+    !deployFrontendNetlify.includes('deploy-render-production:') &&
+    !deployFrontendNetlify.includes('deploy-cloudflare-production:') &&
+    !deployFrontendNetlify.includes('deploy-github-pages-production:') &&
+    !deployFrontendNetlify.includes('deploy-vercel-production:') &&
+    productionOnPush.includes('--workflow deploy-frontend-aws.yml') &&
+    !productionOnPush.includes('--workflow deploy-netlify.yml'),
+  'only AWS S3/CloudFront and the gateway can mutate production storefront infrastructure'
 );
 
 addCheck(
   'AWS storefront snapshot fails closed and cleans partial state',
-  deployFrontendNetlify.includes('id: snapshot') &&
-    deployFrontendNetlify.includes('cleanup_partial_snapshot()') &&
-    deployFrontendNetlify.includes('AWS frontend rollback snapshot failed; removing the partial snapshot.') &&
-    deployFrontendNetlify.includes('echo "rollback_ref=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"') &&
-    !deployFrontendNetlify.includes('continuing with the new production deploy') &&
+  deployFrontendAws.includes('Snapshot current AWS frontend for rollback') &&
+    deployFrontendAws.includes('BACKUP_PREFIX="_aura-rollback/${GITHUB_SHA}"') &&
+    deployFrontendAws.includes('.aura-rollback-manifest.json') &&
+    deployFrontendAws.includes('rollback_ref: ${{ github.sha }}') &&
     rollbackFrontendAwsScript.includes('No completed AWS frontend rollback snapshot matched') &&
     rollbackFrontendAwsScript.includes('Refusing to execute target code in the credentialed restore job.') &&
     !rollbackFrontendAws.includes('Checkout rebuild rollback source') &&
@@ -461,7 +439,7 @@ addCheck(
     'release-mobile:',
     'production-summary:',
     '--workflow deploy-backend-aws.yml',
-    '--workflow deploy-netlify.yml',
+    '--workflow deploy-frontend-aws.yml',
     '--workflow deploy-gateway-vercel.yml',
     '--workflow desktop-release.yml',
     '--workflow mobile-release.yml',
@@ -591,13 +569,13 @@ addCheck(
 
 addCheck(
   'CloudFront deploy verification tolerates unavailable invalidation read permission',
-  [deployFrontendNetlify, deployFrontendAws].every((workflow) =>
-    workflow.includes('--query "Invalidation.Id"') &&
-    workflow.includes('if ! aws cloudfront wait invalidation-completed') &&
-    workflow.includes('CloudFront invalidation wait was unavailable; continuing with HTTP readiness polling.') &&
-    workflow.includes('READINESS_ATTEMPTS=30') &&
-    workflow.includes('CloudFront did not serve the app shell after invalidation and readiness polling.')
-  ),
+  [
+    deployFrontendAws.includes('--query "Invalidation.Id"'),
+    deployFrontendAws.includes('if ! aws cloudfront wait invalidation-completed'),
+    deployFrontendAws.includes('CloudFront invalidation wait was unavailable; continuing with HTTP readiness polling.'),
+    deployFrontendAws.includes('READINESS_ATTEMPTS=30'),
+    deployFrontendAws.includes('CloudFront did not serve the app shell after invalidation and readiness polling.'),
+  ].every(Boolean),
   'prevents false failed main releases when the current deploy role can create invalidations but cannot read them yet'
 );
 
@@ -635,7 +613,6 @@ addCheck(
   'missing cloud config has no-op jobs',
   [
     'deploy-backend-noop:',
-    'deploy-frontend-netlify-noop:',
     'deploy-frontend-aws-noop:',
     'deploy-gateway-noop:',
   ].every((needle) => production.includes(needle)),
@@ -813,7 +790,7 @@ const gateEvidenceSkipCount = (production.match(/needs\.quality-gates\.result ==
 
 addCheck(
   'production dispatch skips canonical gate re-runs only on trusted same-SHA evidence',
-  gateEvidenceWiring && gateEvidenceSkipCount === 7,
+  gateEvidenceWiring && gateEvidenceSkipCount === 6,
   'evidence job + fail-open gate conditions + skipped acceptance across approval and every deploy/release lane'
 );
 
@@ -887,43 +864,40 @@ const deployNetlifyWorkflow = read('.github/workflows/deploy-netlify.yml');
 const gatewayWorkflow = read('.github/workflows/deploy-gateway-vercel.yml');
 
 addCheck(
-  'multihost auto-rollback is on by default and fails closed without targets',
-  deployNetlifyWorkflow.includes('auto_rollback_on_failure:') && /auto_rollback_on_failure:\s*\n\s*description:[^\n]*\n\s*required: false\s*\n\s*default: true/.test(deployNetlifyWorkflow)
-    && deployNetlifyWorkflow.includes('allow_missing_rollback_target:')
-    && deployNetlifyWorkflow.includes('allow_missing_rollback_target=true to accept a first-ever release'),
-  'deploy-netlify.yml rollback defaults + missing-target acknowledgement'
+  'frontend preview workflow is preview-only',
+  deployNetlifyWorkflow.includes("format('frontend-preview-{0}'") &&
+    deployNetlifyWorkflow.includes('cancel-in-progress: true') &&
+    deployNetlifyWorkflow.includes('VITE_RELEASE_CHANNEL: preview') &&
+    !deployNetlifyWorkflow.includes('deploy-production:') &&
+    !deployNetlifyWorkflow.includes('deploy-vercel-production:') &&
+    !deployNetlifyWorkflow.includes('deploy-aws-production:') &&
+    !deployNetlifyWorkflow.includes('deploy-render-production:') &&
+    !deployNetlifyWorkflow.includes('deploy-cloudflare-production:') &&
+    !deployNetlifyWorkflow.includes('deploy-github-pages-production:') &&
+    !deployNetlifyWorkflow.includes('rollback-') &&
+    !deployNetlifyWorkflow.includes('allow_missing_rollback_target'),
+  'deploy-netlify.yml only builds and cleans up preview deployments; production storefront writes live in deploy-frontend-aws.yml'
 );
 
-// Render and Railway both BUILD from source; the Render lane injects the
-// exact VITE_* set at deploy time (literals + passthrough) while the Railway
-// lanes share scripts/railway-release-env.cjs (pushed by railway-vars.cjs).
-// Every VITE_ var the CI build can inline must be covered by both, or that
-// host's bytes diverge from the shared artifact.
-const parityCoverageFailures = (() => {
-  const envVarNames = new Set(
-    [...deployNetlifyWorkflow.matchAll(/^\s*(VITE_[A-Z0-9_]+):\s*\$\{\{/gm)].map((m) => m[1])
-  );
-  const literalsBlocks = [...deployNetlifyWorkflow.matchAll(/const literals = \{([\s\S]*?)\};/g)];
-  const passthroughBlocks = [...deployNetlifyWorkflow.matchAll(/const passthrough = \[([\s\S]*?)\];/g)];
-  const railwayVars = read('scripts/railway-release-env.cjs');
-  if (literalsBlocks.length < 1 || passthroughBlocks.length < 1 || !railwayVars) {
-    return ['deploy-netlify.yml Render deploy job / scripts/railway-release-env.cjs no longer declare their parity literals/passthrough'];
-  }
-  const covered = new Set([
-    ...literalsBlocks.flatMap((block) => [...block[1].matchAll(/(VITE_[A-Z0-9_]+):/g)].map((m) => m[1])),
-    ...passthroughBlocks.flatMap((block) => [...block[1].matchAll(/"(VITE_[A-Z0-9_]+)"/g)].map((m) => m[1])),
-    ...[...railwayVars.matchAll(/VITE_[A-Z0-9_]+/g)].map((m) => m[0]),
-  ]);
-  return [...envVarNames].filter((name) => !covered.has(name))
-    .map((name) => `Render/Railway parity injection does not cover ${name}`);
-})();
+// The preview and production storefront builds must inline the same VITE_*
+// contract; a variable present on only one side silently diverges the bundles.
+const previewViteVars = new Set(
+  [...deployNetlifyWorkflow.matchAll(/^\s{2}(VITE_[A-Z0-9_]+):\s*\$\{\{/gm)].map((m) => m[1])
+);
+const awsViteVars = new Set(
+  [...deployFrontendAws.matchAll(/^\s{2}(VITE_[A-Z0-9_]+):\s*\$\{\{/gm)].map((m) => m[1])
+);
+const viteContractGaps = [
+  ...[...awsViteVars].filter((name) => !previewViteVars.has(name)).map((name) => `deploy-netlify.yml lacks ${name}`),
+  ...[...previewViteVars].filter((name) => !awsViteVars.has(name)).map((name) => `deploy-frontend-aws.yml lacks ${name}`),
+];
 
 addCheck(
-  'render and railway parity injection covers the CI VITE_ build contract',
-  parityCoverageFailures.length === 0,
-  parityCoverageFailures.length === 0
-    ? 'every VITE_ var the build inlines is injected into the Render/Railway builds at deploy time'
-    : parityCoverageFailures.join('; ')
+  'preview and production storefront builds share the same VITE_ env contract',
+  previewViteVars.size > 0 && viteContractGaps.length === 0,
+  viteContractGaps.length === 0
+    ? 'preview and AWS frontend builds declare the same VITE_* build contract'
+    : viteContractGaps.join('; ')
 );
 
 addCheck(

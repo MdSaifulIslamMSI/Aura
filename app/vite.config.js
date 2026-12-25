@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process"
+import fs from "node:fs"
 import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig, loadEnv } from "vite"
@@ -173,6 +174,23 @@ const auraDevelopmentCspPlugin = {
   },
 }
 
+// Static hosts that fall back to 404.html (GitHub Pages, plain S3 website
+// hosting) need a copy of the built app shell so deep links such as
+// /assistant boot the SPA instead of returning a host 404 page. Emitted after
+// hashing so it references the same content-hashed assets as index.html.
+const auraSpaFallbackPlugin = {
+  name: 'aura-spa-404-fallback',
+  apply: 'build',
+  writeBundle(options, bundle) {
+    const indexAsset = bundle['index.html']
+    if (!indexAsset || !options.dir) return
+    const source = indexAsset.type === 'asset'
+      ? Buffer.from(indexAsset.source)
+      : Buffer.from(indexAsset.code)
+    fs.writeFileSync(path.join(options.dir, '404.html'), source)
+  },
+}
+
 const resolveDevApiProxyTarget = (mode) => {
   const env = loadEnv(mode, process.cwd(), '')
   // The browser client on localhost always talks to same-origin /api (see
@@ -292,7 +310,7 @@ export default defineConfig(({ mode }) => {
       '/uploads': createProxyConfig(devApiProxyTarget),
     },
   },
-  plugins: [react(), auraDevelopmentCspPlugin, auraReleaseMetaPlugin],
+  plugins: [react(), auraDevelopmentCspPlugin, auraReleaseMetaPlugin, auraSpaFallbackPlugin],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

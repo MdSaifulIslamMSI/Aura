@@ -1,7 +1,9 @@
 # Railway Storefront Deployment
 
 > **RETIRED.** The Railway storefront lane was decommissioned after the Railway
-> trial expired: there is no Railway deploy job, no Railway rollback job, and
+> trial expired. The remaining Netlify/Vercel-storefront/Render/Cloudflare/GitHub
+> Pages production lanes have also been retired; AWS S3/CloudFront is the single
+> authoritative production storefront lane. There is no Railway deploy job, no Railway rollback job, and
 > `aura-storefront-production.up.railway.app` is no longer a trusted frontend
 > host, is no longer in the backend CORS allowlist, and is no longer in the
 > Capacitor WebView allowlist.

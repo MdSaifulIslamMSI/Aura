@@ -110,13 +110,13 @@ Stop the Windows services with `npm run dev:off` (`dev:off:force` only if someth
 ## Architecture
 
 <p align="center">
-  <img src="docs/assets/readme/system-overview.svg" alt="Aura production runtime map: one storefront release on six hosts, a shared CloudFront backend edge, a split API and worker runtime on EC2, Redis, MongoDB, S3 uploads, external providers, and the release pipeline" width="900">
+  <img src="docs/assets/readme/system-overview.svg" alt="Aura production runtime map: one authoritative AWS S3/CloudFront storefront lane, a shared CloudFront backend edge, a split API and worker runtime on EC2, Redis, MongoDB, S3 uploads, external providers, and the release pipeline" width="900">
 </p>
 <p align="center">
-  <sub>One release, six hosts. Vercel, Netlify, and Render proxy same-origin runtime paths to the shared CloudFront edge; the AWS CloudFront host is that edge. Cloudflare Pages and GitHub Pages call it directly. The gateway is a separate static directory.</sub>
+  <sub>One authoritative storefront lane. AWS S3 behind CloudFront serves and proxies the production storefront; the gateway is a separate static directory. Netlify and Vercel remain ephemeral preview surfaces only.</sub>
 </p>
 
-The storefront is one Vite app. Vercel, Netlify, and Render rewrite `/api`, `/health`, `/socket.io`, and `/uploads` to the shared CloudFront edge, so runtime calls stay same-origin on those lanes. The AWS CloudFront lane is that edge: its S3 default behavior serves the same release, and its runtime behaviors forward to the backend. Cloudflare Pages and GitHub Pages are deployed without a rewrite layer; the same bundle calls the edge directly and depends on the backend CORS allowlist. Render rebuilds from the same commit and build inputs, and a post-deploy coherence gate hashes what every host serves, so a rebuild lane cannot drift. Routing is a hosting contract, not a runtime service.
+The storefront is one Vite app with one production hosting contract: AWS S3 behind CloudFront. CloudFront's S3 default behavior serves the built `app/dist` artifact (and a `404.html` SPA fallback), while its runtime behaviors forward `/api`, `/health`, `/socket.io`, and `/uploads` to the backend, so production calls stay same-origin. `deploy-frontend-aws.yml` builds once, snapshots the current S3 origin for rollback, publishes, invalidates the distribution, and verifies the served app shell. Legacy six-host production lanes (Netlify, Vercel storefront, Render, Cloudflare Pages, GitHub Pages) are retired; `deploy-netlify.yml` now publishes ephemeral previews only. Routing is a hosting contract, not a runtime service.
 
 The backend runs on one EC2 host as two processes from one immutable image:
 
@@ -195,7 +195,7 @@ flowchart LR
 
 **Backend.** `deploy-backend-aws.yml` is dispatched manually with a `git_ref`. A ref guard refuses anything that is not an ancestor of `main`, the release is built once, and the exact SHA becomes the image tag. The default strategy is `swap` (recreate, brief downtime). Blue-green is implemented but refuses to run unless `AURA_BLUE_GREEN_ENABLED` is set after an explicit staging drill, so production never improvises a slot switch. A failed post-activation check restores the previous release.
 
-**Frontend.** One release serves six hosts: the same `app/dist` artifact is published to five, and Render rebuilds from the same commit and inputs. The workflow re-fetches each host's shell and every referenced asset, hashes them with SHA-256, and fails closed on any mismatch. Each build exposes `aura-release-id` and `aura-release-commit` meta tags; those tags, the workflow run, and a direct probe are the source of truth for what is live.
+**Frontend.** `deploy-frontend-aws.yml` is the single authoritative production storefront lane. It captures a manifest-backed rollback snapshot under `_aura-rollback/<sha>/`, publishes the shared `app/dist` artifact to the S3 origin bucket behind CloudFront, invalidates the distribution, and verifies the app shell. `rollback-frontend-aws.yml` restores that snapshot on failure or manual rollback. Each build exposes `aura-release-id` and `aura-release-commit` meta tags; those tags, the workflow run, and a direct probe are the source of truth for what is live. Legacy six-host deploy/rollback workflows have been removed.
 
 **After any deploy, probe the running system.** A green workflow proves the workflow was green, not that the change is serving. Check the live endpoint, diff the response shape against the pre-deploy state, and establish liveness before reading logs if a later step failed.
 

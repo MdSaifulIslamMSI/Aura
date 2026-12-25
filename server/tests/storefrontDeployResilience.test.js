@@ -81,36 +81,42 @@ describe('storefront deploy resilience', () => {
     }
 });
 
-describe('the storefront rollback-target escape hatch is reachable', () => {
-    const WORKFLOW = '.github/workflows/deploy-netlify.yml';
+describe('production storefront rollback belongs to the AWS lane', () => {
+    const PREVIEW = '.github/workflows/deploy-netlify.yml';
+    const AWS = '.github/workflows/deploy-frontend-aws.yml';
 
-    test('workflow_dispatch exposes allow_missing_rollback_target', () => {
-        const parsed = yaml.load(readRepoFile(WORKFLOW));
-        const inputs = (parsed.on || parsed[true]).workflow_dispatch.inputs;
-        expect(inputs).toBeTruthy();
-        expect(Object.keys(inputs)).toContain('allow_missing_rollback_target');
-        expect(inputs.allow_missing_rollback_target.type).toBe('boolean');
-        // Off by default: the escape hatch must be an explicit acknowledgement.
-        expect(inputs.allow_missing_rollback_target.default).toBe(false);
-    });
-
-    test('the dispatch input matches the workflow_call input it mirrors', () => {
-        const parsed = yaml.load(readRepoFile(WORKFLOW));
+    test('preview workflow exposes no production target or rollback escape hatch', () => {
+        const parsed = yaml.load(readRepoFile(PREVIEW));
         const triggers = parsed.on || parsed[true];
-        const dispatch = triggers.workflow_dispatch.inputs.allow_missing_rollback_target;
-        const call = triggers.workflow_call.inputs.allow_missing_rollback_target;
-        expect(dispatch.type).toBe(call.type);
-        expect(dispatch.default).toBe(call.default);
-        expect(dispatch.description).toBe(call.description);
+        expect(triggers.workflow_call).toBeUndefined();
+        expect(triggers.workflow_dispatch?.inputs).toBeUndefined();
+        const jobNames = Object.keys(parsed.jobs || {});
+        expect(jobNames).not.toContain('deploy-production');
+        expect(jobNames).not.toContain('deploy-aws-production');
+        expect(jobNames).not.toContain('verify-production-coherence');
+        expect(jobNames.some((name) => name.startsWith('rollback-'))).toBe(false);
     });
 
-    test('the capture step reads the same input name it tells an operator to pass', () => {
-        const parsed = yaml.load(readRepoFile(WORKFLOW));
-        const steps = Object.values(parsed.jobs).flatMap((job) => job.steps || []);
-        const capture = steps.find((s) => s.name === 'Capture provider-specific production rollback targets');
-        expect(capture).toBeTruthy();
-        const env = capture.env || {};
-        expect(Object.keys(env)).toContain('ALLOW_MISSING_ROLLBACK_TARGET');
-        expect(String(env.ALLOW_MISSING_ROLLBACK_TARGET)).toContain('allow_missing_rollback_target');
+    test('AWS deploy captures a fail-closed snapshot before mutating S3', () => {
+        const parsed = yaml.load(readRepoFile(AWS));
+        const steps = parsed.jobs['deploy-production'].steps;
+        const snapshotIndex = steps.findIndex((s) => s.name === 'Snapshot current AWS frontend for rollback');
+        const publishIndex = steps.findIndex((s) => s.name === 'Publish frontend to S3 origin bucket');
+        expect(snapshotIndex).toBeGreaterThan(-1);
+        expect(publishIndex).toBeGreaterThan(snapshotIndex);
+        const snapshot = String(steps[snapshotIndex].run);
+        expect(snapshot).toContain('cleanup_partial_snapshot()');
+        expect(snapshot).toContain('_aura-rollback/${GITHUB_SHA}');
+        expect(snapshot).toContain('.aura-rollback-manifest.json');
+        expect(parsed.jobs['deploy-production'].outputs.rollback_ref).toBe('${{ github.sha }}');
+    });
+
+    test('reusable workflow exposes the outputs the production command center reads', () => {
+        const parsed = yaml.load(readRepoFile(AWS));
+        const call = parsed.on.workflow_call;
+        // Without these, needs.deploy-frontend-aws.outputs.* is empty at runtime
+        // and actionlint rejects the caller expressions.
+        expect(call.outputs.site_url.value).toBe('${{ jobs.deploy-production.outputs.site_url }}');
+        expect(call.outputs.rollback_ref.value).toBe('${{ jobs.deploy-production.outputs.rollback_ref }}');
     });
 });

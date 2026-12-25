@@ -169,7 +169,7 @@ jobs:
       - canonical-release-safety-gates
     if: github.event_name == 'workflow_dispatch' && inputs.confirm_production == 'PRODUCTION' && needs.canonical-quality-gates.result == 'success' && needs.canonical-security-gates.result == 'success' && needs.canonical-release-safety-gates.result == 'success' && needs.staging-promotion-gate.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 50
     permissions:
       actions: write
       contents: read
@@ -189,14 +189,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DEPLOY_REF_NAME: ${{ github.ref_name }}
           DEPLOY_SHA: ${{ github.sha }}
-          DEPLOY_INPUTS: '{"target":"production"}'
+          DEPLOY_INPUTS: '{"deploy":true}'
         run: >-
           node scripts/github/dispatch-workflow-and-watch.mjs
-          --workflow deploy-netlify.yml
-          --label "Storefront multi-host production deploy"
+          --workflow deploy-frontend-aws.yml
+          --label "Storefront AWS S3 / CloudFront production deploy"
           --ref "$DEPLOY_REF_NAME"
           --sha "$DEPLOY_SHA"
-          --timeout-minutes 85
+          --timeout-minutes 45
           --inputs "$DEPLOY_INPUTS"
 
   deploy-gateway:
@@ -369,7 +369,7 @@ jobs:
              echo "| Canonical release safety gates | ${RELEASE_SAFETY_RESULT} |"
              echo "| Staging: same-commit promotion gate | ${STAGING_RESULT} |"
             echo "| Backend: AWS production deploy | ${BACKEND_RESULT} |"
-            echo "| Storefront: multi-host platforms production deploy | ${STOREFRONT_RESULT} |"
+            echo "| Storefront: AWS S3 / CloudFront production deploy | ${STOREFRONT_RESULT} |"
             echo "| Gateway: Vercel production deploy | ${GATEWAY_RESULT} |"
             echo "| Desktop: Windows/macOS/Linux GitHub release | ${DESKTOP_RESULT} |"
             echo "| Mobile: Android/iOS GitHub release | ${MOBILE_RESULT} |"

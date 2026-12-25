@@ -1,5 +1,11 @@
 # Render Storefront Deployment
 
+> **RETIRED.** Render is no longer a production storefront lane. The production
+> deploy/rollback jobs and hook script were removed; AWS S3/CloudFront
+> (`deploy-frontend-aws.yml`, `rollback-frontend-aws.yml`) is the single
+> authoritative storefront lane. This page is retained as historical context
+> only.
+
 Fourth static storefront lane (Vercel, Netlify, AWS CloudFront, Render) of the
 multi-host release. The Railway lane was retired when its trial expired — see
 [railway-frontend-deployment.md](railway-frontend-deployment.md).

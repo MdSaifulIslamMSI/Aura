@@ -1,4 +1,6 @@
-require('dotenv').config();
+if (require.main === module) {
+    require('dotenv').config();
+}
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -126,8 +128,7 @@ const GENERIC_BRAND_WORDS = new Set([
     'shoe', 'shoes', 'slipper', 'heels', 'heel', 'handbag', 'bag', 'backpack', 'leather', 'watch', 'belt', 'tv', 'camera', 'pedestal',
     'golden', 'sports', 'football', 'pea', 'sneakers',
 ]);
-const COMPOSITE_BRAND_SECOND_WORDS = new Set(['Aorus']);
-const TITLE_PREFIXES_REQUIRING_BRAND = /^(XPS|MacBook|Matebook|Yoga|Zenbook|ThinkPad|Inspiron|Pavilion|Aspire|Predator|Victus)\b/i;
+
 
 const normalizeWords = (value) => safeLower(value).replace(/[^a-z0-9]+/g, ' ').trim();
 const titleCase = (value) => safeString(value)
@@ -168,60 +169,21 @@ const composeDisplayTitle = (brand, productName) => {
     return `${cleanBrand} ${cleanProduct}`.replace(/\s+/g, ' ').trim();
 };
 
-const deriveDisplayBrandFromImageLabel = ({ category, imageLabel, fallbackBrand, rowNumber }) => {
-    if (category === 'Books' || category === 'Home & Kitchen') {
-        return buildBrandForCategory({ brand: fallbackBrand, category, rowNumber });
-    }
+const collapseSpaces = (value) => safeString(value).replace(/\s+/g, ' ').trim();
 
-    const words = splitLabelWords(imageLabel);
-    if (words.length === 0) {
-        return buildBrandForCategory({ brand: fallbackBrand, category, rowNumber });
-    }
-
-    const candidateIndex = words.findIndex((word) => {
-        const normalized = normalizeBrandToken(word);
-        return normalized && !GENERIC_BRAND_WORDS.has(normalized) && !/^\d+$/.test(normalized);
-    });
-    if (candidateIndex === -1) {
-        return buildBrandForCategory({ brand: fallbackBrand, category, rowNumber });
-    }
-    const first = words[candidateIndex];
-    const next = words[candidateIndex + 1];
-
-    if (next && COMPOSITE_BRAND_SECOND_WORDS.has(next)) {
-        return `${first} ${next}`;
-    }
-
-    return first;
-};
-
-const stripBrandPrefixFromLabel = (imageLabel, brand) => {
-    const normalizedLabel = safeLower(imageLabel);
-    const normalizedBrand = safeLower(brand);
-    if (!normalizedBrand) return safeString(imageLabel);
-    if (!normalizedLabel.startsWith(normalizedBrand)) {
-        return safeString(imageLabel);
-    }
-    return safeString(imageLabel).slice(brand.length).trim() || safeString(imageLabel);
-};
-
-const buildVisibleEditionTag = ({ row, rowNumber, variantIndex }) => {
-    const city = safeString(row.City || 'Metro');
+const buildEditionMetadata = ({ row, rowNumber, variantIndex }) => {
+    const city = collapseSpaces(row?.City || 'Metro');
     const collection = pickFromPool(COLLECTION_NAMES, rowNumber + variantIndex);
     const style = pickFromPool(PRODUCT_STYLES, rowNumber + (variantIndex * 2));
     const editionCode = `${String(rowNumber).padStart(5, '0')}-${variantIndex + 1}`;
-    return `${city} ${collection} ${style} ${editionCode}`.replace(/\s+/g, ' ').trim();
-};
-
-const buildDisplayTitleFromImage = ({ imageLabel, brand, row, rowNumber, variantIndex }) => {
-    const strippedTitle = stripBrandPrefixFromLabel(imageLabel, brand);
-    const strippedTokens = splitLabelWords(strippedTitle);
-    const needsBrandPrefix = strippedTitle.length <= 2
-        || /^\d/.test(strippedTitle)
-        || (strippedTokens.length === 1 && strippedTokens[0].length <= 2)
-        || TITLE_PREFIXES_REQUIRING_BRAND.test(strippedTitle);
-    const baseTitle = needsBrandPrefix ? `${brand} ${strippedTitle}`.trim() : strippedTitle;
-    return `${baseTitle} ${buildVisibleEditionTag({ row, rowNumber, variantIndex })}`.replace(/\s+/g, ' ').trim();
+    const tag = [city, collection, style, editionCode].filter(Boolean).join(' ');
+    return {
+        city,
+        collection,
+        style,
+        editionCode,
+        tag: collapseSpaces(tag),
+    };
 };
 
 const buildThemeLabel = ({ productName, brand, row, rowNumber }) => {
@@ -349,19 +311,7 @@ const buildPriceProfile = ({ category, basePrice, rowNumber, variantIndex }) => 
     }
 };
 
-const buildVariantLabel = ({ row, rowNumber }) => {
-    const collection = COLLECTION_NAMES[rowNumber % COLLECTION_NAMES.length];
-    const style = PRODUCT_STYLES[rowNumber % PRODUCT_STYLES.length];
-    const city = safeString(row.City || 'India');
-    return `${city} ${collection} ${style}`.replace(/\s+/g, ' ').trim();
-};
-
-const buildSearchTitle = ({ displayTitle, row, rowNumber, variantIndex = 0 }) => {
-    const variant = buildVariantLabel({ row, rowNumber });
-    const platform = safeString(row.Platform || 'Marketplace');
-    const catalogCode = `C${String(rowNumber).padStart(5, '0')}-${variantIndex + 1}`;
-    return `${displayTitle} ${variant} ${platform} ${catalogCode}`.replace(/\s+/g, ' ').trim();
-};
+const buildSearchTitle = ({ displayTitle }) => collapseSpaces(displayTitle);
 
 const buildSubtitle = ({ row, category }) => {
     const platform = safeString(row.Platform || 'Marketplace');
@@ -394,25 +344,25 @@ const buildMerchandisingAngle = (category) => {
     return lookup[category] || 'balanced everyday use';
 };
 
-const buildHighlights = ({ category, platform, city, quantity }) => {
-    const categoryHighlights = {
-        Mobiles: ['camera-first daily setup', 'battery-friendly mobility', 'smooth app switching'],
-        Laptops: ['portable work profile', 'focused productivity layout', 'travel-ready footprint'],
-        Electronics: ['clean connected setup', 'balanced daily utility', 'modern compact finish'],
-        'Gaming & Accessories': ['responsive control feel', 'session-ready comfort', 'stable wireless utility'],
-        Footwear: ['lightweight stride support', 'easy everyday traction', 'all-day comfort feel'],
-        "Men's Fashion": ['easy styling rotation', 'comfortable fit profile', 'wardrobe-ready finish'],
-        "Women's Fashion": ['refined silhouette', 'day-to-evening versatility', 'comfortable movement profile'],
-        'Home & Kitchen': ['space-friendly setup', 'clean shelf presence', 'daily-use convenience'],
-        Books: ['easy reading format', 'gift-ready appeal', 'collectible shelf value'],
-    };
+const buildHighlights = ({ category, platform, city, quantity, rating, ratingCount }) => {
+    const highlights = [];
+    if (category) highlights.push(`Category: ${safeString(category)}`);
+    if (safeString(platform)) highlights.push(`Marketplace: ${safeString(platform)}`);
+    if (safeString(city)) highlights.push(`Order city: ${safeString(city)}`);
 
-    return [
-        ...(categoryHighlights[category] || ['reliable everyday utility', 'balanced value profile', 'retail-ready finish']),
-        `${safeString(platform)} curation`,
-        `${safeString(city)} demand lane`,
-        `${quantity} units observed`,
-    ].slice(0, 6);
+    const units = Math.round(Number(quantity));
+    if (Number.isFinite(units) && units > 0) {
+        highlights.push(`${units} unit${units === 1 ? '' : 's'} recorded`);
+    }
+    if (rating !== undefined && rating !== null && Number.isFinite(Number(rating))) {
+        highlights.push(`Rated ${Number(rating).toFixed(1)} out of 5`);
+    }
+    const reviews = Math.round(Number(ratingCount));
+    if (Number.isFinite(reviews) && reviews > 0) {
+        highlights.push(`${reviews} customer review${reviews === 1 ? '' : 's'}`);
+    }
+
+    return highlights.slice(0, 6);
 };
 
 const buildSpecifications = ({ row, category, quantity }) => {
@@ -535,24 +485,23 @@ const toProductDocument = ({ row, rowNumber, variantIndex = 0 }) => {
         brand: provisionalBrand,
         category,
     });
-    const brand = deriveDisplayBrandFromImageLabel({
-        category,
-        imageLabel: imageProfile.label,
-        fallbackBrand: baseBrand,
-        rowNumber,
-    });
-    const displayTitle = buildDisplayTitleFromImage({
-        imageLabel: imageProfile.label,
-        brand,
-        row,
-        rowNumber,
-        variantIndex,
-    });
+    // Keep product identity anchored to the source row. Image-pool slugs are
+    // display assets for the catalog, not product names or brands.
+    const brand = provisionalBrand;
+    const displayTitle = collapseSpaces(tentativeDisplayTitle);
+    const edition = buildEditionMetadata({ row, rowNumber, variantIndex });
     const subtitle = buildSubtitle({ row, category });
-    const title = buildSearchTitle({ displayTitle, row, rowNumber: (rowNumber * 10) + variantIndex, variantIndex });
+    const title = buildSearchTitle({ displayTitle });
     const categoryPaths = buildCategoryPaths({ category, displayTitle, brand });
     const images = imageProfile.gallery;
-    const highlights = buildHighlights({ category, platform: row.Platform, city: row.City, quantity });
+    const highlights = buildHighlights({
+        category,
+        platform: row.Platform,
+        city: row.City,
+        quantity,
+        rating,
+        ratingCount,
+    });
     const specifications = buildSpecifications({ row, category, quantity });
     const description = buildDescription({
         displayTitle,
@@ -628,6 +577,7 @@ const toProductDocument = ({ row, rowNumber, variantIndex = 0 }) => {
             feedVersion: 'jockeroika-ecommerce-data',
             schemaVersion: '2026-03-jockeroika-ecommerce-v1',
             manifestSha256: SOURCE_FILE_SHA256,
+            editionTag: edition.tag,
             observedAt: now,
             ingestedAt: now,
             imageSourceType: 'placeholder',
@@ -724,7 +674,9 @@ const run = async () => {
     let header = null;
     let rowNumber = 0;
     let inserted = 0;
+    let skippedDuplicates = 0;
     let batch = [];
+    const seenTitleKeys = new Set();
 
     for await (const line of rl) {
         if (!line.trim()) continue;
@@ -738,7 +690,13 @@ const run = async () => {
         const values = parseCsvLine(line);
         const row = Object.fromEntries(header.map((name, index) => [name, values[index] ?? '']));
         for (let variantIndex = 0; variantIndex < VARIANTS_PER_SOURCE_ROW; variantIndex += 1) {
-            batch.push(toProductDocument({ row, rowNumber, variantIndex }));
+            const doc = toProductDocument({ row, rowNumber, variantIndex });
+            if (seenTitleKeys.has(doc.titleKey)) {
+                skippedDuplicates += 1;
+                continue;
+            }
+            seenTitleKeys.add(doc.titleKey);
+            batch.push(doc);
         }
 
         if (batch.length >= BATCH_SIZE) {
@@ -765,15 +723,33 @@ const run = async () => {
         total,
         batchSize: BATCH_SIZE,
         variantsPerSourceRow: VARIANTS_PER_SOURCE_ROW,
+        skippedDuplicates,
         elapsedSec,
     }, null, 2));
 };
 
-run()
-    .catch((error) => {
-        console.error(`[catalog:fatal] ${error.message || error}`);
-        process.exitCode = 1;
-    })
-    .finally(async () => {
-        await mongoose.disconnect().catch(() => {});
-    });
+if (require.main === module) {
+    run()
+        .catch((error) => {
+            console.error(`[catalog:fatal] ${error.message || error}`);
+            process.exitCode = 1;
+        })
+        .finally(async () => {
+            await mongoose.disconnect().catch(() => {});
+        });
+}
+
+module.exports = {
+    toProductDocument,
+    buildEditionMetadata,
+    buildSearchTitle,
+    buildHighlights,
+    buildSubtitle,
+    buildThemeLabel,
+    buildVariantDisplayTitle,
+    composeDisplayTitle,
+    resolveVariantCategories,
+    mapSourceCategory,
+    parseCsvLine,
+    collapseSpaces,
+};

@@ -83,6 +83,73 @@ const buildLanguageOptions = (languageCode) => SUPPORTED_LANGUAGES.map((language
   activeLocale: resolveLocaleForSelection(language.code, languageCode),
 }));
 
+const createMessageTranslator = ({
+  languageCode,
+  marketMessageVersion,
+  runtimeTranslationVersion,
+  runtimeTranslationRequestsRef,
+  runtimeTranslationPendingRef,
+}) => (
+  // The revision arguments are identity tokens: a new translator is minted
+  // whenever a deferred locale pack or runtime translation batch lands, while
+  // the lookups below read the shared module caches.
+  (key, values = {}, fallback = '') => {
+    const localePackReady = hasLoadedMarketMessagePack(languageCode);
+    const localizedTemplate = getMessageTemplate(languageCode, key);
+    if (localizedTemplate) {
+      return formatMessageTemplate(localizedTemplate, values);
+    }
+
+    const englishTemplate = getMessageTemplate('en', key);
+    const fallbackTemplate = fallback || key;
+    const template = englishTemplate || fallbackTemplate;
+    const englishText = formatMessageTemplate(template, values);
+    const hasInterpolationValues = Object.values(values || {}).some((value) => (
+      value !== undefined && value !== null && String(value) !== ''
+    ));
+    const translationTemplate = englishTemplate || (!hasInterpolationValues ? fallbackTemplate : '');
+
+    if (languageCode === 'en') {
+      return englishText;
+    }
+
+    if (!isStableUiRuntimeTranslationEnabled()) {
+      return englishText;
+    }
+
+    // Wait for the locale pack before falling back to ad hoc runtime translation.
+    // This avoids spending API calls on copy that already exists in a deferred pack.
+    if (!localePackReady) {
+      return englishText;
+    }
+
+    // Only queue stable catalog templates for runtime translation.
+    // Interpolated fallback strings such as timestamps, IDs, and counts
+    // would otherwise create a fresh translation job on every render.
+    if (!translationTemplate) {
+      return englishText;
+    }
+
+    const translatedTemplate = getCachedRuntimeTranslation({
+      language: languageCode,
+      text: translationTemplate,
+    });
+    if (translatedTemplate) {
+      return formatMessageTemplate(translatedTemplate, values);
+    }
+
+    if (runtimeTranslationPendingRef.current.has(translationTemplate)) {
+      return englishText;
+    }
+
+    const queue = runtimeTranslationRequestsRef.current;
+    if (!queue.has(translationTemplate)) {
+      queue.add(translationTemplate);
+    }
+    return englishText;
+  }
+);
+
 export function MarketProvider({
   children,
   initialPreference = null,
@@ -320,7 +387,7 @@ export function MarketProvider({
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(MARKET_STORAGE_KEY, JSON.stringify(nextPreference));
     }
-  }, [browseFxState.rates, direction, locale, preference]);
+  }, [browseFxState.rates, direction, locale, nextPreference, preference]);
 
   const scheduleRuntimeTranslationFlush = useCallback(() => {
     if (runtimeTranslationFlushScheduledRef.current) {
@@ -414,88 +481,38 @@ export function MarketProvider({
       });
   }, [language.code, runtimeTranslationRequestSignal]);
 
-  const setCountryCode = (countryCode) => {
+  const setCountryCode = useCallback((countryCode) => {
     setPreference((currentPreference) => normalizeMarketPreference({
       ...currentPreference,
       countryCode,
     }));
-  };
+  }, []);
 
-  const setLanguage = (languageCode) => {
+  const setLanguage = useCallback((languageCode) => {
     setPreference((currentPreference) => normalizeMarketPreference({
       ...currentPreference,
       language: languageCode,
     }));
-  };
+  }, []);
 
-  const setCurrency = (currencyCode) => {
+  const setCurrency = useCallback((currencyCode) => {
     setPreference((currentPreference) => normalizeMarketPreference({
       ...currentPreference,
       currency: currencyCode,
     }));
-  };
+  }, []);
 
-  const resetToDetected = () => {
+  const resetToDetected = useCallback(() => {
     setPreference(normalizeMarketPreference(detectedPreference));
-  };
+  }, [detectedPreference]);
 
-  const translateMessage = useMemo(() => (
-    (key, values = {}, fallback = '') => {
-      const localePackReady = hasLoadedMarketMessagePack(language.code);
-      const localizedTemplate = getMessageTemplate(language.code, key);
-      if (localizedTemplate) {
-        return formatMessageTemplate(localizedTemplate, values);
-      }
-
-      const englishTemplate = getMessageTemplate('en', key);
-      const fallbackTemplate = fallback || key;
-      const template = englishTemplate || fallbackTemplate;
-      const englishText = formatMessageTemplate(template, values);
-      const hasInterpolationValues = Object.values(values || {}).some((value) => (
-        value !== undefined && value !== null && String(value) !== ''
-      ));
-      const translationTemplate = englishTemplate || (!hasInterpolationValues ? fallbackTemplate : '');
-
-      if (language.code === 'en') {
-        return englishText;
-      }
-
-      if (!isStableUiRuntimeTranslationEnabled()) {
-        return englishText;
-      }
-
-      // Wait for the locale pack before falling back to ad hoc runtime translation.
-      // This avoids spending API calls on copy that already exists in a deferred pack.
-      if (!localePackReady) {
-        return englishText;
-      }
-
-      // Only queue stable catalog templates for runtime translation.
-      // Interpolated fallback strings such as timestamps, IDs, and counts
-      // would otherwise create a fresh translation job on every render.
-      if (!translationTemplate) {
-        return englishText;
-      }
-
-      const translatedTemplate = getCachedRuntimeTranslation({
-        language: language.code,
-        text: translationTemplate,
-      });
-      if (translatedTemplate) {
-        return formatMessageTemplate(translatedTemplate, values);
-      }
-
-      if (runtimeTranslationPendingRef.current.has(translationTemplate)) {
-        return englishText;
-      }
-
-      const queue = runtimeTranslationRequestsRef.current;
-      if (!queue.has(translationTemplate)) {
-        queue.add(translationTemplate);
-      }
-      return englishText;
-    }
-  ), [language.code, marketMessageVersion, runtimeTranslationVersion]);
+  const translateMessage = useMemo(() => createMessageTranslator({
+    languageCode: language.code,
+    marketMessageVersion,
+    runtimeTranslationVersion,
+    runtimeTranslationRequestsRef,
+    runtimeTranslationPendingRef,
+  }), [language.code, marketMessageVersion, runtimeTranslationVersion]);
 
   const value = useMemo(() => {
     const detectedMarket = getSupportedMarket(detectedPreference.countryCode);
@@ -552,6 +569,10 @@ export function MarketProvider({
     market,
     preference,
     browseFxState,
+    resetToDetected,
+    setCountryCode,
+    setCurrency,
+    setLanguage,
     translateMessage,
   ]);
 

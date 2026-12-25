@@ -574,7 +574,14 @@ const Checkout = () => {
     const quotePayload = useMemo(
         () => getQuotePayload({
             checkoutItems,
-            draft,
+            draft: {
+                couponCode: draft.couponCode,
+                deliveryOption: draft.deliveryOption,
+                deliverySlot: draft.deliverySlot,
+                paymentContext: draft.paymentContext,
+                paymentMethod: draft.paymentMethod,
+                shippingAddress: draft.shippingAddress,
+            },
             checkoutSource,
             cartVersion: checkoutSource === 'cart' ? Number(cartRevision ?? 0) : null,
         }),
@@ -626,7 +633,7 @@ const Checkout = () => {
     // signature guard below drops responses that a newer request superseded.
     const latestQuoteRequestRef = useRef('');
 
-    const requestQuote = async (payload, signature) => {
+    const requestQuote = useCallback(async (payload, signature) => {
         latestQuoteRequestRef.current = signature;
         const requestSignature = signature;
         try {
@@ -647,7 +654,7 @@ const Checkout = () => {
         } finally {
             setIsQuoting(false);
         }
-    };
+    }, [t]);
 
     useEffect(() => {
         if (!isHydrated || !canQuote) return;
@@ -657,7 +664,7 @@ const Checkout = () => {
         }, 500);
 
         return () => clearTimeout(timeout);
-    }, [canQuote, isHydrated, quotePayload, quoteSignature]);
+    }, [canQuote, isHydrated, quotePayload, quoteSignature, requestQuote]);
 
     // Out-of-order serviceability responses must never shadow a newer PIN
     // code: the request ref below drops responses a newer check superseded.
@@ -780,7 +787,7 @@ const Checkout = () => {
         return () => {
             cancelled = true;
         };
-    }, [currentUser?.uid, draft.paymentMethod, netbankingCatalog]);
+    }, [currentUser?.uid, draft.paymentMethod, netbankingCatalog, t]);
 
     useEffect(() => {
         if (draft.paymentMethod !== 'NETBANKING' || selectedNetbankingBankCode) return;

@@ -19,14 +19,15 @@ const TurnstileChallenge = ({
   const siteKey = disabled ? '' : getTurnstileSiteKey();
 
   useEffect(() => {
-    if (!siteKey || !containerRef.current) {
+    const container = containerRef.current;
+    if (!siteKey || !container) {
       return undefined;
     }
 
     let mounted = true;
     onToken?.('');
 
-    renderTurnstile(containerRef.current, {
+    renderTurnstile(container, {
       siteKey,
       action,
       onToken: (token) => {
@@ -56,9 +57,7 @@ const TurnstileChallenge = ({
       mounted = false;
       removeTurnstile(widgetRef.current);
       widgetRef.current = null;
-      if (containerRef.current) {
-        containerRef.current.innerHTML = '';
-      }
+      container.innerHTML = '';
     };
   }, [action, onError, onToken, refreshKey, siteKey]);
 

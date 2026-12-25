@@ -285,7 +285,7 @@ export default function SupportSection({
                 detail: `${supportSummary.resolvedTickets + supportSummary.closedTickets} threads already have durable outcomes saved here.`,
             },
         ];
-    }, [activeCallContext, activeTicket, callStatus, supportSummary]);
+    }, [activeCallContext, activeTicket, callStatus, supportSummary, t]);
     const customerArchitectureBadges = useMemo(() => ([
         {
             label: socketStatusLabel,

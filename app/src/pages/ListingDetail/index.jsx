@@ -201,7 +201,7 @@ export default function ListingDetail() {
     }
 
     const images = listing.images || [];
-    const seller = listing.seller || {};
+    const seller = useMemo(() => listing.seller || {}, [listing.seller]);
     const isOwner = (
         (dbUser?._id && seller?._id && String(dbUser._id) === String(seller._id))
         || (currentUser?.email && seller?.email && currentUser.email === seller.email)
@@ -310,6 +310,7 @@ export default function ListingDetail() {
         seller?._id,
         seller?.name,
         startCall,
+        t,
     ]);
 
     useSocketDemand(`listing-realtime:${id}`, Boolean(currentUser && !isOwner));

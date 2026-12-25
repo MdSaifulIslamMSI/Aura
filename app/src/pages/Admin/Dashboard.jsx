@@ -214,7 +214,7 @@ export default function AdminDashboard() {
         } finally {
             setSummaryLoading(false);
         }
-    }, []);
+    }, [t]);
 
     const loadAnalytics = useCallback(async () => {
         try {
@@ -237,7 +237,7 @@ export default function AdminDashboard() {
         } finally {
             setAnalyticsLoading(false);
         }
-    }, [analyticsRange, anomalyWindow]);
+    }, [analyticsRange, anomalyWindow, t]);
 
     const loadHealth = useCallback(async () => {
         try {
@@ -250,7 +250,7 @@ export default function AdminDashboard() {
         } finally {
             setHealthLoading(false);
         }
-    }, []);
+    }, [t]);
 
     const loadOpsReadiness = useCallback(async () => {
         try {
@@ -263,7 +263,7 @@ export default function AdminDashboard() {
         } finally {
             setOpsLoading(false);
         }
-    }, []);
+    }, [t]);
 
     const loadNotifications = useCallback(async () => {
         try {
@@ -282,7 +282,7 @@ export default function AdminDashboard() {
         } finally {
             setListLoading(false);
         }
-    }, [filters.search, filters.severity, filters.unreadOnly, limit, page]);
+    }, [filters.search, filters.severity, filters.unreadOnly, limit, page, t]);
 
     const refreshAll = useCallback(async () => {
         await Promise.all([loadSummary(), loadAnalytics(), loadHealth(), loadOpsReadiness(), loadNotifications()]);

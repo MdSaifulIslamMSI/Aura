@@ -329,7 +329,7 @@ export default function Profile() {
         () => tabs.find((tab) => tab.id === activeTab) || tabs[0],
         [activeTab, tabs],
     );
-    const socialAuthStatus = useMemo(() => getFirebaseSocialAuthStatus(), [currentUser?.uid]);
+    const socialAuthStatus = getFirebaseSocialAuthStatus();
     const linkedProviderIds = useMemo(() => (
         Array.isArray(currentUser?.providerData)
             ? currentUser.providerData.map((entry) => trimText(entry?.providerId)).filter(Boolean)

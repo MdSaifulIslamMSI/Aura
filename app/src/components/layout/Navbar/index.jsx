@@ -484,10 +484,12 @@ const Navbar = () => {
     };
   }, []);
 
+  const hasCurrentUser = Boolean(currentUser);
+
   useEffect(() => {
     let isActive = true;
 
-    if (!currentUser || !isAuthenticated) {
+    if (!hasCurrentUser || !isAuthenticated) {
       setRewardSnapshot(null);
       return () => {
         isActive = false;
@@ -507,7 +509,7 @@ const Navbar = () => {
     return () => {
       isActive = false;
     };
-  }, [currentUser?.uid, currentUser?.email, isAuthenticated]);
+  }, [hasCurrentUser, currentUser?.uid, currentUser?.email, isAuthenticated]);
 
   const categories = useMemo(
     () => [
