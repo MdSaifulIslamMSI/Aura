@@ -478,6 +478,97 @@ describe('commerceAssistantService hosted Gemma enforcement', () => {
         expect(result.grounding.validator).toMatchObject({ ok: true, reason: 'cart_context_summary' });
     });
 
+    test('answers the cart-review starter prompt with a cart review, not a checkout jump', async () => {
+        process.env.ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA = 'false';
+        const modelGateway = require('../services/ai/modelGatewayService');
+        modelGateway.getModelGatewayHealth.mockReturnValue({
+            provider: 'disabled', activeProvider: 'disabled', healthy: false, capabilities: { chat: 'disabled' },
+        });
+
+        const { processAssistantTurn } = require('../services/ai/commerceAssistantService');
+        const result = await processAssistantTurn({
+            message: 'Review my cart and tell me the smartest next step before checkout.',
+            context: {
+                cartItems: [
+                    { id: 101, title: 'Phone Case', price: 499, quantity: 2 },
+                    { id: 202, title: 'USB Cable', price: 299, quantity: 1 },
+                ],
+            },
+        });
+
+        expect(result.route).toBe('ACTION');
+        expect(result.answer).toContain('Your current cart context has 3 items across 2 product lines.');
+        expect(result.answer).toContain('Item subtotal: Rs 1,297');
+        expect(result.grounding.validator).toMatchObject({ ok: true, reason: 'cart_context_summary' });
+        expect(result.assistantSession?.pendingAction || null).toBeNull();
+    });
+
+    test('compares two named products from live catalog data without a model', async () => {
+        process.env.ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA = 'false';
+        const modelGateway = require('../services/ai/modelGatewayService');
+        const vectorIndex = require('../services/ai/localProductVectorIndexService');
+        modelGateway.getModelGatewayHealth.mockReturnValue({
+            provider: 'disabled', activeProvider: 'disabled', healthy: false, capabilities: { chat: 'disabled' },
+        });
+        const iphone = {
+            id: 501,
+            title: 'iPhone 13 Pro Giza Latitude Signature',
+            brand: 'Apple',
+            category: 'Mobiles',
+            price: 16377,
+            originalPrice: 18999,
+            discountPercentage: 14,
+            image: 'https://cdn.example.com/iphone.png',
+            stock: 3,
+            rating: 4.6,
+            ratingCount: 1200,
+            highlights: ['A15 Bionic chip', 'Pro camera system'],
+        };
+        const galaxy = {
+            id: 502,
+            title: 'Galaxy S7 Casablanca Luxe Series',
+            brand: 'Samsung',
+            category: 'Mobiles',
+            price: 13735,
+            originalPrice: 13735,
+            discountPercentage: 0,
+            image: 'https://cdn.example.com/galaxy.png',
+            stock: 0,
+            rating: 4.2,
+            ratingCount: 800,
+            highlights: ['5.1-inch display'],
+        };
+        vectorIndex.searchProductVectorIndex.mockImplementation(async (query = '') => {
+            if (/iphone 13 pro/i.test(query)) {
+                return { results: [{ product: iphone, score: 0.95 }], retrievalHitCount: 1, provider: 'local_vector' };
+            }
+            if (/galaxy s7/i.test(query)) {
+                return { results: [{ product: galaxy, score: 0.93 }], retrievalHitCount: 1, provider: 'local_vector' };
+            }
+            return { results: [], retrievalHitCount: 0, provider: 'local_vector' };
+        });
+
+        const { processAssistantTurn } = require('../services/ai/commerceAssistantService');
+        const result = await processAssistantTurn({
+            message: 'compare iPhone 13 Pro and Galaxy S7',
+        });
+
+        expect(result.route).toBe('ECOMMERCE_SEARCH');
+        expect(result.provider).toBe('rule');
+        expect(result.answer).toContain('**Side-by-side comparison**');
+        expect(result.answer).toContain('iPhone 13 Pro Giza Latitude Signature');
+        expect(result.answer).toContain('Galaxy S7 Casablanca Luxe Series');
+        expect(result.answer).toContain('Rs 16,377');
+        expect(result.answer).toContain('Rs 13,735');
+        expect(result.answer).toContain('is currently out of stock');
+        expect(result.answer).toContain('is rated higher');
+        expect(result.products.map((entry) => entry.id)).toEqual([501, 502]);
+        expect(result.grounding.validator).toMatchObject({ ok: true, reason: 'named_product_comparison' });
+        expect(vectorIndex.searchProductVectorIndex).toHaveBeenCalledWith('iPhone 13 Pro', { limit: 8 });
+        expect(vectorIndex.searchProductVectorIndex).toHaveBeenCalledWith('Galaxy S7', { limit: 8 });
+        expect(modelGateway.generateStructuredJson).not.toHaveBeenCalled();
+    });
+
     test('caps add quantity by canonical stock and removes only an identified cart item', async () => {
         process.env.ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA = 'false';
         const modelGateway = require('../services/ai/modelGatewayService');

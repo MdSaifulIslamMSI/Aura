@@ -34,6 +34,7 @@ import { selectCartSummary, useCommerceStore } from '@/store/commerceStore';
 import { getAssistantRouteLabel } from '@/utils/assistantCommands';
 
 import { StableText } from '@/i18n/StableText';
+import { useStableIcuMessages } from '@/i18n/useStableIcuMessages';
 const MODE_COPY = {
     explore: { id: 'assistant.mode.exploration', defaultMessage: 'Exploration' },
     product: { id: 'assistant.mode.productFocus', defaultMessage: 'Product focus' },
@@ -41,6 +42,21 @@ const MODE_COPY = {
     checkout: { id: 'assistant.mode.checkout', defaultMessage: 'Checkout' },
     support: { id: 'assistant.mode.support', defaultMessage: 'Support' },
 };
+
+const PROVIDER_LABEL_COPY = {
+    hybrid_recommendation_engine: { id: 'assistant.provider.catalogEngine', defaultMessage: 'Catalog ranking engine' },
+    rule: { id: 'assistant.provider.guidedWorkflows', defaultMessage: 'Guided store workflows' },
+    local: { id: 'assistant.provider.localTools', defaultMessage: 'Local store tools' },
+    local_knowledge: { id: 'assistant.provider.storeKnowledge', defaultMessage: 'Grounded store knowledge' },
+    gemini: { id: 'assistant.provider.gemini', defaultMessage: 'Google Gemini' },
+    zen: { id: 'assistant.provider.zen', defaultMessage: 'OpenCode Zen' },
+    ollama: { id: 'assistant.provider.ollama', defaultMessage: 'Ollama' },
+    groq: { id: 'assistant.provider.groq', defaultMessage: 'Groq' },
+};
+const humanizeProviderKey = (value = '') => String(value || '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+    .trim();
 
 const MAX_MEDIA_ATTACHMENTS = 3;
 const MAX_MEDIA_FILE_BYTES = 8 * 1024 * 1024;
@@ -202,11 +218,19 @@ const formatSessionTime = (timestamp = 0, intl = null) => {
     }).format(new Date(timestamp));
 };
 
-const getCapabilityTone = (availability = null) => {
-    if (availability === true) {
+const BROWSER_SPEECH_FALLBACK_MODE = 'browser_fallback';
+const supportsBrowserSpeechSynthesis = () => (
+    typeof window !== 'undefined'
+    && 'speechSynthesis' in window
+);
+const getCapabilityTone = (state = 'checking') => {
+    if (state === 'available') {
         return 'border-emerald-400/20 bg-emerald-500/10 text-emerald-100';
     }
-    if (availability === false) {
+    if (state === 'fallback') {
+        return 'border-cyan-300/20 bg-cyan-500/10 text-cyan-100';
+    }
+    if (state === 'unavailable') {
         return 'border-amber-300/20 bg-amber-500/10 text-amber-100';
     }
     return 'border-white/10 bg-white/[0.04] text-slate-300';
@@ -214,6 +238,7 @@ const getCapabilityTone = (availability = null) => {
 
 const AssistantPage = () => {
     const intl = useIntl();
+    const stableT = useStableIcuMessages();
     const market = useOptionalMarket();
     const activeVoiceLocale = market?.voiceLocale || intl.locale || 'en-IN';
     const location = useLocation();
@@ -303,7 +328,10 @@ const AssistantPage = () => {
 
         return `user:${identity}`;
     }, [currentUser?.email, currentUser?.uid, dbUser?._id, isAuthLoading, isAuthenticated]);
-    const modeLabel = intl.formatMessage(MODE_COPY[mode] || MODE_COPY.explore);
+    // Mode ids are not in the compiled catalogs yet; the stable helper falls
+    // back to the English copy silently instead of logging formatjs errors.
+    const modeCopy = MODE_COPY[mode] || MODE_COPY.explore;
+    const modeLabel = stableT(modeCopy.id, {}, modeCopy.defaultMessage);
     const lastUserMessage = useMemo(
         () => [...messages].reverse().find((message) => message?.role === 'user' && String(message?.text || '').trim())?.text || '',
         [messages],
@@ -334,68 +362,164 @@ const AssistantPage = () => {
     const providerLabel = useMemo(() => {
         const providerName = String(latestAssistantMessage?.providerInfo?.name || latestAssistantMessage?.grounding?.provider || '').trim();
         const providerModel = String(latestAssistantMessage?.providerInfo?.model || latestAssistantMessage?.grounding?.providerModel || '').trim();
-        if (providerName && providerModel) {
+        const providerCopy = PROVIDER_LABEL_COPY[providerName.toLowerCase()];
+        const displayName = providerName
+            ? (providerCopy
+                ? stableT(providerCopy.id, {}, providerCopy.defaultMessage)
+                : humanizeProviderKey(providerName))
+            : '';
+        if (displayName && providerModel) {
             return intl.formatMessage(
                 { id: 'assistant.provider.modelLabel', defaultMessage: '{providerName} · {providerModel}' },
-                { providerName, providerModel },
+                { providerName: displayName, providerModel },
             );
         }
-        return providerName || intl.formatMessage({ id: 'assistant.provider.localToolsReady', defaultMessage: 'Local store tools ready' });
-    }, [intl, latestAssistantMessage]);
+        return displayName || intl.formatMessage({ id: 'assistant.provider.localToolsReady', defaultMessage: 'Local store tools ready' });
+    }, [intl, latestAssistantMessage, stableT]);
     const assistantCapabilities = useMemo(() => {
         const providerCapabilities = latestAssistantMessage?.providerCapabilities || null;
         const voiceCapabilities = voiceSessionConfig?.capabilities || {};
+        const speechCapability = voiceCapabilities.speechToText || {};
+        const textToSpeechCapability = voiceCapabilities.textToSpeech || {};
+        const realtimeCapability = voiceCapabilities.realtime || {};
+        const providerState = (isReady) => {
+            if (!providerCapabilities) return 'checking';
+            return isReady === true ? 'available' : 'unavailable';
+        };
+        const isBrowserFallback = (capability) => (
+            capability?.mode === BROWSER_SPEECH_FALLBACK_MODE
+            || capability?.provider === BROWSER_SPEECH_FALLBACK_MODE
+        );
+        let speechState = 'checking';
+        let voiceState = 'checking';
+        let liveState = 'checking';
+
+        if (voiceSessionConfig) {
+            if (voiceSessionConfig.supportsAudioUpload === true || speechCapability.mode === 'server_ready') {
+                speechState = 'available';
+            } else if (isBrowserFallback(speechCapability)) {
+                speechState = supportsSpeechInput ? 'fallback' : 'unavailable';
+            } else {
+                speechState = 'unavailable';
+            }
+
+            if (textToSpeechCapability.mode === 'server_ready') {
+                voiceState = 'available';
+            } else if (isBrowserFallback(textToSpeechCapability)) {
+                voiceState = supportsBrowserSpeechSynthesis() ? 'fallback' : 'unavailable';
+            } else {
+                voiceState = 'unavailable';
+            }
+
+            if (voiceSessionConfig.realtimeEnabled === true || realtimeCapability.mode === 'server_ready') {
+                liveState = 'available';
+            } else if (isBrowserFallback(realtimeCapability)) {
+                liveState = 'fallback';
+            } else {
+                liveState = 'unavailable';
+            }
+        } else if (voiceSessionError) {
+            speechState = supportsSpeechInput ? 'fallback' : 'unavailable';
+            voiceState = supportsBrowserSpeechSynthesis() ? 'fallback' : 'unavailable';
+            liveState = 'unavailable';
+        }
 
         return [
             {
                 id: 'text',
                 label: intl.formatMessage({ id: 'assistant.capability.textReasoning', defaultMessage: 'Text reasoning' }),
-                ready: providerCapabilities ? providerCapabilities.textInput === true : null,
+                state: providerState(providerCapabilities?.textInput === true),
             },
             {
                 id: 'image',
                 label: intl.formatMessage({ id: 'assistant.capability.imageGrounding', defaultMessage: 'Image grounding' }),
-                ready: providerCapabilities ? Boolean(providerCapabilities.imageInput) : null,
+                state: providerState(Boolean(providerCapabilities?.imageInput)),
             },
             {
                 id: 'audio',
                 label: intl.formatMessage({ id: 'assistant.capability.audioReasoning', defaultMessage: 'Audio reasoning' }),
-                ready: providerCapabilities ? Boolean(providerCapabilities.audioInput) : null,
+                state: providerState(Boolean(providerCapabilities?.audioInput)),
             },
             {
                 id: 'speech',
                 label: intl.formatMessage({ id: 'assistant.capability.speechIntake', defaultMessage: 'Speech intake' }),
-                ready: voiceSessionConfig
-                    ? Boolean(voiceSessionConfig.supportsAudioUpload || voiceCapabilities?.speechToText?.mode === 'server_ready')
-                    : null,
+                state: speechState,
             },
             {
                 id: 'voice',
                 label: intl.formatMessage({ id: 'assistant.capability.voiceOutput', defaultMessage: 'Voice output' }),
-                ready: voiceSessionConfig ? voiceCapabilities?.textToSpeech?.mode === 'server_ready' : null,
+                state: voiceState,
             },
             {
                 id: 'live',
                 label: intl.formatMessage({ id: 'assistant.capability.liveLane', defaultMessage: 'Live lane' }),
-                ready: voiceSessionConfig ? Boolean(voiceSessionConfig.realtimeEnabled) : null,
+                state: liveState,
             },
         ];
-    }, [intl, latestAssistantMessage, voiceSessionConfig]);
+    }, [intl, latestAssistantMessage, supportsSpeechInput, voiceSessionConfig, voiceSessionError]);
+    // These three ids are in the committed catalogs; keeping them on
+    // intl.formatMessage preserves translations and lets catalog generation
+    // discover them. Only the new browser-fallback label uses stableT.
+    const capabilityStatusLabels = useMemo(() => ({
+        available: intl.formatMessage({ id: 'assistant.capability.available', defaultMessage: 'Available' }),
+        fallback: stableT('assistant.capability.browserFallback', {}, 'Browser fallback'),
+        unavailable: intl.formatMessage({ id: 'assistant.capability.unavailable', defaultMessage: 'Unavailable' }),
+        checking: intl.formatMessage({ id: 'assistant.capability.checking', defaultMessage: 'Checking' }),
+    }), [intl, stableT]);
     const assistantReadinessCopy = useMemo(() => {
+        if (voiceSessionError === 'auth_required') {
+            return stableT(
+                'assistant.readiness.signInForLiveFeatures',
+                {},
+                'Sign in to use the live shopping assistant, voice intake, and voice output. Browsing products, using your cart, and navigating the storefront remain available without an account.',
+            );
+        }
         if (voiceSessionError) {
-            return voiceSessionError;
+            return intl.formatMessage(composerMessages.voiceWarmupError);
         }
-        if (voiceSessionConfig?.realtimeEnabled) {
-            return intl.formatMessage({ id: 'assistant.readiness.realtimeReady', defaultMessage: 'Voice, speech, and live-lane controls are wired and ready from this workspace.' });
+        if (!voiceSessionConfig) {
+            return intl.formatMessage({
+                id: 'assistant.readiness.localCoreReady',
+                defaultMessage: 'App guidance, cart review, and grounded store tools remain available without a model. Media support appears when ready.',
+            });
         }
-        if (voiceSessionConfig) {
+
+        const stateById = Object.fromEntries(
+            assistantCapabilities.map((capability) => [capability.id, capability.state]),
+        );
+        if (stateById.live !== 'available') {
             return intl.formatMessage({ id: 'assistant.readiness.turnBasedVoice', defaultMessage: 'Text and image are grounded here. Voice stays turn-based until realtime media is available.' });
         }
-        return intl.formatMessage({
-            id: 'assistant.readiness.localCoreReady',
-            defaultMessage: 'App guidance, cart review, and grounded store tools remain available without a model. Media support appears when ready.',
-        });
-    }, [intl, voiceSessionConfig, voiceSessionError]);
+        if (stateById.speech === 'unavailable' || stateById.voice === 'unavailable') {
+            return stableT(
+                'assistant.readiness.realtimePartial',
+                {},
+                'Live lane is ready, but some speech controls are unavailable in this browser.',
+            );
+        }
+        if (stateById.speech === 'fallback' && stateById.voice === 'fallback') {
+            return stableT(
+                'assistant.readiness.realtimeWithBrowserFallback',
+                {},
+                'Live lane is ready. Speech intake and voice output use browser fallback in this browser.',
+            );
+        }
+        if (stateById.speech === 'fallback') {
+            return stableT(
+                'assistant.readiness.realtimeWithSpeechFallback',
+                {},
+                'Live lane and voice output are ready. Speech intake uses browser fallback in this browser.',
+            );
+        }
+        if (stateById.voice === 'fallback') {
+            return stableT(
+                'assistant.readiness.realtimeWithVoiceFallback',
+                {},
+                'Live lane and speech intake are ready. Voice output uses browser fallback in this browser.',
+            );
+        }
+        return intl.formatMessage({ id: 'assistant.readiness.realtimeReady', defaultMessage: 'Voice, speech, and live-lane controls are wired and ready from this workspace.' });
+    }, [assistantCapabilities, intl, stableT, voiceSessionConfig, voiceSessionError]);
     const cartContextLabel = cartSummary.totalItems > 0
         ? intl.formatMessage(
             { id: 'assistant.context.cartSummary', defaultMessage: 'Cart {count} · {subtotal}' },
@@ -518,16 +642,18 @@ const AssistantPage = () => {
             if (cancelled) return;
             setVoiceSessionConfig(payload || null);
             setVoiceSessionError('');
-        }).catch(() => {
+        }).catch((error) => {
             if (cancelled) return;
             setVoiceSessionConfig(null);
-            setVoiceSessionError(intl.formatMessage(composerMessages.voiceWarmupError));
+            // Guests hit the authenticated voice route on load; say that
+            // plainly instead of claiming the surface is "warming up" forever.
+            setVoiceSessionError(Number(error?.status) === 401 ? 'auth_required' : 'unavailable');
         });
 
         return () => {
             cancelled = true;
         };
-    }, [activeVoiceLocale, intl, isAuthenticated]);
+    }, [activeVoiceLocale, isAuthenticated]);
 
     useEffect(() => {
         setIsSidebarOpen(false);
@@ -812,16 +938,12 @@ const AssistantPage = () => {
                                     {assistantCapabilities.map((capability) => (
                                         <span
                                             key={capability.id}
-                                            className={cn('rounded-full border px-2.5 py-1 text-[11px] font-semibold', getCapabilityTone(capability.ready))}
+                                            className={cn('rounded-full border px-2.5 py-1 text-[11px] font-semibold', getCapabilityTone(capability.state))}
                                         >
                                             {capability.label}
                                             <span className="sr-only">: </span>
                                             <span className="ml-1 opacity-80">
-                                                {capability.ready === true
-                                                    ? intl.formatMessage({ id: 'assistant.capability.available', defaultMessage: 'Available' })
-                                                    : capability.ready === false
-                                                        ? intl.formatMessage({ id: 'assistant.capability.unavailable', defaultMessage: 'Unavailable' })
-                                                        : intl.formatMessage({ id: 'assistant.capability.checking', defaultMessage: 'Checking' })}
+                                                {capabilityStatusLabels[capability.state] || capabilityStatusLabels.checking}
                                             </span>
                                         </span>
                                     ))}

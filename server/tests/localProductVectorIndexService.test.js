@@ -56,6 +56,42 @@ describe('localProductVectorIndexService helpers', () => {
         })).toBe(false);
     });
 
+    test('excludeTitlePattern keeps accessory titles out of filtered retrieval', () => {
+        const filters = {
+            category: 'Mobiles',
+            maxPrice: 30000,
+            excludeTitlePattern: /\b(chargers?|cases?|watch(?:es)?)\b/i,
+        };
+
+        expect(__testables.matchesProductFilters({
+            title: 'iPhone Charger',
+            category: 'Mobiles',
+            price: 1499,
+            stock: 8,
+            rating: 4.4,
+        }, filters)).toBe(false);
+        expect(__testables.matchesProductFilters({
+            title: 'Galaxy Watch Active 2',
+            category: 'Mobiles',
+            price: 12999,
+            stock: 2,
+            rating: 4.1,
+        }, filters)).toBe(false);
+        expect(__testables.matchesProductFilters({
+            title: 'Galaxy S10',
+            category: 'Mobiles',
+            price: 15999,
+            stock: 4,
+            rating: 4.5,
+        }, filters)).toBe(true);
+
+        const query = __testables.buildMongoFilterQuery(filters);
+        expect(query.$and.some((clause) => (
+            Array.isArray(clause.$and)
+            && clause.$and.some((inner) => inner?.title?.$not instanceof RegExp)
+        ))).toBe(true);
+    });
+
     test('keywordScore uses token matches instead of substring matches', () => {
         expect(__testables.keywordScore('phone', {
             title: 'iPhone Charger',

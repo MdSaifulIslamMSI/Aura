@@ -78,12 +78,21 @@ const ACCESSORY_KEYWORDS_BY_CATEGORY = Object.freeze({
     gaming: ['controller', 'headset', 'keyboard', 'mouse', 'chair'],
 });
 
+// Category listings mix core products with accessories and unrelated gadgets
+// (the Mobiles lane contains chargers, cases, earbuds, and smartwatches). When a
+// shopper asks for the core product ("phones under 30000") those secondary items
+// must be excluded from both retrieval and post-filtering.
+const CORE_CATEGORY_EXCLUSION_PATTERNS = Object.freeze({
+    mobiles: /\b(chargers?|charging|cables?|cases?|covers?|protectors?|adapters?|guards?|glass|skins?|films?|holders?|stands?|mounts?|pouches?|sleeves?|power\s*banks?|battery\s*packs?|earbuds?|earphones?|headphones?|headsets?|speakers?|watch(?:es)?|smartwatch|monopods?|selfie|pedestals?|tripods?|lamps?|airpods?|homepods?|echo|airpower)\b/i,
+});
+
 const clampRecommendationLimit = (value, fallback = 8, max = 24) => (
     Math.min(Math.max(Number(value) || fallback, 1), max)
 );
 
 module.exports = {
     ACCESSORY_KEYWORDS_BY_CATEGORY,
+    CORE_CATEGORY_EXCLUSION_PATTERNS,
     EVENT_WEIGHTS,
     RECOMMENDATION_EVENT_TYPES,
     RECOMMENDATION_REASONS,

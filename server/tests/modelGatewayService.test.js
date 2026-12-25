@@ -43,6 +43,26 @@ describe('modelGatewayService', () => {
         expect(resolveGatewayProviders()).toEqual(['gemini', 'ollama']);
     });
 
+    test('getModelGatewayHealth strips provider credentials from health payloads', () => {
+        process.env.AI_MODEL_PROVIDER = 'zen';
+        process.env.AI_MODEL_PROVIDER_FALLBACKS = '';
+        jest.resetModules();
+        const zenGateway = require('../services/ai/zenGatewayService');
+        zenGateway.getZenHealth.mockReturnValueOnce({
+            provider: 'zen',
+            healthy: false,
+            apiConfigured: true,
+            apiKey: 'fixture-gateway-key',
+        });
+
+        const { getModelGatewayHealth } = require('../services/ai/modelGatewayService');
+        const health = getModelGatewayHealth();
+
+        expect(health.apiKey).toBeUndefined();
+        expect(health.apiConfigured).toBe(true);
+        expect(JSON.stringify(health)).not.toContain('fixture-gateway-key');
+    });
+
     test('generateStructuredJson falls back to the next provider when the primary fails', async () => {
         const geminiGateway = require('../services/ai/geminiGatewayService');
         const ollamaGateway = require('../services/ai/ollamaGatewayService');

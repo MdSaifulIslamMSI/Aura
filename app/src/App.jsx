@@ -265,11 +265,44 @@ function AppContent() {
       return undefined;
     }
 
-    const rafId = window.requestAnimationFrame(() => {
+    // Lazy routes resolve after the first frame. Asserting in a single rAF
+    // raced ahead of Suspense and reported h1=0 for routes that do render an
+    // h1 once their chunk loads. Observe until the landmark exists, then assert
+    // once; a route that truly never renders an h1 still warns at the deadline.
+    const routeSettleTimeoutMs = 3000;
+    let cancelled = false;
+    let settled = false;
+    let observer = null;
+    let timeoutId = 0;
+    let rafId = 0;
+
+    const settle = () => {
+      if (cancelled || settled) return;
+      settled = true;
+      observer?.disconnect();
+      window.clearTimeout(timeoutId);
+      window.cancelAnimationFrame(rafId);
       assertRouteA11yContracts(chromePathname);
-    });
+    };
+
+    const check = () => {
+      if (cancelled || settled) return;
+      if (document.querySelectorAll('main').length === 1 && document.querySelectorAll('h1').length >= 1) {
+        settle();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(check);
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+    timeoutId = window.setTimeout(settle, routeSettleTimeoutMs);
 
     return () => {
+      cancelled = true;
+      observer?.disconnect();
+      window.clearTimeout(timeoutId);
       window.cancelAnimationFrame(rafId);
     };
   }, [chromePathname]);

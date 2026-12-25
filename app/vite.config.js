@@ -154,24 +154,34 @@ const auraReleaseMetaPlugin = {
   },
 }
 
+// frame-ancestors is ignored in a <meta> CSP (browsers log an error for it);
+// framing protection is enforced by the dev server's response header instead.
+const DEVELOPMENT_META_CONTENT_SECURITY_POLICY = FRONTEND_DEVELOPMENT_CONTENT_SECURITY_POLICY
+  .split(';')
+  .map((directive) => directive.trim())
+  .filter((directive) => directive && !directive.toLowerCase().startsWith('frame-ancestors'))
+  .join('; ')
+
 const auraDevelopmentCspPlugin = {
   name: 'aura-development-csp',
   apply: 'serve',
   transformIndexHtml(html) {
     return html.replace(
       /(<meta\s+http-equiv="Content-Security-Policy"\s+content=")[^"]*("\s*\/?>)/,
-      `$1${FRONTEND_DEVELOPMENT_CONTENT_SECURITY_POLICY}$2`
+      `$1${DEVELOPMENT_META_CONTENT_SECURITY_POLICY}$2`
     )
   },
 }
 
 const resolveDevApiProxyTarget = (mode) => {
   const env = loadEnv(mode, process.cwd(), '')
+  // The browser client on localhost always talks to same-origin /api (see
+  // resolveApiBaseUrl). Point that proxy at VITE_DEV_API_PROXY_TARGET when set,
+  // otherwise at the local backend. VITE_API_URL is deliberately not reused:
+  // a .env.local pointing at a deployed API used to hijack local /api traffic.
   const rawTarget = firstNonEmptyValue(
-    env.VITE_DEV_API_PROXY_TARGET,
-    env.VITE_API_URL,
     process.env.VITE_DEV_API_PROXY_TARGET,
-    process.env.VITE_API_URL,
+    env.VITE_DEV_API_PROXY_TARGET,
     'http://127.0.0.1:5000/api'
   )
 

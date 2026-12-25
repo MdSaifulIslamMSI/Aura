@@ -107,6 +107,14 @@ const callProviderChain = async (operation, args = [], options = {}) => {
     throw lastError || new Error(`model_gateway_${operation}_failed`);
 };
 
+const sanitizeGatewayHealth = (health = {}) => {
+    if (!health || typeof health !== 'object' || Array.isArray(health)) {
+        return health;
+    }
+    const { apiKey: _apiKey, ...publicHealth } = health;
+    return publicHealth;
+};
+
 const checkModelGatewayHealth = async (options = {}) => {
     const providers = resolveGatewayProviders(options);
     let primaryHealth = null;
@@ -123,7 +131,7 @@ const checkModelGatewayHealth = async (options = {}) => {
                 : await ollamaGateway.checkOllamaHealth(options);
         const normalizedHealth = {
             provider,
-            ...health,
+            ...sanitizeGatewayHealth(health),
             providerChain: providers,
             activeProvider: provider,
             providerFallbackUsed: index > 0,
@@ -218,7 +226,7 @@ const getModelGatewayHealth = () => {
         provider,
         providerChain: providers,
         activeProvider: provider,
-        ...health,
+        ...sanitizeGatewayHealth(health),
     };
 };
 

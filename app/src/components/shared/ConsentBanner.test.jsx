@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import ConsentBanner from './ConsentBanner';
 import {
@@ -84,5 +85,29 @@ describe('ConsentBanner', () => {
         // above it rather than on top of it.
         expect(sheet.className).toMatch(/bottom-\[calc\(5\.9rem\+env\(safe-area-inset-bottom\)\)\]/);
         expect(sheet.className).toContain('sm:bottom-5');
+    });
+
+    it('lifts both consent states above the assistant composer dock', () => {
+        const { unmount } = render(
+            <MemoryRouter initialEntries={['/assistant']}>
+                <ConsentBanner />
+            </MemoryRouter>,
+        );
+
+        const sheet = screen.getByRole('dialog', { name: 'Privacy' });
+        expect(sheet.className).toContain('sm:bottom-[calc(6.75rem+env(safe-area-inset-bottom))]');
+        expect(sheet.className).not.toContain('sm:bottom-5');
+        unmount();
+
+        window.localStorage.setItem(TELEMETRY_CONSENT_STORAGE_KEY, TELEMETRY_CONSENT_GRANTED);
+        render(
+            <MemoryRouter initialEntries={['/assistant']}>
+                <ConsentBanner />
+            </MemoryRouter>,
+        );
+
+        const granted = screen.getByText('Optional session replay is on.').closest('div.pointer-events-none');
+        expect(granted?.className).toContain('sm:bottom-[calc(6.75rem+env(safe-area-inset-bottom))]');
+        expect(granted?.className).not.toContain('sm:bottom-5');
     });
 });

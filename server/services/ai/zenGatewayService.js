@@ -383,11 +383,16 @@ const embedText = async () => {
     throw new Error('zen_embeddings_unsupported');
 };
 
-const getZenHealth = () => ({
-    ...healthState,
-    ...getGatewayConfig(),
-    breaker: breaker.stats(),
-});
+const getZenHealth = () => {
+    // Health payloads are returned to clients; never forward credentials from
+    // the gateway config (apiKey) even though request signing needs them.
+    const { apiKey: _apiKey, ...publicConfig } = getGatewayConfig();
+    return {
+        ...healthState,
+        ...publicConfig,
+        breaker: breaker.stats(),
+    };
+};
 
 module.exports = {
     checkZenHealth,
