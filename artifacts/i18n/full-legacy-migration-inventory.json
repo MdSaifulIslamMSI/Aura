@@ -118,19 +118,6 @@
       "reason": "StableText id is computed and requires manual review."
     },
     {
-      "column": 31,
-      "defaultMessageSource": "message-id",
-      "fallback": "",
-      "file": "app/src/components/layout/Navbar/index.jsx",
-      "icuDefaultMessage": "",
-      "id": "",
-      "interpolationTokens": [],
-      "kind": "dynamic-lookup",
-      "legacyEnglishTemplate": "",
-      "line": 386,
-      "reason": "First t() argument is computed or interpolated and requires manual review."
-    },
-    {
       "column": 12,
       "defaultMessageSource": "message-id",
       "fallback": "",
@@ -3000,14 +2987,13 @@
       "usesDynamicRuntimeTranslation": true
     },
     {
-      "dynamicLookupCount": 1,
+      "dynamicLookupCount": 0,
       "file": "app/src/components/layout/Navbar/index.jsx",
       "importsLegacyPacks": false,
       "isTestFile": false,
       "runtimeEnumCompatibilityCount": 0,
-      "messageIdCount": 50,
+      "messageIdCount": 47,
       "messageIds": [
-        "common.jsx.text.live.runtimes.ae649138",
         "market.country",
         "market.currency",
         "market.detected",
@@ -3046,8 +3032,6 @@
         "nav.notificationsUnavailableTitle",
         "nav.openMarketPanel",
         "nav.openProfileMenu",
-        "nav.openRuntimeTarget",
-        "nav.openRuntimeTargetFromAccountMenu",
         "nav.orders",
         "nav.profile",
         "nav.searchDesktop",
@@ -3059,7 +3043,7 @@
         "nav.wishlist"
       ],
       "risk": "medium",
-      "stableLiteralCount": 77,
+      "stableLiteralCount": 73,
       "isRuntimeEnumCompatibilityFile": false,
       "usesDynamicRuntimeTranslation": false
     },
@@ -6163,7 +6147,7 @@
       "usesDynamicRuntimeTranslation": false
     }
   ],
-  "generatedAt": "2026-11-13T17:00:00.896Z",
+  "generatedAt": "2026-12-26T10:29:44.271Z",
   "legacyPackInternalFiles": [
     "app/src/config/marketConfig.js",
     "app/src/config/marketMessagePacks/ar.js",
@@ -6219,7 +6203,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 138,
+      "line": 137,
       "reason": ""
     },
     {
@@ -6232,7 +6216,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 139,
+      "line": 138,
       "reason": ""
     },
     {
@@ -6245,7 +6229,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 141,
+      "line": 140,
       "reason": ""
     },
     {
@@ -6258,7 +6242,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 291,
+      "line": 323,
       "reason": ""
     },
     {
@@ -10062,62 +10046,6 @@
       "reason": ""
     },
     {
-      "column": 9,
-      "defaultMessageSource": "call-site-fallback",
-      "fallback": "Live runtimes",
-      "file": "app/src/components/layout/Navbar/index.jsx",
-      "icuDefaultMessage": "Live runtimes",
-      "id": "common.jsx.text.live.runtimes.ae649138",
-      "interpolationTokens": [],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "",
-      "line": 100,
-      "reason": ""
-    },
-    {
-      "column": 25,
-      "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Open {{label}}",
-      "file": "app/src/components/layout/Navbar/index.jsx",
-      "icuDefaultMessage": "Open {label}",
-      "id": "nav.openRuntimeTarget",
-      "interpolationTokens": [
-        "label"
-      ],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Open {{label}}",
-      "line": 108,
-      "reason": ""
-    },
-    {
-      "column": 9,
-      "defaultMessageSource": "call-site-fallback",
-      "fallback": "Live runtimes",
-      "file": "app/src/components/layout/Navbar/index.jsx",
-      "icuDefaultMessage": "Live runtimes",
-      "id": "common.jsx.text.live.runtimes.ae649138",
-      "interpolationTokens": [],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "",
-      "line": 136,
-      "reason": ""
-    },
-    {
-      "column": 25,
-      "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Open {{label}} from account menu",
-      "file": "app/src/components/layout/Navbar/index.jsx",
-      "icuDefaultMessage": "Open {label} from account menu",
-      "id": "nav.openRuntimeTargetFromAccountMenu",
-      "interpolationTokens": [
-        "label"
-      ],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Open {{label}} from account menu",
-      "line": 143,
-      "reason": ""
-    },
-    {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
       "fallback": "Market Studio",
@@ -10127,7 +10055,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Market Studio",
-      "line": 192,
+      "line": 98,
       "reason": ""
     },
     {
@@ -10140,7 +10068,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Tune country, language, and browse currency without losing your place.",
-      "line": 195,
+      "line": 101,
       "reason": ""
     },
     {
@@ -10153,7 +10081,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Reset to detected market",
-      "line": 203,
+      "line": 109,
       "reason": ""
     },
     {
@@ -10166,7 +10094,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Country",
-      "line": 209,
+      "line": 115,
       "reason": ""
     },
     {
@@ -10179,7 +10107,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Language",
-      "line": 224,
+      "line": 130,
       "reason": ""
     },
     {
@@ -10192,7 +10120,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Currency",
-      "line": 239,
+      "line": 145,
       "reason": ""
     },
     {
@@ -10205,7 +10133,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Detected",
-      "line": 256,
+      "line": 162,
       "reason": ""
     },
     {
@@ -10218,7 +10146,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Region",
-      "line": 259,
+      "line": 165,
       "reason": ""
     },
     {
@@ -10231,7 +10159,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Local prices",
-      "line": 262,
+      "line": 168,
       "reason": ""
     },
     {
@@ -10244,7 +10172,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Catalog prices convert from INR for browsing. Final payment quotes lock at checkout.",
-      "line": 272,
+      "line": 178,
       "reason": ""
     },
     {
@@ -10257,7 +10185,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Voice commands, dates, and UI copy follow the selected language and locale where translated.",
-      "line": 275,
+      "line": 181,
       "reason": ""
     },
     {
@@ -10270,7 +10198,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Native catalog FX",
-      "line": 276,
+      "line": 182,
       "reason": ""
     },
     {
@@ -10283,7 +10211,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Network",
-      "line": 303,
+      "line": 209,
       "reason": ""
     },
     {
@@ -10296,7 +10224,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open search",
-      "line": 310,
+      "line": 216,
       "reason": ""
     },
     {
@@ -10309,7 +10237,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products, brands, and live deals",
-      "line": 311,
+      "line": 217,
       "reason": ""
     },
     {
@@ -10322,7 +10250,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Marketplace",
-      "line": 320,
+      "line": 226,
       "reason": ""
     },
     {
@@ -10335,7 +10263,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Login",
-      "line": 326,
+      "line": 232,
       "reason": ""
     },
     {
@@ -10348,7 +10276,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cart",
-      "line": 331,
+      "line": 237,
       "reason": ""
     },
     {
@@ -10361,7 +10289,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "My profile",
-      "line": 397,
+      "line": 296,
       "reason": ""
     },
     {
@@ -10374,7 +10302,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sell",
-      "line": 535,
+      "line": 436,
       "reason": ""
     },
     {
@@ -10387,7 +10315,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Become seller",
-      "line": 536,
+      "line": 437,
       "reason": ""
     },
     {
@@ -10400,7 +10328,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Color mode",
-      "line": 591,
+      "line": 492,
       "reason": ""
     },
     {
@@ -10413,7 +10341,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Network",
-      "line": 664,
+      "line": 565,
       "reason": ""
     },
     {
@@ -10426,7 +10354,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open search",
-      "line": 674,
+      "line": 575,
       "reason": ""
     },
     {
@@ -10439,7 +10367,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products, brands, and live deals",
-      "line": 680,
+      "line": 581,
       "reason": ""
     },
     {
@@ -10452,7 +10380,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Marketplace",
-      "line": 691,
+      "line": 592,
       "reason": ""
     },
     {
@@ -10465,7 +10393,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open market settings",
-      "line": 714,
+      "line": 615,
       "reason": ""
     },
     {
@@ -10478,7 +10406,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Market preferences",
-      "line": 729,
+      "line": 630,
       "reason": ""
     },
     {
@@ -10491,7 +10419,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Market Studio",
-      "line": 734,
+      "line": 635,
       "reason": ""
     },
     {
@@ -10504,7 +10432,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Country, language, and currency controls.",
-      "line": 737,
+      "line": 638,
       "reason": ""
     },
     {
@@ -10517,7 +10445,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Tune browsing without disturbing the main navigation rail.",
-      "line": 740,
+      "line": 641,
       "reason": ""
     },
     {
@@ -10530,7 +10458,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open profile menu",
-      "line": 779,
+      "line": 680,
       "reason": ""
     },
     {
@@ -10545,7 +10473,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} AP",
-      "line": 793,
+      "line": 694,
       "reason": ""
     },
     {
@@ -10558,7 +10486,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Close profile menu backdrop",
-      "line": 804,
+      "line": 705,
       "reason": ""
     },
     {
@@ -10571,7 +10499,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Account",
-      "line": 816,
+      "line": 717,
       "reason": ""
     },
     {
@@ -10584,7 +10512,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Profile, orders, and saved shopping links.",
-      "line": 819,
+      "line": 720,
       "reason": ""
     },
     {
@@ -10597,7 +10525,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Close",
-      "line": 827,
+      "line": 728,
       "reason": ""
     },
     {
@@ -10612,7 +10540,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} AP",
-      "line": 835,
+      "line": 736,
       "reason": ""
     },
     {
@@ -10625,7 +10553,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "My profile",
-      "line": 844,
+      "line": 745,
       "reason": ""
     },
     {
@@ -10638,7 +10566,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Orders",
-      "line": 851,
+      "line": 752,
       "reason": ""
     },
     {
@@ -10651,7 +10579,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Wishlist",
-      "line": 858,
+      "line": 759,
       "reason": ""
     },
     {
@@ -10664,7 +10592,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "My listings",
-      "line": 866,
+      "line": 767,
       "reason": ""
     },
     {
@@ -10677,7 +10605,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Become seller",
-      "line": 874,
+      "line": 775,
       "reason": ""
     },
     {
@@ -10690,7 +10618,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin portal",
-      "line": 886,
+      "line": 787,
       "reason": ""
     },
     {
@@ -10703,7 +10631,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Logout failed. Please try again.",
-      "line": 898,
+      "line": 797,
       "reason": ""
     },
     {
@@ -10716,7 +10644,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Logout",
-      "line": 904,
+      "line": 803,
       "reason": ""
     },
     {
@@ -10729,7 +10657,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Notifications temporarily unavailable",
-      "line": 913,
+      "line": 812,
       "reason": ""
     },
     {
@@ -10742,7 +10670,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Notifications are temporarily unavailable",
-      "line": 914,
+      "line": 813,
       "reason": ""
     },
     {
@@ -10755,7 +10683,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Login",
-      "line": 931,
+      "line": 830,
       "reason": ""
     },
     {
@@ -10768,7 +10696,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cart",
-      "line": 939,
+      "line": 838,
       "reason": ""
     },
     {
@@ -10781,7 +10709,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Toggle menu",
-      "line": 955,
+      "line": 854,
       "reason": ""
     },
     {
@@ -10794,7 +10722,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products, categories, and actions...",
-      "line": 966,
+      "line": 865,
       "reason": ""
     },
     {
@@ -10807,7 +10735,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open search",
-      "line": 967,
+      "line": 866,
       "reason": ""
     },
     {
@@ -10820,7 +10748,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products, categories, and actions...",
-      "line": 974,
+      "line": 873,
       "reason": ""
     },
     {
@@ -10833,7 +10761,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products, categories, and actions...",
-      "line": 994,
+      "line": 893,
       "reason": ""
     },
     {
@@ -10846,7 +10774,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open search",
-      "line": 995,
+      "line": 894,
       "reason": ""
     },
     {
@@ -10859,7 +10787,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products, categories, and actions...",
-      "line": 1002,
+      "line": 901,
       "reason": ""
     },
     {
@@ -10872,7 +10800,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Close mobile menu backdrop",
-      "line": 1014,
+      "line": 913,
       "reason": ""
     },
     {
@@ -10885,7 +10813,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop",
-      "line": 1031,
+      "line": 924,
       "reason": ""
     },
     {
@@ -10898,7 +10826,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Marketplace",
-      "line": 1039,
+      "line": 932,
       "reason": ""
     },
     {
@@ -10911,7 +10839,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sell",
-      "line": 1047,
+      "line": 940,
       "reason": ""
     },
     {
@@ -10924,7 +10852,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Become seller",
-      "line": 1047,
+      "line": 940,
       "reason": ""
     },
     {
@@ -10937,7 +10865,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Wishlist",
-      "line": 1055,
+      "line": 948,
       "reason": ""
     },
     {
@@ -10950,7 +10878,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cart",
-      "line": 1063,
+      "line": 956,
       "reason": ""
     },
     {
@@ -10963,7 +10891,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Browse by category",
-      "line": 1069,
+      "line": 962,
       "reason": ""
     },
     {
@@ -10976,7 +10904,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Account control",
-      "line": 1086,
+      "line": 979,
       "reason": ""
     },
     {
@@ -10989,7 +10917,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "My profile",
-      "line": 1091,
+      "line": 984,
       "reason": ""
     },
     {
@@ -11002,7 +10930,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Orders",
-      "line": 1094,
+      "line": 987,
       "reason": ""
     },
     {
@@ -11015,7 +10943,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "My listings",
-      "line": 1097,
+      "line": 990,
       "reason": ""
     },
     {
@@ -11028,7 +10956,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Become seller",
-      "line": 1097,
+      "line": 990,
       "reason": ""
     },
     {
@@ -11041,7 +10969,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin portal",
-      "line": 1104,
+      "line": 997,
       "reason": ""
     },
     {
@@ -11054,7 +10982,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Color mode",
-      "line": 1136,
+      "line": 1029,
       "reason": ""
     },
     {
@@ -11067,7 +10995,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Login / Sign up",
-      "line": 1180,
+      "line": 1073,
       "reason": ""
     },
     {
@@ -11355,7 +11283,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 47,
+      "line": 54,
       "reason": ""
     },
     {
@@ -11368,7 +11296,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 50,
+      "line": 57,
       "reason": ""
     },
     {
@@ -11381,7 +11309,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 59,
+      "line": 66,
       "reason": ""
     },
     {
@@ -11394,7 +11322,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 70,
+      "line": 77,
       "reason": ""
     },
     {
@@ -11407,7 +11335,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 80,
+      "line": 87,
       "reason": ""
     },
     {
@@ -11420,7 +11348,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 96,
+      "line": 103,
       "reason": ""
     },
     {
@@ -11433,7 +11361,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 103,
+      "line": 110,
       "reason": ""
     },
     {
@@ -11446,7 +11374,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 106,
+      "line": 113,
       "reason": ""
     },
     {
@@ -11459,7 +11387,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 119,
+      "line": 126,
       "reason": ""
     },
     {
@@ -11472,7 +11400,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 126,
+      "line": 133,
       "reason": ""
     },
     {
@@ -25586,7 +25514,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 685,
+      "line": 811,
       "reason": ""
     },
     {
@@ -25599,7 +25527,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 686,
+      "line": 812,
       "reason": ""
     },
     {
@@ -25612,7 +25540,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 691,
+      "line": 817,
       "reason": ""
     },
     {
@@ -25625,7 +25553,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 691,
+      "line": 817,
       "reason": ""
     },
     {
@@ -25638,7 +25566,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 710,
+      "line": 836,
       "reason": ""
     },
     {
@@ -25651,7 +25579,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 854,
+      "line": 976,
       "reason": ""
     },
     {
@@ -25664,7 +25592,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 860,
+      "line": 982,
       "reason": ""
     },
     {
@@ -25677,7 +25605,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 884,
+      "line": 1006,
       "reason": ""
     },
     {
@@ -25690,7 +25618,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 1008,
+      "line": 1130,
       "reason": ""
     },
     {
@@ -25703,7 +25631,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 1008,
+      "line": 1130,
       "reason": ""
     },
     {
@@ -28692,7 +28620,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Indian Rupee",
-      "line": 426,
+      "line": 429,
       "reason": ""
     },
     {
@@ -28705,7 +28633,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quote pending",
-      "line": 466,
+      "line": 469,
       "reason": ""
     },
     {
@@ -28718,7 +28646,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Server quote",
-      "line": 469,
+      "line": 472,
       "reason": ""
     },
     {
@@ -28731,7 +28659,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Amount Locked",
-      "line": 474,
+      "line": 477,
       "reason": ""
     },
     {
@@ -28744,7 +28672,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pending",
-      "line": 475,
+      "line": 478,
       "reason": ""
     },
     {
@@ -28757,7 +28685,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment Request",
-      "line": 479,
+      "line": 482,
       "reason": ""
     },
     {
@@ -28770,7 +28698,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pending",
-      "line": 480,
+      "line": 483,
       "reason": ""
     },
     {
@@ -28783,7 +28711,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Challenge",
-      "line": 484,
+      "line": 487,
       "reason": ""
     },
     {
@@ -28796,7 +28724,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verified",
-      "line": 486,
+      "line": 489,
       "reason": ""
     },
     {
@@ -28809,7 +28737,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Required",
-      "line": 486,
+      "line": 489,
       "reason": ""
     },
     {
@@ -28822,7 +28750,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Not required",
-      "line": 487,
+      "line": 490,
       "reason": ""
     },
     {
@@ -28835,7 +28763,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gateway",
-      "line": 491,
+      "line": 494,
       "reason": ""
     },
     {
@@ -28848,7 +28776,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Authorized",
-      "line": 493,
+      "line": 496,
       "reason": ""
     },
     {
@@ -28861,7 +28789,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Ready",
-      "line": 497,
+      "line": 500,
       "reason": ""
     },
     {
@@ -28874,7 +28802,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pending",
-      "line": 498,
+      "line": 501,
       "reason": ""
     },
     {
@@ -28887,7 +28815,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Select a supported bank before continuing.",
-      "line": 509,
+      "line": 512,
       "reason": ""
     },
     {
@@ -28900,7 +28828,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Complete secure payment before continuing.",
-      "line": 511,
+      "line": 514,
       "reason": ""
     },
     {
@@ -28913,7 +28841,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Provider capability data is stale, so the checkout is using the last trusted catalog snapshot.",
-      "line": 524,
+      "line": 527,
       "reason": ""
     },
     {
@@ -28928,7 +28856,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current live provider: {{provider}}. Additional gateways appear here only after their provider implementation and credentials are enabled.",
-      "line": 530,
+      "line": 533,
       "reason": ""
     },
     {
@@ -28941,7 +28869,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment State",
-      "line": 551,
+      "line": 554,
       "reason": ""
     },
     {
@@ -28954,7 +28882,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Request",
-      "line": 553,
+      "line": 556,
       "reason": ""
     },
     {
@@ -28967,7 +28895,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pending",
-      "line": 553,
+      "line": 556,
       "reason": ""
     },
     {
@@ -28980,7 +28908,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gateway",
-      "line": 554,
+      "line": 557,
       "reason": ""
     },
     {
@@ -28993,7 +28921,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved method",
-      "line": 556,
+      "line": 559,
       "reason": ""
     },
     {
@@ -29006,7 +28934,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Risk",
-      "line": 558,
+      "line": 561,
       "reason": ""
     },
     {
@@ -29019,7 +28947,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Synced",
-      "line": 560,
+      "line": 563,
       "reason": ""
     },
     {
@@ -29032,7 +28960,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "3. Payment",
-      "line": 581,
+      "line": 584,
       "reason": ""
     },
     {
@@ -29045,7 +28973,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Amount to pay",
-      "line": 593,
+      "line": 596,
       "reason": ""
     },
     {
@@ -29060,7 +28988,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Settles as {{amount}}",
-      "line": 598,
+      "line": 601,
       "reason": ""
     },
     {
@@ -29073,7 +29001,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Final charge is locked before capture.",
-      "line": 599,
+      "line": 602,
       "reason": ""
     },
     {
@@ -29086,7 +29014,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Selected rail",
-      "line": 605,
+      "line": 608,
       "reason": ""
     },
     {
@@ -29099,7 +29027,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment method",
-      "line": 614,
+      "line": 617,
       "reason": ""
     },
     {
@@ -29112,7 +29040,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Digital payments are temporarily unavailable.",
-      "line": 622,
+      "line": 625,
       "reason": ""
     },
     {
@@ -29125,7 +29053,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment session preview",
-      "line": 669,
+      "line": 672,
       "reason": ""
     },
     {
@@ -29138,7 +29066,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Pay",
-      "line": 672,
+      "line": 675,
       "reason": ""
     },
     {
@@ -29151,7 +29079,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "LIVE RAIL SESSION",
-      "line": 681,
+      "line": 684,
       "reason": ""
     },
     {
@@ -29164,7 +29092,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "OTP challenge queued",
-      "line": 692,
+      "line": 695,
       "reason": ""
     },
     {
@@ -29177,7 +29105,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Risk checks active",
-      "line": 693,
+      "line": 696,
       "reason": ""
     },
     {
@@ -29192,7 +29120,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{provider}} rail live",
-      "line": 698,
+      "line": 701,
       "reason": ""
     },
     {
@@ -29205,7 +29133,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Order hold ready",
-      "line": 699,
+      "line": 702,
       "reason": ""
     },
     {
@@ -29218,7 +29146,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved Methods",
-      "line": 707,
+      "line": 710,
       "reason": ""
     },
     {
@@ -29231,7 +29159,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved Methods",
-      "line": 711,
+      "line": 714,
       "reason": ""
     },
     {
@@ -29244,7 +29172,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved method",
-      "line": 727,
+      "line": 730,
       "reason": ""
     },
     {
@@ -29257,7 +29185,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Default",
-      "line": 736,
+      "line": 739,
       "reason": ""
     },
     {
@@ -29270,7 +29198,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Method Vault",
-      "line": 747,
+      "line": 750,
       "reason": ""
     },
     {
@@ -29283,7 +29211,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your next tokenized method will appear here",
-      "line": 749,
+      "line": 752,
       "reason": ""
     },
     {
@@ -29298,7 +29226,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "After a successful {{provider}} authorization, checkout refreshes saved UPI, card, wallet, or bank methods for faster reuse.",
-      "line": 751,
+      "line": 754,
       "reason": ""
     },
     {
@@ -29311,7 +29239,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "NetBanking Directory",
-      "line": 761,
+      "line": 764,
       "reason": ""
     },
     {
@@ -29324,7 +29252,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pick the bank you want locked into this secure checkout session.",
-      "line": 762,
+      "line": 765,
       "reason": ""
     },
     {
@@ -29337,7 +29265,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Syncing banks",
-      "line": 767,
+      "line": 770,
       "reason": ""
     },
     {
@@ -29350,7 +29278,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live bank availability could not be refreshed, so checkout is using the last known directory.",
-      "line": 774,
+      "line": 777,
       "reason": ""
     },
     {
@@ -29363,7 +29291,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Selected Bank",
-      "line": 780,
+      "line": 783,
       "reason": ""
     },
     {
@@ -29378,7 +29306,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Provider code: {{code}}",
-      "line": 782,
+      "line": 785,
       "reason": ""
     },
     {
@@ -29391,7 +29319,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Choose a bank before launching netbanking checkout.",
-      "line": 786,
+      "line": 789,
       "reason": ""
     },
     {
@@ -29404,7 +29332,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Featured Banks",
-      "line": 792,
+      "line": 795,
       "reason": ""
     },
     {
@@ -29417,7 +29345,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Featured Banks",
-      "line": 796,
+      "line": 799,
       "reason": ""
     },
     {
@@ -29430,7 +29358,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Default",
-      "line": 817,
+      "line": 820,
       "reason": ""
     },
     {
@@ -29443,7 +29371,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved",
-      "line": 819,
+      "line": 822,
       "reason": ""
     },
     {
@@ -29456,7 +29384,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search Bank",
-      "line": 830,
+      "line": 833,
       "reason": ""
     },
     {
@@ -29469,7 +29397,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search by bank name or code",
-      "line": 836,
+      "line": 839,
       "reason": ""
     },
     {
@@ -29482,7 +29410,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Supported banks",
-      "line": 845,
+      "line": 848,
       "reason": ""
     },
     {
@@ -29495,7 +29423,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Default",
-      "line": 867,
+      "line": 870,
       "reason": ""
     },
     {
@@ -29508,7 +29436,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved",
-      "line": 870,
+      "line": 873,
       "reason": ""
     },
     {
@@ -29521,7 +29449,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No banks matched your search. Try the official bank code or a shorter name fragment.",
-      "line": 881,
+      "line": 884,
       "reason": ""
     },
     {
@@ -29534,7 +29462,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Card checkout preview",
-      "line": 889,
+      "line": 892,
       "reason": ""
     },
     {
@@ -29547,7 +29475,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Card number",
-      "line": 891,
+      "line": 894,
       "reason": ""
     },
     {
@@ -29560,7 +29488,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Entered in secure provider window",
-      "line": 892,
+      "line": 895,
       "reason": ""
     },
     {
@@ -29573,7 +29501,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Expiration date",
-      "line": 900,
+      "line": 903,
       "reason": ""
     },
     {
@@ -29586,7 +29514,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Security code",
-      "line": 904,
+      "line": 907,
       "reason": ""
     },
     {
@@ -29599,7 +29527,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "International Card Market",
-      "line": 910,
+      "line": 913,
       "reason": ""
     },
     {
@@ -29612,7 +29540,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Lock the card country and the charge currency before opening provider checkout.",
-      "line": 911,
+      "line": 914,
       "reason": ""
     },
     {
@@ -29625,7 +29553,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Market Country",
-      "line": 917,
+      "line": 920,
       "reason": ""
     },
     {
@@ -29638,7 +29566,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Market Country",
-      "line": 937,
+      "line": 940,
       "reason": ""
     },
     {
@@ -29651,7 +29579,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Charge Currency",
-      "line": 947,
+      "line": 950,
       "reason": ""
     },
     {
@@ -29664,7 +29592,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Charge Quote",
-      "line": 967,
+      "line": 970,
       "reason": ""
     },
     {
@@ -29679,7 +29607,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "| target settlement {{amount}}",
-      "line": 971,
+      "line": 974,
       "reason": ""
     },
     {
@@ -29692,7 +29620,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "| domestic settlement",
-      "line": 974,
+      "line": 977,
       "reason": ""
     },
     {
@@ -29707,7 +29635,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{provider}} Secure Payment",
-      "line": 984,
+      "line": 987,
       "reason": ""
     },
     {
@@ -29720,7 +29648,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment details",
-      "line": 992,
+      "line": 995,
       "reason": ""
     },
     {
@@ -29733,7 +29661,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Rails, request, risk",
-      "line": 993,
+      "line": 996,
       "reason": ""
     },
     {
@@ -29746,7 +29674,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Additional verification required",
-      "line": 1004,
+      "line": 1007,
       "reason": ""
     },
     {
@@ -29759,7 +29687,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Run payment OTP challenge before confirming payment.",
-      "line": 1006,
+      "line": 1009,
       "reason": ""
     },
     {
@@ -29772,7 +29700,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Send OTP",
-      "line": 1014,
+      "line": 1017,
       "reason": ""
     },
     {
@@ -29785,7 +29713,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verify OTP",
-      "line": 1023,
+      "line": 1026,
       "reason": ""
     },
     {
@@ -29798,7 +29726,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Challenge verification complete.",
-      "line": 1031,
+      "line": 1034,
       "reason": ""
     },
     {
@@ -29813,7 +29741,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{provider}} route active",
-      "line": 1039,
+      "line": 1042,
       "reason": ""
     },
     {
@@ -29826,7 +29754,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Processing...",
-      "line": 1054,
+      "line": 1057,
       "reason": ""
     },
     {
@@ -29839,7 +29767,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Refresh",
-      "line": 1065,
+      "line": 1068,
       "reason": ""
     },
     {
@@ -29852,7 +29780,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Select a supported bank to unlock secure netbanking authorization.",
-      "line": 1079,
+      "line": 1082,
       "reason": ""
     },
     {
@@ -29865,7 +29793,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Status",
-      "line": 1085,
+      "line": 1088,
       "reason": ""
     },
     {
@@ -29880,7 +29808,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Ref: {{reference}}",
-      "line": 1089,
+      "line": 1092,
       "reason": ""
     },
     {
@@ -29893,7 +29821,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Use Cash on Delivery",
-      "line": 1100,
+      "line": 1103,
       "reason": ""
     },
     {
@@ -29906,7 +29834,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Back",
-      "line": 1119,
+      "line": 1122,
       "reason": ""
     },
     {
@@ -29919,7 +29847,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue",
-      "line": 1128,
+      "line": 1131,
       "reason": ""
     },
     {
@@ -30195,7 +30123,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unable to fetch live pricing",
-      "line": 646,
+      "line": 653,
       "reason": ""
     },
     {
@@ -30208,7 +30136,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Digital payments are temporarily unavailable.",
-      "line": 752,
+      "line": 759,
       "reason": ""
     },
     {
@@ -30221,7 +30149,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unable to load supported netbanking banks right now",
-      "line": 772,
+      "line": 779,
       "reason": ""
     },
     {
@@ -30236,7 +30164,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "confidence {{value}}%",
-      "line": 902,
+      "line": 909,
       "reason": ""
     },
     {
@@ -30251,7 +30179,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{value}}m accuracy",
-      "line": 903,
+      "line": 910,
       "reason": ""
     },
     {
@@ -30266,7 +30194,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Detected {{value}}",
-      "line": 906,
+      "line": 913,
       "reason": ""
     },
     {
@@ -30279,7 +30207,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Detected location",
-      "line": 906,
+      "line": 913,
       "reason": ""
     },
     {
@@ -30292,7 +30220,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unable to detect your location",
-      "line": 911,
+      "line": 918,
       "reason": ""
     },
     {
@@ -30305,7 +30233,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Address saved",
-      "line": 927,
+      "line": 934,
       "reason": ""
     },
     {
@@ -30318,7 +30246,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unable to save address",
-      "line": 929,
+      "line": 936,
       "reason": ""
     },
     {
@@ -30331,7 +30259,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Select a saved address before updating",
-      "line": 937,
+      "line": 944,
       "reason": ""
     },
     {
@@ -30344,7 +30272,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Address updated",
-      "line": 946,
+      "line": 953,
       "reason": ""
     },
     {
@@ -30357,7 +30285,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unable to update address",
-      "line": 948,
+      "line": 955,
       "reason": ""
     },
     {
@@ -30370,7 +30298,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Contact name is required",
-      "line": 955,
+      "line": 962,
       "reason": ""
     },
     {
@@ -30383,7 +30311,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Enter a valid phone number",
-      "line": 956,
+      "line": 963,
       "reason": ""
     },
     {
@@ -30396,7 +30324,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Complete shipping address is required",
-      "line": 957,
+      "line": 964,
       "reason": ""
     },
     {
@@ -30411,7 +30339,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{label}} format is invalid for the selected market",
-      "line": 963,
+      "line": 970,
       "reason": ""
     },
     {
@@ -30424,7 +30352,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Select a delivery date",
-      "line": 975,
+      "line": 982,
       "reason": ""
     },
     {
@@ -30437,7 +30365,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Select a delivery window",
-      "line": 976,
+      "line": 983,
       "reason": ""
     },
     {
@@ -30450,7 +30378,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Choose a payment method",
-      "line": 981,
+      "line": 988,
       "reason": ""
     },
     {
@@ -30463,7 +30391,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Digital payments are temporarily unavailable.",
-      "line": 983,
+      "line": 990,
       "reason": ""
     },
     {
@@ -30476,7 +30404,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "The selected payment method is not available in this market",
-      "line": 986,
+      "line": 993,
       "reason": ""
     },
     {
@@ -30489,7 +30417,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Choose a supported bank for NetBanking before continuing",
-      "line": 989,
+      "line": 996,
       "reason": ""
     },
     {
@@ -30502,7 +30430,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Complete secure digital payment before continuing",
-      "line": 992,
+      "line": 999,
       "reason": ""
     },
     {
@@ -30515,7 +30443,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment authorized successfully",
-      "line": 1178,
+      "line": 1185,
       "reason": ""
     },
     {
@@ -30528,7 +30456,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment method saved for faster checkout",
-      "line": 1180,
+      "line": 1187,
       "reason": ""
     },
     {
@@ -30541,7 +30469,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment checkout payload is missing. Please retry.",
-      "line": 1186,
+      "line": 1193,
       "reason": ""
     },
     {
@@ -30554,7 +30482,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment window closed before completion",
-      "line": 1213,
+      "line": 1220,
       "reason": ""
     },
     {
@@ -30567,7 +30495,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved card authorization failed. Choose another card or retry with a new card.",
-      "line": 1244,
+      "line": 1251,
       "reason": ""
     },
     {
@@ -30580,7 +30508,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment authorization failed",
-      "line": 1255,
+      "line": 1262,
       "reason": ""
     },
     {
@@ -30593,7 +30521,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment checkout payload is missing. Please retry.",
-      "line": 1270,
+      "line": 1277,
       "reason": ""
     },
     {
@@ -30606,7 +30534,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Secure card payment",
-      "line": 1280,
+      "line": 1287,
       "reason": ""
     },
     {
@@ -30619,7 +30547,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cancel",
-      "line": 1281,
+      "line": 1288,
       "reason": ""
     },
     {
@@ -30632,7 +30560,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pay Securely",
-      "line": 1282,
+      "line": 1289,
       "reason": ""
     },
     {
@@ -30645,7 +30573,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment window closed before completion",
-      "line": 1320,
+      "line": 1327,
       "reason": ""
     },
     {
@@ -30658,7 +30586,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Processing...",
-      "line": 1326,
+      "line": 1333,
       "reason": ""
     },
     {
@@ -30671,7 +30599,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment authorization failed",
-      "line": 1337,
+      "line": 1344,
       "reason": ""
     },
     {
@@ -30684,7 +30612,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment authorization failed",
-      "line": 1348,
+      "line": 1355,
       "reason": ""
     },
     {
@@ -30697,7 +30625,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pay Securely",
-      "line": 1350,
+      "line": 1357,
       "reason": ""
     },
     {
@@ -30710,7 +30638,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Digital payments are temporarily unavailable.",
-      "line": 1373,
+      "line": 1380,
       "reason": ""
     },
     {
@@ -30723,7 +30651,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment is already authorized for this checkout session",
-      "line": 1393,
+      "line": 1400,
       "reason": ""
     },
     {
@@ -30736,7 +30664,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Additional OTP verification is required before payment confirmation",
-      "line": 1476,
+      "line": 1483,
       "reason": ""
     },
     {
@@ -30749,7 +30677,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment authorization failed",
-      "line": 1486,
+      "line": 1493,
       "reason": ""
     },
     {
@@ -30762,7 +30690,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Create payment authorization first",
-      "line": 1494,
+      "line": 1501,
       "reason": ""
     },
     {
@@ -30775,7 +30703,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verification is temporarily unavailable. Please try again later.",
-      "line": 1498,
+      "line": 1505,
       "reason": ""
     },
     {
@@ -30788,7 +30716,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment challenge OTP sent",
-      "line": 1504,
+      "line": 1511,
       "reason": ""
     },
     {
@@ -30801,7 +30729,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to send challenge OTP",
-      "line": 1506,
+      "line": 1513,
       "reason": ""
     },
     {
@@ -30814,7 +30742,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Create payment authorization first",
-      "line": 1514,
+      "line": 1521,
       "reason": ""
     },
     {
@@ -30827,7 +30755,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Challenge token missing after OTP verification",
-      "line": 1540,
+      "line": 1547,
       "reason": ""
     },
     {
@@ -30840,7 +30768,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Challenge verification complete. Opening secure checkout...",
-      "line": 1564,
+      "line": 1571,
       "reason": ""
     },
     {
@@ -30853,7 +30781,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "OTP verification failed",
-      "line": 1572,
+      "line": 1579,
       "reason": ""
     },
     {
@@ -30866,7 +30794,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment challenge verification failed",
-      "line": 1573,
+      "line": 1580,
       "reason": ""
     },
     {
@@ -30879,7 +30807,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment intent is missing. Please retry payment.",
-      "line": 1581,
+      "line": 1588,
       "reason": ""
     },
     {
@@ -30892,7 +30820,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment authorization recovered from the server",
-      "line": 1601,
+      "line": 1608,
       "reason": ""
     },
     {
@@ -30905,7 +30833,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment status refreshed",
-      "line": 1603,
+      "line": 1610,
       "reason": ""
     },
     {
@@ -30918,7 +30846,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unable to refresh payment status",
-      "line": 1608,
+      "line": 1615,
       "reason": ""
     },
     {
@@ -30931,7 +30859,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Started a fresh payment authorization",
-      "line": 1623,
+      "line": 1630,
       "reason": ""
     },
     {
@@ -30944,7 +30872,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Switched to Cash on Delivery",
-      "line": 1637,
+      "line": 1644,
       "reason": ""
     },
     {
@@ -30957,7 +30885,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Enter a coupon code first",
-      "line": 1642,
+      "line": 1649,
       "reason": ""
     },
     {
@@ -30970,7 +30898,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Order placement is temporarily unavailable.",
-      "line": 1663,
+      "line": 1670,
       "reason": ""
     },
     {
@@ -30983,7 +30911,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Accept the checkout terms before placing order",
-      "line": 1667,
+      "line": 1674,
       "reason": ""
     },
     {
@@ -30996,7 +30924,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quote is stale. Recalculate before placing order.",
-      "line": 1671,
+      "line": 1678,
       "reason": ""
     },
     {
@@ -31009,7 +30937,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Digital payments are temporarily unavailable.",
-      "line": 1675,
+      "line": 1682,
       "reason": ""
     },
     {
@@ -31022,7 +30950,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Digital payment is not confirmed yet.",
-      "line": 1679,
+      "line": 1686,
       "reason": ""
     },
     {
@@ -31035,7 +30963,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment intent is missing. Please retry payment.",
-      "line": 1683,
+      "line": 1690,
       "reason": ""
     },
     {
@@ -31048,7 +30976,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Order placed successfully",
-      "line": 1759,
+      "line": 1766,
       "reason": ""
     },
     {
@@ -31061,7 +30989,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Order placement failed",
-      "line": 1764,
+      "line": 1771,
       "reason": ""
     },
     {
@@ -31074,7 +31002,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Checkout Studio",
-      "line": 1774,
+      "line": 1781,
       "reason": ""
     },
     {
@@ -31087,7 +31015,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Nothing queued for checkout",
-      "line": 1775,
+      "line": 1782,
       "reason": ""
     },
     {
@@ -31100,7 +31028,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Add products to your bag or jump back into the marketplace to build your next premium order.",
-      "line": 1776,
+      "line": 1783,
       "reason": ""
     },
     {
@@ -31113,7 +31041,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue Shopping",
-      "line": 1777,
+      "line": 1784,
       "reason": ""
     },
     {
@@ -31126,7 +31054,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Payment Rail",
-      "line": 1790,
+      "line": 1797,
       "reason": ""
     },
     {
@@ -31139,7 +31067,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Preparing a secure session",
-      "line": 1791,
+      "line": 1798,
       "reason": ""
     },
     {
@@ -31152,7 +31080,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Loading your profile, payment methods, delivery preferences, and quote context.",
-      "line": 1792,
+      "line": 1799,
       "reason": ""
     },
     {
@@ -31165,7 +31093,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Back",
-      "line": 1811,
+      "line": 1818,
       "reason": ""
     },
     {
@@ -31178,7 +31106,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Secure checkout rail",
-      "line": 1815,
+      "line": 1822,
       "reason": ""
     },
     {
@@ -31191,7 +31119,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Secure Checkout",
-      "line": 1845,
+      "line": 1852,
       "reason": ""
     },
     {
@@ -31204,7 +31132,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Finish with the same premium precision as the storefront.",
-      "line": 1846,
+      "line": 1853,
       "reason": ""
     },
     {
@@ -31217,7 +31145,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your delivery address, slot, payment challenge, and final quote stay synchronized in one protected checkout session.",
-      "line": 1848,
+      "line": 1855,
       "reason": ""
     },
     {
@@ -31232,7 +31160,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} line items",
-      "line": 1851,
+      "line": 1858,
       "reason": ""
     },
     {
@@ -31247,7 +31175,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} units",
-      "line": 1852,
+      "line": 1859,
       "reason": ""
     },
     {
@@ -31262,7 +31190,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Step {{current}} of 4",
-      "line": 1853,
+      "line": 1860,
       "reason": ""
     },
     {
@@ -31277,7 +31205,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{method}} payment rail",
-      "line": 1854,
+      "line": 1861,
       "reason": ""
     },
     {
@@ -31290,7 +31218,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current total",
-      "line": 1861,
+      "line": 1868,
       "reason": ""
     },
     {
@@ -31303,7 +31231,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quote locked",
-      "line": 1868,
+      "line": 1875,
       "reason": ""
     },
     {
@@ -31316,7 +31244,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quote pending",
-      "line": 1868,
+      "line": 1875,
       "reason": ""
     },
     {
@@ -31331,7 +31259,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Settles near {{amount}} after provider conversion.",
-      "line": 1873,
+      "line": 1880,
       "reason": ""
     },
     {
@@ -31344,7 +31272,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Backend validated before capture.",
-      "line": 1876,
+      "line": 1883,
       "reason": ""
     },
     {
@@ -31357,7 +31285,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Delivery mode",
-      "line": 1882,
+      "line": 1889,
       "reason": ""
     },
     {
@@ -31370,7 +31298,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Choose your preferred window.",
-      "line": 1885,
+      "line": 1892,
       "reason": ""
     },
     {
@@ -31383,7 +31311,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Session trust",
-      "line": 1890,
+      "line": 1897,
       "reason": ""
     },
     {
@@ -31398,7 +31326,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} stock review",
-      "line": 1894,
+      "line": 1901,
       "reason": ""
     },
     {
@@ -31411,7 +31339,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Protected order hold",
-      "line": 1896,
+      "line": 1903,
       "reason": ""
     },
     {
@@ -31424,7 +31352,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Challenge-ready payment",
-      "line": 1897,
+      "line": 1904,
       "reason": ""
     },
     {
@@ -31437,7 +31365,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fraud checks, quote locks, and OTP controls stay active.",
-      "line": 1899,
+      "line": 1906,
       "reason": ""
     },
     {
@@ -31450,7 +31378,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Placing your order...",
-      "line": 2035,
+      "line": 2042,
       "reason": ""
     },
     {
@@ -31463,7 +31391,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Validating stock and final pricing",
-      "line": 2036,
+      "line": 2043,
       "reason": ""
     },
     {
@@ -32646,7 +32574,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Intent-Based Recommendations",
-      "line": 269,
+      "line": 270,
       "reason": ""
     },
     {
@@ -32659,7 +32587,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Curated for Your Next Move",
-      "line": 270,
+      "line": 271,
       "reason": ""
     },
     {
@@ -32672,7 +32600,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This lane is ranked from what you added, saved, viewed, and searched.",
-      "line": 271,
+      "line": 272,
       "reason": ""
     },
     {
@@ -32685,7 +32613,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cart Momentum",
-      "line": 274,
+      "line": 275,
       "reason": ""
     },
     {
@@ -32700,7 +32628,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Keep building your {{category}} stack",
-      "line": 275,
+      "line": 276,
       "reason": ""
     },
     {
@@ -32713,7 +32641,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "These picks reinforce what is already converting in your basket and shorten the next decision.",
-      "line": 276,
+      "line": 277,
       "reason": ""
     },
     {
@@ -32726,7 +32654,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Wishlist Signal",
-      "line": 278,
+      "line": 279,
       "reason": ""
     },
     {
@@ -32741,7 +32669,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "More from your {{category}} watchlist",
-      "line": 279,
+      "line": 280,
       "reason": ""
     },
     {
@@ -32754,7 +32682,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This lane expands the products you already marked as high intent.",
-      "line": 280,
+      "line": 281,
       "reason": ""
     },
     {
@@ -32767,7 +32695,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Discovery",
-      "line": 282,
+      "line": 283,
       "reason": ""
     },
     {
@@ -32780,7 +32708,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue where your product research left off",
-      "line": 283,
+      "line": 284,
       "reason": ""
     },
     {
@@ -32793,7 +32721,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "These picks follow your recent product-detail visits so the session does not reset to zero.",
-      "line": 284,
+      "line": 285,
       "reason": ""
     },
     {
@@ -32806,7 +32734,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search Intent",
-      "line": 286,
+      "line": 287,
       "reason": ""
     },
     {
@@ -32821,7 +32749,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Results shaped around \"{{query}}\"",
-      "line": 287,
+      "line": 288,
       "reason": ""
     },
     {
@@ -32834,7 +32762,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your recent search behavior is steering this lane, even before you add anything to cart.",
-      "line": 288,
+      "line": 289,
       "reason": ""
     },
     {
@@ -32847,7 +32775,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cold Start Picks",
-      "line": 290,
+      "line": 291,
       "reason": ""
     },
     {
@@ -32860,7 +32788,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start with high-confidence catalog winners",
-      "line": 291,
+      "line": 292,
       "reason": ""
     },
     {
@@ -32873,7 +32801,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No personal signal yet, so this lane defaults to broad, high-trust discovery.",
-      "line": 292,
+      "line": 293,
       "reason": ""
     },
     {
@@ -32886,7 +32814,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mobiles",
-      "line": 418,
+      "line": 419,
       "reason": ""
     },
     {
@@ -32899,7 +32827,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Laptops",
-      "line": 419,
+      "line": 420,
       "reason": ""
     },
     {
@@ -32912,7 +32840,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Electronics",
-      "line": 420,
+      "line": 421,
       "reason": ""
     },
     {
@@ -32925,7 +32853,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Men's Fashion",
-      "line": 421,
+      "line": 422,
       "reason": ""
     },
     {
@@ -32938,7 +32866,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Women's Fashion",
-      "line": 422,
+      "line": 423,
       "reason": ""
     },
     {
@@ -32951,7 +32879,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Home & Kitchen",
-      "line": 423,
+      "line": 424,
       "reason": ""
     },
     {
@@ -32964,7 +32892,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gaming",
-      "line": 424,
+      "line": 425,
       "reason": ""
     },
     {
@@ -32977,7 +32905,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Books",
-      "line": 425,
+      "line": 426,
       "reason": ""
     },
     {
@@ -32990,7 +32918,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start with search",
-      "line": 430,
+      "line": 431,
       "reason": ""
     },
     {
@@ -33003,7 +32931,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Jump straight into products, brands, and categories without wading through filler blocks first.",
-      "line": 431,
+      "line": 432,
       "reason": ""
     },
     {
@@ -33016,7 +32944,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop trusted deals",
-      "line": 436,
+      "line": 437,
       "reason": ""
     },
     {
@@ -33029,7 +32957,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Go directly to high-signal discounts and top-rated picks when you already know what you want.",
-      "line": 437,
+      "line": 438,
       "reason": ""
     },
     {
@@ -33042,7 +32970,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Browse local marketplace",
-      "line": 442,
+      "line": 443,
       "reason": ""
     },
     {
@@ -33055,7 +32983,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Switch into nearby listings and resale inventory when you want seller-aware browsing.",
-      "line": 443,
+      "line": 444,
       "reason": ""
     },
     {
@@ -33068,7 +32996,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Deal desk",
-      "line": 478,
+      "line": 479,
       "reason": ""
     },
     {
@@ -33081,7 +33009,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live",
-      "line": 479,
+      "line": 480,
       "reason": ""
     },
     {
@@ -33094,7 +33022,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "price-drop picks",
-      "line": 480,
+      "line": 481,
       "reason": ""
     },
     {
@@ -33107,7 +33035,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trust layer",
-      "line": 484,
+      "line": 485,
       "reason": ""
     },
     {
@@ -33120,7 +33048,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verified",
-      "line": 485,
+      "line": 486,
       "reason": ""
     },
     {
@@ -33133,7 +33061,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "ratings, stock, delivery",
-      "line": 486,
+      "line": 487,
       "reason": ""
     },
     {
@@ -33146,7 +33074,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your intent",
-      "line": 490,
+      "line": 491,
       "reason": ""
     },
     {
@@ -33159,7 +33087,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "cart and saved signals",
-      "line": 492,
+      "line": 493,
       "reason": ""
     },
     {
@@ -33172,7 +33100,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Explore",
-      "line": 497,
+      "line": 498,
       "reason": ""
     },
     {
@@ -33185,7 +33113,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No products are available in this section right now. Please check back shortly.",
-      "line": 546,
+      "line": 547,
       "reason": ""
     },
     {
@@ -33198,7 +33126,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Command Deck",
-      "line": 591,
+      "line": 592,
       "reason": ""
     },
     {
@@ -33211,7 +33139,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Market Dispatch",
-      "line": 596,
+      "line": 597,
       "reason": ""
     },
     {
@@ -33224,7 +33152,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "A sharper storefront for product decisions that move.",
-      "line": 599,
+      "line": 600,
       "reason": ""
     },
     {
@@ -33237,7 +33165,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.",
-      "line": 602,
+      "line": 603,
       "reason": ""
     },
     {
@@ -33250,7 +33178,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products",
-      "line": 606,
+      "line": 607,
       "reason": ""
     },
     {
@@ -33263,7 +33191,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop deal desk",
-      "line": 610,
+      "line": 611,
       "reason": ""
     },
     {
@@ -33276,7 +33204,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Local marketplace",
-      "line": 613,
+      "line": 614,
       "reason": ""
     },
     {
@@ -33289,7 +33217,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Featured products",
-      "line": 633,
+      "line": 634,
       "reason": ""
     },
     {
@@ -33302,7 +33230,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live pick",
-      "line": 636,
+      "line": 637,
       "reason": ""
     },
     {
@@ -33315,7 +33243,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Catalog signal board",
-      "line": 638,
+      "line": 639,
       "reason": ""
     },
     {
@@ -33328,7 +33256,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Top",
-      "line": 643,
+      "line": 644,
       "reason": ""
     },
     {
@@ -33341,7 +33269,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Catalog signal board",
-      "line": 655,
+      "line": 656,
       "reason": ""
     },
     {
@@ -33354,7 +33282,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Select",
-      "line": 666,
+      "line": 667,
       "reason": ""
     },
     {
@@ -33367,7 +33295,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fresh inventory",
-      "line": 667,
+      "line": 668,
       "reason": ""
     },
     {
@@ -33380,7 +33308,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fast dispatch",
-      "line": 688,
+      "line": 689,
       "reason": ""
     },
     {
@@ -33393,7 +33321,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quick shopping lanes",
-      "line": 698,
+      "line": 699,
       "reason": ""
     },
     {
@@ -33406,7 +33334,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Categories",
-      "line": 722,
+      "line": 723,
       "reason": ""
     },
     {
@@ -33419,7 +33347,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop by category",
-      "line": 726,
+      "line": 727,
       "reason": ""
     },
     {
@@ -33432,7 +33360,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Move through the catalog without friction.",
-      "line": 727,
+      "line": 728,
       "reason": ""
     },
     {
@@ -33445,7 +33373,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Use categories as the fastest way into focused product lists when you already know the lane you want.",
-      "line": 730,
+      "line": 731,
       "reason": ""
     },
     {
@@ -33458,7 +33386,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open lane",
-      "line": 751,
+      "line": 752,
       "reason": ""
     },
     {
@@ -33471,7 +33399,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Shopping",
-      "line": 759,
+      "line": 760,
       "reason": ""
     },
     {
@@ -33484,7 +33412,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Shopping",
-      "line": 760,
+      "line": 761,
       "reason": ""
     },
     {
@@ -33497,7 +33425,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue shopping",
-      "line": 762,
+      "line": 763,
       "reason": ""
     },
     {
@@ -33510,7 +33438,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Shopping",
-      "line": 763,
+      "line": 764,
       "reason": ""
     },
     {
@@ -33523,7 +33451,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pick up recent product research without restarting the session from scratch.",
-      "line": 764,
+      "line": 765,
       "reason": ""
     },
     {
@@ -33536,7 +33464,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Reset history",
-      "line": 766,
+      "line": 767,
       "reason": ""
     },
     {
@@ -33549,7 +33477,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Explore",
-      "line": 766,
+      "line": 767,
       "reason": ""
     },
     {
@@ -33562,7 +33490,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Recommendations",
-      "line": 779,
+      "line": 780,
       "reason": ""
     },
     {
@@ -33575,7 +33503,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "AI Recommendations",
-      "line": 780,
+      "line": 781,
       "reason": ""
     },
     {
@@ -33588,7 +33516,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open lane",
-      "line": 786,
+      "line": 787,
       "reason": ""
     },
     {
@@ -33601,7 +33529,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Explore",
-      "line": 786,
+      "line": 787,
       "reason": ""
     },
     {
@@ -33614,7 +33542,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Products could not load right now",
-      "line": 802,
+      "line": 803,
       "reason": ""
     },
     {
@@ -33627,7 +33555,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "We could not reach the catalog for deals, trending picks, and new arrivals. Check your connection and retry.",
-      "line": 805,
+      "line": 806,
       "reason": ""
     },
     {
@@ -33640,7 +33568,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Retry",
-      "line": 813,
+      "line": 814,
       "reason": ""
     },
     {
@@ -33653,7 +33581,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Flash Sales",
-      "line": 821,
+      "line": 822,
       "reason": ""
     },
     {
@@ -33666,7 +33594,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Deals worth opening",
-      "line": 823,
+      "line": 824,
       "reason": ""
     },
     {
@@ -33679,7 +33607,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Flash Sales",
-      "line": 824,
+      "line": 825,
       "reason": ""
     },
     {
@@ -33692,7 +33620,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current price-drop picks with less surrounding noise and faster paths into the product list.",
-      "line": 825,
+      "line": 826,
       "reason": ""
     },
     {
@@ -33705,7 +33633,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trending Items",
-      "line": 835,
+      "line": 836,
       "reason": ""
     },
     {
@@ -33718,7 +33646,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Popular right now",
-      "line": 837,
+      "line": 838,
       "reason": ""
     },
     {
@@ -33731,7 +33659,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trending Items",
-      "line": 838,
+      "line": 839,
       "reason": ""
     },
     {
@@ -33744,7 +33672,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.",
-      "line": 839,
+      "line": 840,
       "reason": ""
     },
     {
@@ -33757,7 +33685,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "New Arrivals",
-      "line": 848,
+      "line": 849,
       "reason": ""
     },
     {
@@ -33770,7 +33698,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Just added",
-      "line": 850,
+      "line": 851,
       "reason": ""
     },
     {
@@ -33783,7 +33711,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "New Arrivals",
-      "line": 851,
+      "line": 852,
       "reason": ""
     },
     {
@@ -33796,7 +33724,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.",
-      "line": 852,
+      "line": 853,
       "reason": ""
     },
     {
@@ -34217,7 +34145,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load conversation",
-      "line": 344,
+      "line": 345,
       "reason": ""
     },
     {
@@ -34230,7 +34158,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start your negotiation in Aura chat.",
-      "line": 401,
+      "line": 402,
       "reason": ""
     },
     {
@@ -34243,7 +34171,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Seller",
-      "line": 409,
+      "line": 410,
       "reason": ""
     },
     {
@@ -34256,7 +34184,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Is this still available?",
-      "line": 422,
+      "line": 423,
       "reason": ""
     },
     {
@@ -34271,7 +34199,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Would you consider {{amount}}?",
-      "line": 424,
+      "line": 425,
       "reason": ""
     },
     {
@@ -34284,7 +34212,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Can you share a few more close-up photos?",
-      "line": 425,
+      "line": 426,
       "reason": ""
     },
     {
@@ -34297,7 +34225,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Can we hop on a quick call about this?",
-      "line": 427,
+      "line": 428,
       "reason": ""
     },
     {
@@ -34310,7 +34238,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Can we meet today to check the item?",
-      "line": 428,
+      "line": 429,
       "reason": ""
     },
     {
@@ -34323,7 +34251,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sign in to start a chat with seller",
-      "line": 563,
+      "line": 564,
       "reason": ""
     },
     {
@@ -34336,7 +34264,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sign in to start a chat with seller",
-      "line": 592,
+      "line": 593,
       "reason": ""
     },
     {
@@ -34349,7 +34277,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to send message",
-      "line": 605,
+      "line": 606,
       "reason": ""
     },
     {
@@ -34362,7 +34290,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Enter a valid offer amount",
-      "line": 614,
+      "line": 615,
       "reason": ""
     },
     {
@@ -34375,7 +34303,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sign in to send an offer",
-      "line": 618,
+      "line": 619,
       "reason": ""
     },
     {
@@ -34388,7 +34316,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Offer sent to seller",
-      "line": 631,
+      "line": 632,
       "reason": ""
     },
     {
@@ -34401,7 +34329,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to send offer",
-      "line": 633,
+      "line": 634,
       "reason": ""
     },
     {
@@ -34414,7 +34342,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to send offer",
-      "line": 634,
+      "line": 635,
       "reason": ""
     },
     {
@@ -34427,7 +34355,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sign in is required to start escrow.",
-      "line": 658,
+      "line": 659,
       "reason": ""
     },
     {
@@ -34440,7 +34368,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Escrow hold created with verified payment authorization.",
-      "line": 734,
+      "line": 735,
       "reason": ""
     },
     {
@@ -34453,7 +34381,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to start escrow",
-      "line": 738,
+      "line": 739,
       "reason": ""
     },
     {
@@ -34466,7 +34394,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Delivery confirmed and escrow released.",
-      "line": 751,
+      "line": 752,
       "reason": ""
     },
     {
@@ -34479,7 +34407,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to confirm delivery",
-      "line": 753,
+      "line": 754,
       "reason": ""
     },
     {
@@ -34492,7 +34420,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Escrow cancelled.",
-      "line": 766,
+      "line": 767,
       "reason": ""
     },
     {
@@ -34505,7 +34433,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to cancel escrow",
-      "line": 768,
+      "line": 769,
       "reason": ""
     },
     {
@@ -34518,7 +34446,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Negotiable",
-      "line": 858,
+      "line": 859,
       "reason": ""
     },
     {
@@ -34531,7 +34459,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Description",
-      "line": 867,
+      "line": 868,
       "reason": ""
     },
     {
@@ -34546,7 +34474,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Posted {{time}}",
-      "line": 880,
+      "line": 881,
       "reason": ""
     },
     {
@@ -34561,7 +34489,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} views",
-      "line": 884,
+      "line": 885,
       "reason": ""
     },
     {
@@ -34574,7 +34502,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Price is negotiable",
-      "line": 893,
+      "line": 894,
       "reason": ""
     },
     {
@@ -34587,7 +34515,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Escrow Mode Enabled",
-      "line": 897,
+      "line": 898,
       "reason": ""
     },
     {
@@ -34600,7 +34528,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your listing",
-      "line": 907,
+      "line": 908,
       "reason": ""
     },
     {
@@ -34613,7 +34541,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Make an offer",
-      "line": 907,
+      "line": 908,
       "reason": ""
     },
     {
@@ -34626,7 +34554,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This is your listing",
-      "line": 915,
+      "line": 916,
       "reason": ""
     },
     {
@@ -34639,7 +34567,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Chat with seller",
-      "line": 915,
+      "line": 916,
       "reason": ""
     },
     {
@@ -34654,7 +34582,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{title}} Active",
-      "line": 926,
+      "line": 927,
       "reason": ""
     },
     {
@@ -34669,7 +34597,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Join {{title}}",
-      "line": 927,
+      "line": 928,
       "reason": ""
     },
     {
@@ -34682,7 +34610,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Voice Call",
-      "line": 937,
+      "line": 938,
       "reason": ""
     },
     {
@@ -34695,7 +34623,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live Inspection",
-      "line": 945,
+      "line": 946,
       "reason": ""
     },
     {
@@ -34708,7 +34636,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Starting...",
-      "line": 961,
+      "line": 962,
       "reason": ""
     },
     {
@@ -34721,7 +34649,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Secure Escrow Buy",
-      "line": 961,
+      "line": 962,
       "reason": ""
     },
     {
@@ -34734,7 +34662,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Processing...",
-      "line": 971,
+      "line": 972,
       "reason": ""
     },
     {
@@ -34747,7 +34675,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Confirm Delivery & Release",
-      "line": 971,
+      "line": 972,
       "reason": ""
     },
     {
@@ -34760,7 +34688,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 978,
+      "line": 979,
       "reason": ""
     },
     {
@@ -34773,7 +34701,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 988,
+      "line": 989,
       "reason": ""
     },
     {
@@ -34786,7 +34714,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 993,
+      "line": 994,
       "reason": ""
     },
     {
@@ -34799,7 +34727,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "",
-      "line": 998,
+      "line": 999,
       "reason": ""
     },
     {
@@ -34812,7 +34740,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Seller",
-      "line": 1022,
+      "line": 1023,
       "reason": ""
     },
     {
@@ -34827,7 +34755,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Member since {{date}}",
-      "line": 1023,
+      "line": 1024,
       "reason": ""
     },
     {
@@ -34840,7 +34768,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "View seller profile",
-      "line": 1030,
+      "line": 1031,
       "reason": ""
     },
     {
@@ -34853,7 +34781,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Seller Trust Passport",
-      "line": 1035,
+      "line": 1036,
       "reason": ""
     },
     {
@@ -34866,7 +34794,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trust",
-      "line": 1038,
+      "line": 1039,
       "reason": ""
     },
     {
@@ -34879,7 +34807,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fraud Tier",
-      "line": 1042,
+      "line": 1043,
       "reason": ""
     },
     {
@@ -34892,7 +34820,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Disputes",
-      "line": 1046,
+      "line": 1047,
       "reason": ""
     },
     {
@@ -34905,7 +34833,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "On-time",
-      "line": 1050,
+      "line": 1051,
       "reason": ""
     },
     {
@@ -34918,7 +34846,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Safety checks",
-      "line": 1061,
+      "line": 1062,
       "reason": ""
     },
     {
@@ -34931,7 +34859,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Meet in public, well-lit places.",
-      "line": 1064,
+      "line": 1065,
       "reason": ""
     },
     {
@@ -34944,7 +34872,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verify the item physically before payment.",
-      "line": 1065,
+      "line": 1066,
       "reason": ""
     },
     {
@@ -34957,7 +34885,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Do not share card, OTP, or banking details.",
-      "line": 1066,
+      "line": 1067,
       "reason": ""
     },
     {
@@ -34970,7 +34898,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Keep all negotiation inside Aura chat.",
-      "line": 1067,
+      "line": 1068,
       "reason": ""
     },
     {
@@ -34983,7 +34911,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Marketplace chats",
-      "line": 1087,
+      "line": 1088,
       "reason": ""
     },
     {
@@ -34996,7 +34924,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Deals that feel like a real messenger",
-      "line": 1088,
+      "line": 1089,
       "reason": ""
     },
     {
@@ -35009,7 +34937,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Switch threads the way you would in WhatsApp, but keep pricing, escrow, and inspection inside Aura.",
-      "line": 1090,
+      "line": 1091,
       "reason": ""
     },
     {
@@ -35022,7 +34950,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This thread is ready for your first message.",
-      "line": 1125,
+      "line": 1126,
       "reason": ""
     },
     {
@@ -35035,7 +34963,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Other marketplace threads",
-      "line": 1133,
+      "line": 1134,
       "reason": ""
     },
     {
@@ -35048,7 +34976,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Marketplace thread",
-      "line": 1168,
+      "line": 1169,
       "reason": ""
     },
     {
@@ -35061,7 +34989,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Other listing",
-      "line": 1175,
+      "line": 1176,
       "reason": ""
     },
     {
@@ -35074,7 +35002,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open this thread",
-      "line": 1178,
+      "line": 1179,
       "reason": ""
     },
     {
@@ -35087,7 +35015,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This is your first marketplace thread. New listing chats will appear here like a real messenger inbox.",
-      "line": 1192,
+      "line": 1193,
       "reason": ""
     },
     {
@@ -35100,7 +35028,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verified",
-      "line": 1212,
+      "line": 1213,
       "reason": ""
     },
     {
@@ -35115,7 +35043,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last message {{time}}",
-      "line": 1218,
+      "line": 1219,
       "reason": ""
     },
     {
@@ -35128,7 +35056,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fresh marketplace thread",
-      "line": 1219,
+      "line": 1220,
       "reason": ""
     },
     {
@@ -35143,7 +35071,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Join {{title}}",
-      "line": 1243,
+      "line": 1244,
       "reason": ""
     },
     {
@@ -35156,7 +35084,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start voice call",
-      "line": 1254,
+      "line": 1255,
       "reason": ""
     },
     {
@@ -35169,7 +35097,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start live inspection",
-      "line": 1263,
+      "line": 1264,
       "reason": ""
     },
     {
@@ -35182,7 +35110,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pinned listing",
-      "line": 1290,
+      "line": 1291,
       "reason": ""
     },
     {
@@ -35195,7 +35123,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Marketplace",
-      "line": 1295,
+      "line": 1296,
       "reason": ""
     },
     {
@@ -35208,7 +35136,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verified seller",
-      "line": 1305,
+      "line": 1306,
       "reason": ""
     },
     {
@@ -35221,7 +35149,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Negotiable pricing",
-      "line": 1310,
+      "line": 1311,
       "reason": ""
     },
     {
@@ -35234,7 +35162,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Escrow ready",
-      "line": 1315,
+      "line": 1316,
       "reason": ""
     },
     {
@@ -35247,7 +35175,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Voice + video calls",
-      "line": 1320,
+      "line": 1321,
       "reason": ""
     },
     {
@@ -35260,7 +35188,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start the conversation",
-      "line": 1337,
+      "line": 1338,
       "reason": ""
     },
     {
@@ -35273,7 +35201,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This listing now has a real thread",
-      "line": 1338,
+      "line": 1339,
       "reason": ""
     },
     {
@@ -35286,7 +35214,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Negotiate, ask for proof, lock an offer, and move to live inspection without leaving Aura.",
-      "line": 1340,
+      "line": 1341,
       "reason": ""
     },
     {
@@ -35299,7 +35227,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Offer",
-      "line": 1398,
+      "line": 1399,
       "reason": ""
     },
     {
@@ -35312,7 +35240,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Offer builder",
-      "line": 1437,
+      "line": 1438,
       "reason": ""
     },
     {
@@ -35325,7 +35253,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Send a price proposal inside the chat",
-      "line": 1438,
+      "line": 1439,
       "reason": ""
     },
     {
@@ -35338,7 +35266,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "The seller receives this as a normal message, so your negotiation stays in one thread.",
-      "line": 1440,
+      "line": 1441,
       "reason": ""
     },
     {
@@ -35351,7 +35279,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Close offer",
-      "line": 1448,
+      "line": 1449,
       "reason": ""
     },
     {
@@ -35366,7 +35294,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Example: {{amount}}",
-      "line": 1470,
+      "line": 1471,
       "reason": ""
     },
     {
@@ -35379,7 +35307,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Send offer",
-      "line": 1479,
+      "line": 1480,
       "reason": ""
     },
     {
@@ -35392,7 +35320,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Create offer",
-      "line": 1505,
+      "line": 1506,
       "reason": ""
     },
     {
@@ -35405,7 +35333,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Write a message, ask for proof, or negotiate the final price",
-      "line": 1523,
+      "line": 1524,
       "reason": ""
     },
     {
@@ -35418,7 +35346,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Enter sends",
-      "line": 1540,
+      "line": 1541,
       "reason": ""
     },
     {
@@ -35431,7 +35359,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shift+Enter adds a new line",
-      "line": 1542,
+      "line": 1543,
       "reason": ""
     },
     {
@@ -38298,7 +38226,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resumable flow",
-      "line": 2238,
+      "line": 2241,
       "reason": ""
     },
     {
@@ -38311,7 +38239,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fast recovery ready",
-      "line": 2239,
+      "line": 2242,
       "reason": ""
     },
     {
@@ -38324,7 +38252,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your previous secure auth attempt can be restarted with the saved identity details.",
-      "line": 2240,
+      "line": 2243,
       "reason": ""
     },
     {
@@ -38339,7 +38267,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saved {{age}}",
-      "line": 2242,
+      "line": 2245,
       "reason": ""
     },
     {
@@ -38352,7 +38280,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Known identity",
-      "line": 2248,
+      "line": 2251,
       "reason": ""
     },
     {
@@ -38369,7 +38297,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last secure session used {{assurance}} via {{provider}} {{age}}.",
-      "line": 2250,
+      "line": 2253,
       "reason": ""
     },
     {
@@ -38382,7 +38310,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "just now",
-      "line": 2255,
+      "line": 2258,
       "reason": ""
     },
     {
@@ -38398,7 +38326,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last secure session used {{provider}} {{age}}.",
-      "line": 2259,
+      "line": 2262,
       "reason": ""
     },
     {
@@ -38411,7 +38339,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "just now",
-      "line": 2263,
+      "line": 2266,
       "reason": ""
     },
     {
@@ -38424,7 +38352,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Known identity",
-      "line": 2271,
+      "line": 2274,
       "reason": ""
     },
     {
@@ -38437,7 +38365,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Use saved identity",
-      "line": 2275,
+      "line": 2278,
       "reason": ""
     },
     {
@@ -38450,7 +38378,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fastest lane",
-      "line": 2291,
+      "line": 2294,
       "reason": ""
     },
     {
@@ -38463,7 +38391,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue in Your Browser",
-      "line": 2357,
+      "line": 2360,
       "reason": ""
     },
     {
@@ -38476,7 +38404,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "In the browser, enter your password and complete the email and phone codes. Aura Desktop will wait for up to 10 minutes.",
-      "line": 2358,
+      "line": 2361,
       "reason": ""
     },
     {
@@ -38489,7 +38417,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Desktop browser sign-in is available only in the Aura desktop app.",
-      "line": 2362,
+      "line": 2365,
       "reason": ""
     },
     {
@@ -38502,7 +38430,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin access",
-      "line": 2405,
+      "line": 2408,
       "reason": ""
     },
     {
@@ -38515,7 +38443,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin access accepts only verified, user-verified passkeys. A remembered browser improves recognition but never satisfies admin MFA.",
-      "line": 2406,
+      "line": 2409,
       "reason": ""
     },
     {
@@ -38528,7 +38456,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Desktop browser sign-in is available only in the Aura desktop app.",
-      "line": 2416,
+      "line": 2419,
       "reason": ""
     },
     {
@@ -38541,7 +38469,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue in Your Browser",
-      "line": 2424,
+      "line": 2427,
       "reason": ""
     },
     {
@@ -38554,7 +38482,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "In the browser, enter your password and complete the email and phone codes. Aura Desktop will wait for up to 10 minutes.",
-      "line": 2425,
+      "line": 2428,
       "reason": ""
     },
     {
@@ -38567,7 +38495,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Desktop owner access is not configured for this app.",
-      "line": 2587,
+      "line": 2590,
       "reason": ""
     },
     {
@@ -38580,7 +38508,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Owner Access",
-      "line": 2594,
+      "line": 2597,
       "reason": ""
     },
     {
@@ -38593,7 +38521,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Desktop is verifying the local owner access key.",
-      "line": 2595,
+      "line": 2598,
       "reason": ""
     },
     {
@@ -38606,7 +38534,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Desktop Duo sign-in could not arm the secure browser bridge. Please refresh from Aura Desktop and try again.",
-      "line": 2620,
+      "line": 2623,
       "reason": ""
     },
     {
@@ -38619,7 +38547,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "RESET PASSWORD",
-      "line": 2634,
+      "line": 2637,
       "reason": ""
     },
     {
@@ -38632,7 +38560,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "VERIFY EMAIL CODE",
-      "line": 2637,
+      "line": 2640,
       "reason": ""
     },
     {
@@ -38645,7 +38573,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "VERIFY PHONE & CREATE ACCOUNT",
-      "line": 2639,
+      "line": 2642,
       "reason": ""
     },
     {
@@ -38658,7 +38586,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "VERIFY PHONE & CONTINUE",
-      "line": 2640,
+      "line": 2643,
       "reason": ""
     },
     {
@@ -38671,7 +38599,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "VERIFY PHONE & SIGN IN",
-      "line": 2641,
+      "line": 2644,
       "reason": ""
     },
     {
@@ -38684,7 +38612,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "VERIFY OTP & SIGN IN",
-      "line": 2643,
+      "line": 2646,
       "reason": ""
     },
     {
@@ -38697,7 +38625,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "VERIFY OTP",
-      "line": 2643,
+      "line": 2646,
       "reason": ""
     },
     {
@@ -38710,7 +38638,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND BACKUP OTP",
-      "line": 2646,
+      "line": 2649,
       "reason": ""
     },
     {
@@ -38723,7 +38651,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND EMAIL + PHONE OTP",
-      "line": 2647,
+      "line": 2650,
       "reason": ""
     },
     {
@@ -38736,7 +38664,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND OTP & SIGN UP",
-      "line": 2647,
+      "line": 2650,
       "reason": ""
     },
     {
@@ -38749,7 +38677,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND EMAIL + PHONE OTP",
-      "line": 2648,
+      "line": 2651,
       "reason": ""
     },
     {
@@ -38762,7 +38690,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND OTP",
-      "line": 2648,
+      "line": 2651,
       "reason": ""
     },
     {
@@ -38775,7 +38703,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND EMAIL + PHONE OTP",
-      "line": 2649,
+      "line": 2652,
       "reason": ""
     },
     {
@@ -38788,7 +38716,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "SEND OTP & SIGN IN",
-      "line": 2649,
+      "line": 2652,
       "reason": ""
     },
     {
@@ -54763,7 +54691,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load support tickets",
-      "line": 120,
+      "line": 127,
       "reason": ""
     },
     {
@@ -54776,7 +54704,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load support conversation",
-      "line": 148,
+      "line": 155,
       "reason": ""
     },
     {
@@ -54789,7 +54717,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to create support ticket",
-      "line": 330,
+      "line": 337,
       "reason": ""
     },
     {
@@ -54802,7 +54730,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to send support reply",
-      "line": 391,
+      "line": 398,
       "reason": ""
     },
     {
@@ -54815,7 +54743,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to request a live support call",
-      "line": 413,
+      "line": 420,
       "reason": ""
     },
     {
@@ -54828,7 +54756,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live",
-      "line": 422,
+      "line": 429,
       "reason": ""
     },
     {
@@ -54841,7 +54769,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Reconnecting...",
-      "line": 424,
+      "line": 431,
       "reason": ""
     },
     {
@@ -54854,7 +54782,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Polling",
-      "line": 425,
+      "line": 432,
       "reason": ""
     },
     {
@@ -54869,7 +54797,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Support live call for \"{{subject}}\"",
-      "line": 454,
+      "line": 461,
       "reason": ""
     },
     {
@@ -54882,7 +54810,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "support ticket",
-      "line": 454,
+      "line": 461,
       "reason": ""
     },
     {
@@ -54895,7 +54823,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Support",
-      "line": 456,
+      "line": 463,
       "reason": ""
     },
     {
@@ -54910,7 +54838,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to join the {{label}}",
-      "line": 460,
+      "line": 467,
       "reason": ""
     },
     {
@@ -54923,64 +54851,6 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live now",
-      "line": 480,
-      "reason": ""
-    },
-    {
-      "column": 15,
-      "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Join {{label}}",
-      "file": "app/src/pages/Profile/components/useSupportConversation.js",
-      "icuDefaultMessage": "Join {label}",
-      "id": "profile.support.call.join",
-      "interpolationTokens": [
-        "label"
-      ],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Join {{label}}",
-      "line": 482,
-      "reason": ""
-    },
-    {
-      "column": 19,
-      "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Requested",
-      "file": "app/src/pages/Profile/components/useSupportConversation.js",
-      "icuDefaultMessage": "Requested",
-      "id": "profile.support.call.requested",
-      "interpolationTokens": [],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Requested",
-      "line": 484,
-      "reason": ""
-    },
-    {
-      "column": 19,
-      "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Request {{label}}",
-      "file": "app/src/pages/Profile/components/useSupportConversation.js",
-      "icuDefaultMessage": "Request {label}",
-      "id": "profile.support.call.request",
-      "interpolationTokens": [
-        "label"
-      ],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Request {{label}}",
-      "line": 485,
-      "reason": ""
-    },
-    {
-      "column": 11,
-      "defaultMessageSource": "legacy-english-pack",
-      "fallback": "{{title}} Active",
-      "file": "app/src/pages/Profile/components/useSupportConversation.js",
-      "icuDefaultMessage": "{title} Active",
-      "id": "profile.support.call.active",
-      "interpolationTokens": [
-        "title"
-      ],
-      "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "{{title}} Active",
       "line": 487,
       "reason": ""
     },
@@ -55002,6 +54872,64 @@
     {
       "column": 19,
       "defaultMessageSource": "legacy-english-pack",
+      "fallback": "Requested",
+      "file": "app/src/pages/Profile/components/useSupportConversation.js",
+      "icuDefaultMessage": "Requested",
+      "id": "profile.support.call.requested",
+      "interpolationTokens": [],
+      "kind": "stable-ui-literal",
+      "legacyEnglishTemplate": "Requested",
+      "line": 491,
+      "reason": ""
+    },
+    {
+      "column": 19,
+      "defaultMessageSource": "legacy-english-pack",
+      "fallback": "Request {{label}}",
+      "file": "app/src/pages/Profile/components/useSupportConversation.js",
+      "icuDefaultMessage": "Request {label}",
+      "id": "profile.support.call.request",
+      "interpolationTokens": [
+        "label"
+      ],
+      "kind": "stable-ui-literal",
+      "legacyEnglishTemplate": "Request {{label}}",
+      "line": 492,
+      "reason": ""
+    },
+    {
+      "column": 11,
+      "defaultMessageSource": "legacy-english-pack",
+      "fallback": "{{title}} Active",
+      "file": "app/src/pages/Profile/components/useSupportConversation.js",
+      "icuDefaultMessage": "{title} Active",
+      "id": "profile.support.call.active",
+      "interpolationTokens": [
+        "title"
+      ],
+      "kind": "stable-ui-literal",
+      "legacyEnglishTemplate": "{{title}} Active",
+      "line": 494,
+      "reason": ""
+    },
+    {
+      "column": 15,
+      "defaultMessageSource": "legacy-english-pack",
+      "fallback": "Join {{label}}",
+      "file": "app/src/pages/Profile/components/useSupportConversation.js",
+      "icuDefaultMessage": "Join {label}",
+      "id": "profile.support.call.join",
+      "interpolationTokens": [
+        "label"
+      ],
+      "kind": "stable-ui-literal",
+      "legacyEnglishTemplate": "Join {{label}}",
+      "line": 496,
+      "reason": ""
+    },
+    {
+      "column": 19,
+      "defaultMessageSource": "legacy-english-pack",
       "fallback": "{{title}} queued",
       "file": "app/src/pages/Profile/components/useSupportConversation.js",
       "icuDefaultMessage": "{title} queued",
@@ -55011,7 +54939,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{title}} queued",
-      "line": 491,
+      "line": 498,
       "reason": ""
     },
     {
@@ -55026,7 +54954,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Escalate to {{label}}",
-      "line": 492,
+      "line": 499,
       "reason": ""
     },
     {
@@ -55039,7 +54967,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Realtime is connected for this thread.",
-      "line": 494,
+      "line": 501,
       "reason": ""
     },
     {
@@ -55052,7 +54980,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Realtime is reconnecting for this thread.",
-      "line": 496,
+      "line": 503,
       "reason": ""
     },
     {
@@ -55067,7 +54995,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Realtime is on polling fallback. Aura refreshes this chat every {{seconds}} seconds.",
-      "line": 497,
+      "line": 504,
       "reason": ""
     },
     {
@@ -55082,7 +55010,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Support is already ringing or connected on this {{label}}.",
-      "line": 500,
+      "line": 507,
       "reason": ""
     },
     {
@@ -55097,7 +55025,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your {{label}} request is queued for the support team.",
-      "line": 502,
+      "line": 509,
       "reason": ""
     },
     {
@@ -55112,7 +55040,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Support already opened a {{label}} for this ticket. Join it from here.",
-      "line": 504,
+      "line": 511,
       "reason": ""
     },
     {
@@ -55127,7 +55055,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "The last {{label}} finished. Request another one if text support is still not enough.",
-      "line": 506,
+      "line": 513,
       "reason": ""
     },
     {
@@ -55140,7 +55068,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Move this thread into a real-time voice or video call when typing is too slow.",
-      "line": 507,
+      "line": 514,
       "reason": ""
     },
     {
@@ -55155,7 +55083,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Requested {{time}}",
-      "line": 509,
+      "line": 516,
       "reason": ""
     },
     {
@@ -55170,7 +55098,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last call {{time}}",
-      "line": 511,
+      "line": 518,
       "reason": ""
     },
     {
@@ -60443,18 +60371,18 @@
     "app/src/services/runtimeTranslation.test.js"
   ],
   "summary": {
-    "dynamicLookupReferences": 19,
+    "dynamicLookupReferences": 18,
     "legacyPackInternalFiles": 40,
     "parseErrors": 0,
     "productionFiles": 100,
-    "productionStableReferences": 4110,
+    "productionStableReferences": 4106,
     "runtimeContentFiles": 18,
     "runtimeEnumCompatibilityFiles": 1,
     "runtimeEnumCompatibilityReferences": 1,
-    "sourceFilesScanned": 541,
+    "sourceFilesScanned": 537,
     "testHarnessReferences": 16,
     "totalTrackedFiles": 153,
-    "uniqueProductionStableIds": 3704,
+    "uniqueProductionStableIds": 3701,
     "unresolvedEnglishDefaults": 0
   },
   "testHarnessReferences": [
@@ -62038,7 +61966,6 @@
     "common.jsx.text.latest.86686e15",
     "common.jsx.text.latest.brief.62cb2c64",
     "common.jsx.text.lift.the.current.brief.into.voice.and.e80137ff",
-    "common.jsx.text.live.runtimes.ae649138",
     "common.jsx.text.live.video.24b6b896",
     "common.jsx.text.live.video.72e92a0c",
     "common.jsx.text.live.voice.11077867",
@@ -62927,8 +62854,6 @@
     "nav.notificationsUnavailableTitle",
     "nav.openMarketPanel",
     "nav.openProfileMenu",
-    "nav.openRuntimeTarget",
-    "nav.openRuntimeTargetFromAccountMenu",
     "nav.orders",
     "nav.profile",
     "nav.searchDesktop",
