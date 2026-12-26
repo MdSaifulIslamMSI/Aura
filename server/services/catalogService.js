@@ -965,59 +965,6 @@ const mergeSponsoredIntoProducts = ({
     return result;
 };
 
-const scoreProductForDecisionVelocity = (product = {}, keywordCandidates = []) => {
-    const title = safeLower(product.title);
-    const brand = safeLower(product.brand);
-    const category = safeLower(product.category);
-    const description = safeLower(product.description);
-    let score = 0;
-
-    keywordCandidates.forEach((candidate) => {
-        const token = safeLower(candidate);
-        if (!token) return;
-        if (title === token) score += 120;
-        if (title.startsWith(token)) score += 70;
-        if (title.includes(token)) score += 45;
-        if (brand === token) score += 55;
-        if (brand.includes(token)) score += 25;
-        if (category === token) score += 35;
-        if (category.includes(token)) score += 18;
-        if (description.includes(token)) score += 8;
-    });
-
-    if (Number(product.stock || 0) > 0) score += 30;
-
-    const trustTier = safeLower(product?.provenance?.trustTier);
-    if (trustTier === 'first_party') score += 40;
-    if (trustTier === 'verified') score += 30;
-    if (trustTier === 'curated') score += 22;
-    if (Boolean(product?.contentQuality?.publishReady)) score += 25;
-
-    score += Math.min(20, Number(product?.contentQuality?.completenessScore || 0) / 4);
-    score += Math.min(12, Number(product.rating || 0) * 2);
-    score += Math.min(20, Math.log10(Number(product.ratingCount || 0) + 1) * 8);
-
-    return Number(score.toFixed(2));
-};
-
-const sortProductsForDecisionVelocity = (products = [], keywordCandidates = []) => (
-    [...products]
-        .map((product) => ({
-            ...toPlainProduct(product),
-            __decisionScore: scoreProductForDecisionVelocity(product, keywordCandidates),
-        }))
-        .sort((a, b) => {
-            if (b.__decisionScore !== a.__decisionScore) {
-                return b.__decisionScore - a.__decisionScore;
-            }
-            if (Number(b.ratingCount || 0) !== Number(a.ratingCount || 0)) {
-                return Number(b.ratingCount || 0) - Number(a.ratingCount || 0);
-            }
-            return String(b._id || '').localeCompare(String(a._id || ''));
-        })
-        .map(({ __decisionScore, ...product }) => product)
-);
-
 const decodeCursor = (cursor) => {
     if (!cursor) return null;
     try {
@@ -1113,7 +1060,7 @@ const queryProducts = async (query = {}, options = {}) => {
     const requestTimeoutMs = 8000;
     const keywordFilter = buildKeywordRegexFilter(keywordCandidates);
     const relevanceSort = safeLower(query.sort, 'relevance') === 'relevance' || !query.sort;
-    const candidateFetchLimit = relevanceSort ? Math.min(limit * 3, 60) : limit;
+    const skip = cursor ? 0 : (page - 1) * limit;
 
     const runRegexFallbackQuery = async () => {
         const fallbackFilter = {
@@ -1126,7 +1073,6 @@ const queryProducts = async (query = {}, options = {}) => {
             ...keywordFilter,
         };
 
-        const skip = cursor ? 0 : (page - 1) * limit;
         let products = [];
         let total = 0;
 
@@ -1134,9 +1080,9 @@ const queryProducts = async (query = {}, options = {}) => {
             [products, total] = await Promise.all([
                 Product.find(fallbackFilter)
                     .select(readProjection)
-                    .sort(relevanceSort ? { ratingCount: -1, _id: -1 } : sort)
+                    .sort(sort)
                     .skip(skip)
-                    .limit(candidateFetchLimit)
+                    .limit(limit)
                     .lean()
                     .maxTimeMS(requestTimeoutMs),
                 Product.countDocuments(countFilter).maxTimeMS(requestTimeoutMs),
@@ -1144,9 +1090,9 @@ const queryProducts = async (query = {}, options = {}) => {
         } else {
             products = await Product.find(fallbackFilter)
                 .select(readProjection)
-                .sort(relevanceSort ? { ratingCount: -1, _id: -1 } : sort)
+                .sort(sort)
                 .skip(skip)
-                .limit(candidateFetchLimit)
+                .limit(limit)
                 .lean()
                 .maxTimeMS(requestTimeoutMs);
             total = Array.isArray(products) ? products.length : 0;
@@ -1155,9 +1101,6 @@ const queryProducts = async (query = {}, options = {}) => {
         let finalProducts = (products || []).map((entry) => toPlainProduct(entry));
         if (options.market) {
             finalProducts = finalProducts.filter((entry) => !isProductRestrictedForMarket(entry, options.market));
-        }
-        if (relevanceSort) {
-            finalProducts = sortProductsForDecisionVelocity(finalProducts, keywordCandidates).slice(0, limit);
         }
         if (includeSponsored && sponsoredSlots > 0 && finalProducts.length > 0) {
             const sponsoredProducts = await fetchSponsoredProducts({
@@ -1277,14 +1220,18 @@ const queryProducts = async (query = {}, options = {}) => {
             pipeline.push({
                 $facet: {
                     products: [
-                        { $limit: candidateFetchLimit },
+                        ...(skip > 0 ? [{ $skip: skip }] : []),
+                        { $limit: limit },
                         ...(includeDetails ? [] : [{ $project: PRODUCT_LIST_PROJECTION }]),
                     ],
                     totalMeta: [{ $count: 'count' }],
                 },
             });
         } else {
-            pipeline.push({ $limit: candidateFetchLimit });
+            if (skip > 0) {
+                pipeline.push({ $skip: skip });
+            }
+            pipeline.push({ $limit: limit });
             if (!includeDetails) {
                 pipeline.push({ $project: PRODUCT_LIST_PROJECTION });
             }
@@ -1304,9 +1251,6 @@ const queryProducts = async (query = {}, options = {}) => {
             let finalProducts = products.map((entry) => toPlainProduct(entry));
             if (options.market) {
                 finalProducts = finalProducts.filter((entry) => !isProductRestrictedForMarket(entry, options.market));
-            }
-            if (relevanceSort) {
-                finalProducts = sortProductsForDecisionVelocity(finalProducts, keywordCandidates).slice(0, limit);
             }
             if (includeSponsored && sponsoredSlots > 0 && finalProducts.length > 0) {
                 const sponsoredProducts = await fetchSponsoredProducts({

@@ -27,6 +27,29 @@ const buildCountQuery = (value) => ({
     maxTimeMS: jest.fn().mockResolvedValue(value),
 });
 
+const buildRecordingFindQuery = (value) => {
+    const calls = { sort: [], skip: [], limit: [] };
+    const query = {
+        select: jest.fn(() => query),
+        sort: jest.fn((arg) => {
+            calls.sort.push(arg);
+            return query;
+        }),
+        skip: jest.fn((arg) => {
+            calls.skip.push(arg);
+            return query;
+        }),
+        limit: jest.fn((arg) => {
+            calls.limit.push(arg);
+            return query;
+        }),
+        lean: jest.fn(() => query),
+        maxTimeMS: jest.fn().mockResolvedValue(value),
+    };
+    query.calls = calls;
+    return query;
+};
+
 const loadCatalogService = () => {
     jest.resetModules();
 
@@ -173,5 +196,133 @@ describe('catalogService public read policy', () => {
         await catalogService.ensureSystemState({ syncIndexes: true });
 
         expect(Product.syncProductIndexes).toHaveBeenCalledTimes(1);
+    });
+
+    test('relevance browse paginates with one stable database sort instead of a limit-sized rerank pool', async () => {
+        const { catalogService, Product, SystemState } = loadCatalogService();
+        const rows = [
+            { _id: 'p1', id: 101, title: 'Lower ranked row returned first by the database', ratingCount: 900, rating: 4.1 },
+            { _id: 'p2', id: 102, title: 'Higher completeness row that must not jump ahead', ratingCount: 100, rating: 5 },
+        ];
+        const recordingQuery = buildRecordingFindQuery(rows);
+
+        SystemState.findOne.mockResolvedValue({ activeCatalogVersion: 'live-v2' });
+        Product.findOne.mockImplementationOnce(() => buildFindOneQuery(null));
+        Product.find.mockReturnValue(recordingQuery);
+        Product.countDocuments.mockReturnValue(buildCountQuery(50));
+
+        const result = await catalogService.queryProducts({
+            category: 'Mobiles',
+            page: 3,
+            limit: 12,
+            includeSponsored: 'false',
+        });
+
+        expect(recordingQuery.calls.sort).toEqual([{ ratingCount: -1, _id: -1 }]);
+        expect(recordingQuery.calls.skip).toEqual([24]);
+        expect(recordingQuery.calls.limit).toEqual([12]);
+        expect(result.products.map((product) => product.id)).toEqual([101, 102]);
+        expect(result.pages).toBe(5);
+    });
+
+    test('regex keyword fallback keeps the same deterministic page slice', async () => {
+        const { catalogService, Product, SystemState } = loadCatalogService();
+        const recordingQuery = buildRecordingFindQuery([
+            { _id: 'p3', id: 201, title: 'Acer Laptop A', ratingCount: 400, rating: 4.4 },
+        ]);
+
+        SystemState.findOne.mockResolvedValue({ activeCatalogVersion: 'live-v2' });
+        Product.findOne.mockImplementationOnce(() => buildFindOneQuery(null));
+        Product.aggregate.mockRejectedValueOnce(new Error('Atlas Search unavailable'));
+        Product.find.mockReturnValue(recordingQuery);
+        Product.countDocuments.mockReturnValue(buildCountQuery(30));
+
+        const result = await catalogService.queryProducts({
+            keyword: 'laptop',
+            page: 2,
+            limit: 12,
+            includeSponsored: 'false',
+        });
+
+        expect(recordingQuery.calls.sort).toEqual([{ ratingCount: -1, _id: -1 }]);
+        expect(recordingQuery.calls.skip).toEqual([12]);
+        expect(recordingQuery.calls.limit).toEqual([12]);
+        expect(result.products.map((product) => product.id)).toEqual([201]);
+    });
+
+    test('Atlas relevance search applies the requested page slice after ranking', async () => {
+        const { catalogService, Product, SystemState } = loadCatalogService();
+        let searchPipeline = null;
+
+        SystemState.findOne.mockResolvedValue({ activeCatalogVersion: 'live-v2' });
+        Product.findOne.mockImplementationOnce(() => buildFindOneQuery(null));
+        Product.aggregate.mockImplementation((pipeline) => {
+            const isProbe = pipeline.length === 2 && pipeline[1]?.$limit === 1;
+            if (isProbe) return Promise.resolve([]);
+            searchPipeline = pipeline;
+            return {
+                option: () => ({
+                    exec: () => Promise.resolve([{
+                        products: [
+                            { _id: 'p4', id: 301, title: 'Atlas top result', ratingCount: 50, rating: 4.2 },
+                            { _id: 'p5', id: 302, title: 'Atlas second result', ratingCount: 20, rating: 4.8 },
+                        ],
+                        totalMeta: [{ count: 371 }],
+                    }]),
+                }),
+            };
+        });
+
+        const result = await catalogService.queryProducts({
+            keyword: 'laptop',
+            page: 3,
+            limit: 12,
+            includeSponsored: 'false',
+        });
+
+        expect(searchPipeline).toContainEqual({ $sort: { __score: -1, _id: -1 } });
+        const productStages = searchPipeline.find((stage) => stage.$facet).$facet.products;
+        expect(productStages[0]).toEqual({ $skip: 24 });
+        expect(productStages[1]).toEqual({ $limit: 12 });
+        expect(result.products.map((product) => product.id)).toEqual([301, 302]);
+        expect(result.page).toBe(3);
+        expect(result.pages).toBe(31);
+        expect(result.nextCursor).toBeNull();
+    });
+
+    test('Atlas keyword search also honors page slices for explicit sort modes', async () => {
+        const { catalogService, Product, SystemState } = loadCatalogService();
+        let searchPipeline = null;
+
+        SystemState.findOne.mockResolvedValue({ activeCatalogVersion: 'live-v2' });
+        Product.findOne.mockImplementationOnce(() => buildFindOneQuery(null));
+        Product.aggregate.mockImplementation((pipeline) => {
+            const isProbe = pipeline.length === 2 && pipeline[1]?.$limit === 1;
+            if (isProbe) return Promise.resolve([]);
+            searchPipeline = pipeline;
+            return {
+                option: () => ({
+                    exec: () => Promise.resolve([{
+                        products: [{ _id: 'p6', id: 401, title: 'Ranked laptop', ratingCount: 10, rating: 4.6 }],
+                        totalMeta: [{ count: 371 }],
+                    }]),
+                }),
+            };
+        });
+
+        const result = await catalogService.queryProducts({
+            keyword: 'laptop',
+            sort: 'rating',
+            page: 2,
+            limit: 1,
+            includeSponsored: 'false',
+        });
+
+        expect(searchPipeline).toContainEqual({ $sort: { rating: -1, _id: -1 } });
+        const productStages = searchPipeline.find((stage) => stage.$facet).$facet.products;
+        expect(productStages[0]).toEqual({ $skip: 1 });
+        expect(productStages[1]).toEqual({ $limit: 1 });
+        expect(result.products.map((product) => product.id)).toEqual([401]);
+        expect(result.nextCursor).toEqual(expect.any(String));
     });
 });
