@@ -1346,6 +1346,18 @@ describe('repo environment contract scripts', () => {
         expect(workflow).toMatch(/SMOKE_ACCEPT_SCANNER_DISABLED_FAIL_CLOSED:\s*"true"/);
     });
 
+    test('dispatched staging watch runs never cancel the promotion gate that dispatched them', () => {
+        const workflow = yaml.load(
+            fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'staging-ops-watch.yml'), 'utf8'),
+            { schema: yaml.JSON_SCHEMA }
+        );
+
+        expect(workflow.concurrency).toEqual({
+            group: "staging-ops-watch-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'scheduled' }}",
+            'cancel-in-progress': "${{ github.event_name != 'workflow_dispatch' }}",
+        });
+    });
+
     test('staging watch reports acknowledged-off without failing the promotion gate', () => {
         const workflow = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'staging-ops-watch.yml'), 'utf8');
         const productionOnPush = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'production-on-push.yml'), 'utf8');
