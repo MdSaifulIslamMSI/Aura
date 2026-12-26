@@ -63,14 +63,19 @@ export const trackRecommendationEvent = async (payload = {}) => {
             ...getActiveMarketHeaders(),
             ...(await getAuthHeader()),
         };
+        const productId = payload.productId || productIdOf(payload.product) || '';
+        const searchQuery = payload.searchQuery || '';
+        const category = payload.category || payload.product?.category || '';
+        const sourcePage = payload.sourcePage || '';
+        const recommendationSource = payload.recommendationSource || payload.product?.recommendationMeta?.source || '';
         const body = JSON.stringify({
             sessionId: getRecommendationSessionId(),
             eventType,
-            productId: payload.productId || productIdOf(payload.product) || '',
-            searchQuery: payload.searchQuery || '',
-            category: payload.category || payload.product?.category || '',
-            sourcePage: payload.sourcePage || '',
-            recommendationSource: payload.recommendationSource || payload.product?.recommendationMeta?.source || '',
+            ...(productId ? { productId } : {}),
+            ...(searchQuery ? { searchQuery } : {}),
+            ...(category ? { category } : {}),
+            ...(sourcePage ? { sourcePage } : {}),
+            ...(recommendationSource ? { recommendationSource } : {}),
             metadata: payload.metadata || {},
         });
 
