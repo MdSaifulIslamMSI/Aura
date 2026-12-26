@@ -93,11 +93,14 @@ renders that contract into the two CloudFront pieces the bootstrap converges:
 
 - A custom response headers policy (`aura-frontend-response-headers`) for
   `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
-  `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy`,
-  `Cross-Origin-Resource-Policy`, and `Permissions-Policy`. It also strips
-  `x-amz-server-side-encryption` and `x-amz-version-id` from static responses.
+  `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy`, and
+  `Permissions-Policy`. It also strips `x-amz-server-side-encryption` and
+  `x-amz-version-id` from static responses.
 - A `viewer-response` CloudFront Function (`aura-frontend-security-headers`) on the
-  default cache behavior that injects the full `Content-Security-Policy`.
+  default cache behavior that injects the full `Content-Security-Policy` and
+  `Cross-Origin-Resource-Policy`. The resource policy is `cross-origin` for
+  `/catalog/` media so preview hosts can embed hosted catalog images, and the
+  canonical `same-site` value for everything else.
 
 The CSP is not stored in the response headers policy because CloudFront caps
 `ResponseHeadersPolicy.ContentSecurityPolicy` at 1,783 characters; the canonical
