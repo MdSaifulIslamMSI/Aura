@@ -226,7 +226,7 @@ export const flushBufferedClientDiagnostics = async ({ useBeacon = false, force 
                 credentials: 'include',
             });
 
-            if ([401, 403].includes(Number(response?.status || 0))) {
+            if ([401, 403, 404].includes(Number(response?.status || 0))) {
                 debugStore.diagnosticIngestBackoffUntil = Date.now() + DIAGNOSTIC_AUTH_BACKOFF_MS;
                 debugStore.pendingDiagnostics = debugStore.pendingDiagnostics.slice(batch.length);
                 return false;
