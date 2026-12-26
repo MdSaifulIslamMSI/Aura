@@ -11,7 +11,7 @@ import { TELEMETRY_CONSENT_GRANTED } from '@/services/telemetryConsent';
 
 // TODO(i18n): the copy below uses stable message ids that are NOT yet in
 // app/src/i18n/messages/stableUiMessages.js (that file is generated, and
-// adding a key means regenerating the reviewed/compiled catalogs for all 21
+// adding a key means regenerating the reviewed catalogs for all 21
 // locales). Until that lands, the ids resolve to the English fallback only.
 // Follow-up: add consent.* to the stable catalog and the locale packs.
 const ConsentBannerContent = ({ isAssistantRoute = false }) => {

@@ -115,7 +115,7 @@ The storefront is a browser application with a narrow runtime boundary:
 | `src/store/` | Zustand stores and the optimistic commerce runtime |
 | `src/services/` | API, assistant, health, CSRF, device trust, telemetry |
 | `src/security/` | Request-proof signing and OTP client |
-| `src/i18n/` | Message catalogs, compiled ICU bundles, QA tooling |
+| `src/i18n/` | Reviewed runtime ICU message catalogs and QA tooling |
 | `src/config/` | Market definitions, message packs, runtime feature config |
 | `src/hooks/` | Shared React hooks |
 | `e2e/` | 17 Playwright specs |

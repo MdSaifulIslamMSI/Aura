@@ -1,31 +1,31 @@
-import enMessages from './messages/compiled/en.json';
+import enMessages from './messages/reviewed/en.json';
 
 export const catalogs = {
     en: enMessages,
 };
 
 const catalogLoaders = {
-    ar: () => import('./messages/compiled/ar.json').then((module) => module.default),
-    as: () => import('./messages/compiled/as.json').then((module) => module.default),
-    bn: () => import('./messages/compiled/bn.json').then((module) => module.default),
-    de: () => import('./messages/compiled/de.json').then((module) => module.default),
+    ar: () => import('./messages/reviewed/ar.json').then((module) => module.default),
+    as: () => import('./messages/reviewed/as.json').then((module) => module.default),
+    bn: () => import('./messages/reviewed/bn.json').then((module) => module.default),
+    de: () => import('./messages/reviewed/de.json').then((module) => module.default),
     en: () => Promise.resolve(enMessages),
-    'en-XA': () => import('./messages/compiled/en-XA.json').then((module) => module.default),
-    es: () => import('./messages/compiled/es.json').then((module) => module.default),
-    fr: () => import('./messages/compiled/fr.json').then((module) => module.default),
-    gu: () => import('./messages/compiled/gu.json').then((module) => module.default),
-    hi: () => import('./messages/compiled/hi.json').then((module) => module.default),
-    ja: () => import('./messages/compiled/ja.json').then((module) => module.default),
-    kn: () => import('./messages/compiled/kn.json').then((module) => module.default),
-    ml: () => import('./messages/compiled/ml.json').then((module) => module.default),
-    mr: () => import('./messages/compiled/mr.json').then((module) => module.default),
-    or: () => import('./messages/compiled/or.json').then((module) => module.default),
-    pa: () => import('./messages/compiled/pa.json').then((module) => module.default),
-    pt: () => import('./messages/compiled/pt.json').then((module) => module.default),
-    sa: () => import('./messages/compiled/sa.json').then((module) => module.default),
-    te: () => import('./messages/compiled/te.json').then((module) => module.default),
-    ur: () => import('./messages/compiled/ur.json').then((module) => module.default),
-    zh: () => import('./messages/compiled/zh.json').then((module) => module.default),
+    'en-XA': () => import('./messages/reviewed/en-XA.json').then((module) => module.default),
+    es: () => import('./messages/reviewed/es.json').then((module) => module.default),
+    fr: () => import('./messages/reviewed/fr.json').then((module) => module.default),
+    gu: () => import('./messages/reviewed/gu.json').then((module) => module.default),
+    hi: () => import('./messages/reviewed/hi.json').then((module) => module.default),
+    ja: () => import('./messages/reviewed/ja.json').then((module) => module.default),
+    kn: () => import('./messages/reviewed/kn.json').then((module) => module.default),
+    ml: () => import('./messages/reviewed/ml.json').then((module) => module.default),
+    mr: () => import('./messages/reviewed/mr.json').then((module) => module.default),
+    or: () => import('./messages/reviewed/or.json').then((module) => module.default),
+    pa: () => import('./messages/reviewed/pa.json').then((module) => module.default),
+    pt: () => import('./messages/reviewed/pt.json').then((module) => module.default),
+    sa: () => import('./messages/reviewed/sa.json').then((module) => module.default),
+    te: () => import('./messages/reviewed/te.json').then((module) => module.default),
+    ur: () => import('./messages/reviewed/ur.json').then((module) => module.default),
+    zh: () => import('./messages/reviewed/zh.json').then((module) => module.default),
 };
 
 const catalogPromises = {};

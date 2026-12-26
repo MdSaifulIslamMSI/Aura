@@ -70,7 +70,7 @@ const resolveAppChunk = (id) => {
   const localePackMatch = id.match(/\/src\/config\/marketMessagePacks\/([a-z-]+)\.js$/);
   if (localePackMatch?.[1]) return `market-locale-${localePackMatch[1]}`;
 
-  const icuCatalogMatch = id.match(/\/src\/i18n\/messages\/compiled\/([a-z-]+)\.json$/i);
+  const icuCatalogMatch = id.match(/\/src\/i18n\/messages\/reviewed\/([a-z-]+)\.json$/i);
   if (icuCatalogMatch?.[1]) return `icu-locale-${icuCatalogMatch[1].toLowerCase()}`;
 
   const matchedAdminChunk = ADMIN_CHUNK_MATCHERS.find(({ pattern }) => pattern.test(id));

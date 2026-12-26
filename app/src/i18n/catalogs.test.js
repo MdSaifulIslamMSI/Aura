@@ -6,7 +6,7 @@ describe('catalogs', () => {
         vi.unstubAllEnvs();
     });
 
-    it('synchronously exposes the compiled English catalog', () => {
+    it('synchronously exposes the English catalog', () => {
         expect(catalogs.en).toBeTypeOf('object');
         expect(Object.keys(catalogs.en).length).toBeGreaterThan(100);
         expect(catalogs.en['accessibility.hidePassword']).toBe('Hide password');

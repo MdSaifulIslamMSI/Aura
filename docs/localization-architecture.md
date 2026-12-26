@@ -13,8 +13,7 @@ remain compatibility inputs for computed keys and non-reviewed locales only.
 | Market selection | Country, browse currency, language, locale, and direction | `app/src/context/MarketContext.jsx`, `app/src/config/marketConfig.js` |
 | Stable UI registry | Generated descriptors for reviewed literal interface copy | `app/src/i18n/messages/stableUiMessages.js` |
 | Stable UI adapter | Formats registered ICU messages and delegates only unknown runtime compatibility values | `app/src/i18n/useStableIcuMessages.js` |
-| Reviewed ICU catalog | Translator-reviewed stable copy with plural, date, and number semantics | `app/src/i18n/messages/reviewed/*.json` |
-| Compiled ICU catalog | Runtime-ready FormatJS catalogs | `app/src/i18n/messages/compiled/*.json` |
+| Reviewed and runtime ICU catalog | Translator-reviewed, runtime-ready FormatJS ICU copy with plural, date, and number semantics | `app/src/i18n/messages/reviewed/*.json` |
 | Legacy compatibility | Non-reviewed-locale fallback and explicit runtime enum compatibility only | `app/src/config/marketMessagePacks/*.js`, `app/src/utils/enumLocalization.js` |
 | Dynamic translation | Optional provider-backed translation for dynamic content only | `app/src/services/runtimeTranslation.js`, `server/services/translation/` |
 | QA | Generation drift, ICU compile, glossary rules, locale checks, visual and accessibility smoke | `scripts/i18n/`, `app/scripts/i18n/`, `app/e2e/locale.*.spec.js` |

@@ -33,7 +33,6 @@ Start with these files:
 
 Treat these as deterministic machine artifacts rather than primary review text:
 
-- `app/src/i18n/messages/compiled/*.json`
 - `app/src/i18n/quality/humanReviewQueue.json`
 - `app/src/i18n/quality/nativeReviewAudit.json`
 

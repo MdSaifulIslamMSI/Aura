@@ -328,7 +328,7 @@ const AssistantPage = () => {
 
         return `user:${identity}`;
     }, [currentUser?.email, currentUser?.uid, dbUser?._id, isAuthLoading, isAuthenticated]);
-    // Mode ids are not in the compiled catalogs yet; the stable helper falls
+    // Mode ids are not in the reviewed catalogs yet; the stable helper falls
     // back to the English copy silently instead of logging formatjs errors.
     const modeCopy = MODE_COPY[mode] || MODE_COPY.explore;
     const modeLabel = stableT(modeCopy.id, {}, modeCopy.defaultMessage);
