@@ -6,9 +6,9 @@ This report proves the large human-review queue is compressed without dropping a
 
 - Stable UI candidates discovered: 398
 - Uncovered stable UI candidates: 0
-- Locale key coverage: 100% (105882/105882 required locale/message pairs)
+- Locale key coverage: 100% (104244/104244 required locale/message pairs)
 - Required locales: 21
-- Source message keys: 5042
+- Source message keys: 4964
 - Missing locale/message pairs: 0
 - Empty locale/message pairs: 0
 - Duplicate review locale/id pairs: 0
@@ -16,12 +16,12 @@ This report proves the large human-review queue is compressed without dropping a
 
 ## Breakthrough Result
 
-- Total tracked review pairs preserved: 90542
-- Unique review locale/id pairs: 90542
+- Total tracked review pairs preserved: 89360
+- Unique review locale/id pairs: 89360
 - Actionable grouped queue entries: 129
 - Actionable affected locale/message pairs: 1030
-- Native-review audit grouped entries: 4471
-- Native-review audit affected locale/message pairs: 89512
+- Native-review audit grouped entries: 4396
+- Native-review audit affected locale/message pairs: 88330
 
 Actionable queue entries are unresolved English fallback or safety-review items. Native-review audit entries are structurally valid promotions kept visible for locale signoff without blocking machine QA.
 
@@ -75,25 +75,25 @@ Actionable queue entries are unresolved English fallback or safety-review items.
 
 | Locale | Affected pairs |
 | --- | ---: |
-| bn | 3683 |
-| hi | 3683 |
-| te | 4991 |
-| mr | 4995 |
-| ur | 3678 |
-| gu | 4993 |
-| pa | 4994 |
-| ml | 4996 |
-| kn | 4992 |
-| or | 4993 |
-| as | 4997 |
-| sa | 4994 |
-| es | 4969 |
-| fr | 4960 |
-| de | 4947 |
-| ar | 3684 |
-| ja | 4991 |
-| pt | 4978 |
-| zh | 4994 |
+| bn | 3680 |
+| hi | 3680 |
+| te | 4913 |
+| mr | 4917 |
+| ur | 3675 |
+| gu | 4915 |
+| pa | 4916 |
+| ml | 4918 |
+| kn | 4914 |
+| or | 4915 |
+| as | 4919 |
+| sa | 4916 |
+| es | 4891 |
+| fr | 4882 |
+| de | 4869 |
+| ar | 3681 |
+| ja | 4913 |
+| pt | 4900 |
+| zh | 4916 |
 
 ## Files
 

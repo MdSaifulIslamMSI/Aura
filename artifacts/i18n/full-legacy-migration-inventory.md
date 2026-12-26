@@ -1,17 +1,17 @@
 # Complete Legacy ICU Migration Inventory
 
-Generated: 2026-11-13T17:00:00.896Z
+Generated: 2026-12-26T10:29:44.271Z
 
 Complete pre-migration inventory for legacy market-pack t() usage. Stable UI literals are ICU migration candidates. Dynamic lookups, runtime content, pack internals, and test harness calls remain explicit review buckets.
 
 ## Summary
 
-- Source files scanned: 541
+- Source files scanned: 537
 - Tracked files: 153
 - Production files with stable literal UI copy: 100
-- Production stable literal references: 4110
-- Unique production stable IDs: 3704
-- Dynamic lookup references requiring manual review: 19
+- Production stable literal references: 4106
+- Unique production stable IDs: 3701
+- Dynamic lookup references requiring manual review: 18
 - Runtime enum compatibility references: 1
 - Runtime-content translation files: 18
 - Runtime enum compatibility files: 1
@@ -71,7 +71,7 @@ These production references are eligible for reviewed ICU catalog migration.
 | medium | `app/src/pages/ProductDetails/index.jsx` | 108 | 98 | 0 | runtime-content-nearby |
 | medium | `app/src/pages/Home/index.jsx` | 97 | 84 | 0 | stable-ui |
 | medium | `app/src/components/shared/GlobalSearchBar.jsx` | 55 | 53 | 0 | runtime-content-nearby |
-| medium | `app/src/components/layout/Navbar/index.jsx` | 77 | 50 | 1 | stable-ui |
+| medium | `app/src/components/layout/Navbar/index.jsx` | 73 | 47 | 0 | stable-ui |
 | medium | `app/src/pages/AICompare/index.jsx` | 45 | 45 | 2 | stable-ui |
 | medium | `app/src/components/features/product/Filters/index.jsx` | 38 | 34 | 0 | stable-ui |
 | medium | `app/src/components/features/chat/MessageItem.jsx` | 32 | 32 | 5 | stable-ui |
@@ -144,7 +144,6 @@ These computed keys stay outside automatic migration until manually reviewed.
 | `app/src/components/layout/Footer/index.jsx` | 196 | StableText id is computed and requires manual review. |
 | `app/src/components/layout/Footer/index.jsx` | 199 | StableText id is computed and requires manual review. |
 | `app/src/components/layout/Footer/index.jsx` | 207 | StableText id is computed and requires manual review. |
-| `app/src/components/layout/Navbar/index.jsx` | 386 | First t() argument is computed or interpolated and requires manual review. |
 | `app/src/i18n/StableText.jsx` | 6 | First t() argument is computed or interpolated and requires manual review. |
 | `app/src/pages/AICompare/index.jsx` | 89 | First t() argument is computed or interpolated and requires manual review. |
 | `app/src/pages/AICompare/index.jsx` | 360 | First t() argument is computed or interpolated and requires manual review. |

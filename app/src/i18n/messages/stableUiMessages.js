@@ -6843,11 +6843,6 @@ export const stableUiMessages = defineMessages({
         defaultMessage: "Lift the current brief into voice and keep the shopping context intact.",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
-    "common.jsx.text.live.runtimes.ae649138": {
-        id: "common.jsx.text.live.runtimes.ae649138",
-        defaultMessage: "Live runtimes",
-        description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
-    },
     "common.jsx.text.live.video.24b6b896": {
         id: "common.jsx.text.live.video.24b6b896",
         defaultMessage: "Live Video",
@@ -11286,16 +11281,6 @@ export const stableUiMessages = defineMessages({
     "nav.openProfileMenu": {
         id: "nav.openProfileMenu",
         defaultMessage: "Open profile menu",
-        description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
-    },
-    "nav.openRuntimeTarget": {
-        id: "nav.openRuntimeTarget",
-        defaultMessage: "Open {label}",
-        description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
-    },
-    "nav.openRuntimeTargetFromAccountMenu": {
-        id: "nav.openRuntimeTargetFromAccountMenu",
-        defaultMessage: "Open {label} from account menu",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
     "nav.orders": {
