@@ -13,39 +13,39 @@ This report is the per-language quality gate for the reviewed ICU catalog system
 ## Summary
 
 - Required locales: 21
-- Source ICU message keys: 4964
+- Source ICU message keys: 4965
 - Stable UI scanner candidates: 398
 - Uncovered stable UI scanner candidates: 0
 - Blocking mechanical quality rows: 0
 - Final native-quality rows not ready: 19
 - Actionable review pairs tracked: 1030
-- Native signoff pairs tracked: 88330
+- Native signoff pairs tracked: 88349
 
 ## Per-Language Status
 
 | Locale | Mechanical gate | Final quality | Native status | Required messages | Exact English fallbacks | Untracked fallbacks | Actionable review pairs | Native audit pairs | Native letters, translated non-fallback text | Native letters, confirmed text |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| en | PASS | SOURCE | source | 4964 | 0 | 0 | 0 | 0 | n/a | n/a |
-| bn | PASS | NOT_FINAL | translation-repair-required | 4964 | 30 | 0 | 45 | 3680 | 97.5% (4919/4919) | 96.5% (1239/1239) |
-| hi | PASS | NOT_FINAL | translation-repair-required | 4964 | 30 | 0 | 45 | 3680 | 97.4% (4919/4919) | 95.8% (1239/1239) |
-| te | PASS | NOT_FINAL | translation-repair-required | 4964 | 36 | 0 | 51 | 4913 | 97.2% (4913/4913) | n/a (0 messages) |
-| mr | PASS | NOT_FINAL | translation-repair-required | 4964 | 32 | 0 | 47 | 4917 | 97.5% (4917/4917) | n/a (0 messages) |
-| ur | PASS | NOT_FINAL | translation-repair-required | 4964 | 35 | 0 | 50 | 3675 | 98.1% (4914/4914) | 97.4% (1239/1239) |
-| gu | PASS | NOT_FINAL | translation-repair-required | 4964 | 34 | 0 | 49 | 4915 | 97.3% (4915/4915) | n/a (0 messages) |
-| pa | PASS | NOT_FINAL | translation-repair-required | 4964 | 33 | 0 | 48 | 4916 | 97.3% (4916/4916) | n/a (0 messages) |
-| ml | PASS | NOT_FINAL | translation-repair-required | 4964 | 31 | 0 | 46 | 4918 | 98.0% (4918/4918) | n/a (0 messages) |
-| kn | PASS | NOT_FINAL | translation-repair-required | 4964 | 35 | 0 | 50 | 4914 | 97.5% (4914/4914) | n/a (0 messages) |
-| or | PASS | NOT_FINAL | translation-repair-required | 4964 | 34 | 0 | 49 | 4915 | 96.3% (4914/4915) | n/a (0 messages) |
-| as | PASS | NOT_FINAL | translation-repair-required | 4964 | 30 | 0 | 45 | 4919 | 97.3% (4918/4919) | n/a (0 messages) |
-| sa | PASS | NOT_FINAL | translation-repair-required | 4964 | 33 | 0 | 48 | 4916 | 96.8% (4914/4916) | n/a (0 messages) |
-| es | PASS | NOT_FINAL | translation-repair-required | 4964 | 69 | 0 | 73 | 4891 | n/a | n/a |
-| fr | PASS | NOT_FINAL | translation-repair-required | 4964 | 80 | 0 | 82 | 4882 | n/a | n/a |
-| de | PASS | NOT_FINAL | translation-repair-required | 4964 | 99 | 0 | 95 | 4869 | n/a | n/a |
-| ar | PASS | NOT_FINAL | translation-repair-required | 4964 | 29 | 0 | 44 | 3681 | 97.8% (4917/4920) | 96.9% (1239/1239) |
-| ja | PASS | NOT_FINAL | translation-repair-required | 4964 | 36 | 0 | 51 | 4913 | 93.0% (4912/4913) | n/a (0 messages) |
-| pt | PASS | NOT_FINAL | translation-repair-required | 4964 | 61 | 0 | 64 | 4900 | n/a | n/a |
-| zh | PASS | NOT_FINAL | translation-repair-required | 4964 | 33 | 0 | 48 | 4916 | 94.4% (4916/4916) | n/a (0 messages) |
-| en-XA | PASS | PSEUDO_LOCALE | pseudo-locale | 4964 | 0 | 0 | 0 | 0 | n/a | n/a |
+| en | PASS | SOURCE | source | 4965 | 0 | 0 | 0 | 0 | n/a | n/a |
+| bn | PASS | NOT_FINAL | translation-repair-required | 4965 | 30 | 0 | 45 | 3681 | 97.5% (4920/4920) | 96.5% (1239/1239) |
+| hi | PASS | NOT_FINAL | translation-repair-required | 4965 | 30 | 0 | 45 | 3681 | 97.4% (4920/4920) | 95.8% (1239/1239) |
+| te | PASS | NOT_FINAL | translation-repair-required | 4965 | 36 | 0 | 51 | 4914 | 97.2% (4914/4914) | n/a (0 messages) |
+| mr | PASS | NOT_FINAL | translation-repair-required | 4965 | 32 | 0 | 47 | 4918 | 97.5% (4918/4918) | n/a (0 messages) |
+| ur | PASS | NOT_FINAL | translation-repair-required | 4965 | 35 | 0 | 50 | 3676 | 98.1% (4915/4915) | 97.4% (1239/1239) |
+| gu | PASS | NOT_FINAL | translation-repair-required | 4965 | 34 | 0 | 49 | 4916 | 97.3% (4916/4916) | n/a (0 messages) |
+| pa | PASS | NOT_FINAL | translation-repair-required | 4965 | 33 | 0 | 48 | 4917 | 97.3% (4917/4917) | n/a (0 messages) |
+| ml | PASS | NOT_FINAL | translation-repair-required | 4965 | 31 | 0 | 46 | 4919 | 98.0% (4919/4919) | n/a (0 messages) |
+| kn | PASS | NOT_FINAL | translation-repair-required | 4965 | 35 | 0 | 50 | 4915 | 97.5% (4915/4915) | n/a (0 messages) |
+| or | PASS | NOT_FINAL | translation-repair-required | 4965 | 34 | 0 | 49 | 4916 | 96.3% (4915/4916) | n/a (0 messages) |
+| as | PASS | NOT_FINAL | translation-repair-required | 4965 | 30 | 0 | 45 | 4920 | 97.3% (4919/4920) | n/a (0 messages) |
+| sa | PASS | NOT_FINAL | translation-repair-required | 4965 | 33 | 0 | 48 | 4917 | 96.8% (4915/4917) | n/a (0 messages) |
+| es | PASS | NOT_FINAL | translation-repair-required | 4965 | 69 | 0 | 73 | 4892 | n/a | n/a |
+| fr | PASS | NOT_FINAL | translation-repair-required | 4965 | 80 | 0 | 82 | 4883 | n/a | n/a |
+| de | PASS | NOT_FINAL | translation-repair-required | 4965 | 99 | 0 | 95 | 4870 | n/a | n/a |
+| ar | PASS | NOT_FINAL | translation-repair-required | 4965 | 29 | 0 | 44 | 3682 | 97.8% (4918/4921) | 96.9% (1239/1239) |
+| ja | PASS | NOT_FINAL | translation-repair-required | 4965 | 36 | 0 | 51 | 4914 | 93.0% (4913/4914) | n/a (0 messages) |
+| pt | PASS | NOT_FINAL | translation-repair-required | 4965 | 61 | 0 | 64 | 4901 | n/a | n/a |
+| zh | PASS | NOT_FINAL | translation-repair-required | 4965 | 33 | 0 | 48 | 4917 | 94.4% (4917/4917) | n/a (0 messages) |
+| en-XA | PASS | PSEUDO_LOCALE | pseudo-locale | 4965 | 0 | 0 | 0 | 0 | n/a | n/a |
 
 ## Interpretation
 
