@@ -15,7 +15,14 @@ const path = require('path');
 const readline = require('readline');
 const sharp = require('sharp');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
-const { DEFAULT_FINAL_TARGETS, isMobileDeviceSubcategory, normalizeAmazonImageUrl } = require('./lib/amazonCatalogCuration');
+const {
+    CATALOG_BASE_CURRENCY,
+    CATALOG_SOURCE_CURRENCY,
+    DEFAULT_FINAL_TARGETS,
+    DEFAULT_USD_TO_INR_RATE,
+    isMobileDeviceSubcategory,
+    normalizeAmazonImageUrl,
+} = require('./lib/amazonCatalogCuration');
 
 const FINAL_TARGETS = {
     ...DEFAULT_FINAL_TARGETS,
@@ -151,6 +158,9 @@ const readInputRows = async () => {
         totalRows += 1;
         if (!rowsByCategory.has(row.category)) continue;
         if (!row.externalId || !row.image) continue;
+        if (row.priceCurrency !== CATALOG_BASE_CURRENCY) {
+            throw new Error(`Curated catalog row ${row.externalId} must store price in ${CATALOG_BASE_CURRENCY}; re-run curate_amazon_reviews_catalog.js first.`);
+        }
         rowsByCategory.get(row.category).push(row);
     }
     totalRows += 0;
@@ -295,6 +305,11 @@ const main = async () => {
         outputSha256,
         outputBytes: fs.statSync(OUTPUT_PATH).size,
         finalTargets: FINAL_TARGETS,
+        priceConversion: inputManifest?.priceConversion || {
+            sourceCurrency: CATALOG_SOURCE_CURRENCY,
+            baseCurrency: CATALOG_BASE_CURRENCY,
+            usdToInrRate: DEFAULT_USD_TO_INR_RATE,
+        },
         counts: categoryCounts,
         totalAccepted: acceptedRows.length,
         totalInputCandidates: Object.values(rowsByCategory).reduce((sum, rows) => sum + rows.length, 0),

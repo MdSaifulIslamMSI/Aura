@@ -19,13 +19,17 @@ const path = require('path');
 const {
     AMAZON_REVIEWS_DATASET,
     AMAZON_REVIEWS_SOURCE_URL,
+    CATALOG_BASE_CURRENCY,
+    CATALOG_SOURCE_CURRENCY,
     DEFAULT_FINAL_TARGETS,
+    DEFAULT_USD_TO_INR_RATE,
     LAPTOP_DATASET,
     LAPTOP_DATASET_SOURCE_URL,
     SOURCE_FILES,
     buildCuratedCandidate,
     cleanText,
     isMobileDeviceSubcategory,
+    normalizeUsdToInrRate,
 } = require('./lib/amazonCatalogCuration');
 
 const HF_TREE_URL = `https://huggingface.co/api/datasets/${AMAZON_REVIEWS_DATASET}/tree/main/raw/meta_categories?limit=100`;
@@ -33,6 +37,7 @@ const HF_FILE_BASE = `https://huggingface.co/datasets/${AMAZON_REVIEWS_DATASET}/
 const DATASETS_SERVER_FILTER = 'https://datasets-server.huggingface.co/filter';
 const CHUNK_BYTES = Number(process.env.CATALOG_CHUNK_BYTES || 2 * 1024 * 1024);
 const COLLECT_BUFFER_RATIO = Number(process.env.CATALOG_COLLECT_BUFFER_RATIO || 1.18);
+const USD_TO_INR_RATE = normalizeUsdToInrRate(process.env.CATALOG_USD_TO_INR_RATE, DEFAULT_USD_TO_INR_RATE);
 const MIN_TARGET_OVERRIDES = process.env.CATALOG_TARGETS ? JSON.parse(process.env.CATALOG_TARGETS) : null;
 const FINAL_TARGETS = { ...DEFAULT_FINAL_TARGETS, ...(MIN_TARGET_OVERRIDES || {}) };
 const BUFFER_TARGETS = Object.fromEntries(
@@ -174,7 +179,7 @@ const main = async () => {
 
     const registerCandidate = async (sourceKey, record) => {
         progress.rows += 1;
-        const candidate = buildCuratedCandidate({ source: sourceKey, record });
+        const candidate = buildCuratedCandidate({ source: sourceKey, record, usdToInrRate: USD_TO_INR_RATE });
         if (candidate.error) {
             errorsByReason[candidate.error] = (errorsByReason[candidate.error] || 0) + 1;
             return;
@@ -346,6 +351,11 @@ const main = async () => {
         elapsedMs: Date.now() - startedAt,
         finalTargets: FINAL_TARGETS,
         bufferTargets: BUFFER_TARGETS,
+        priceConversion: {
+            sourceCurrency: CATALOG_SOURCE_CURRENCY,
+            baseCurrency: CATALOG_BASE_CURRENCY,
+            usdToInrRate: USD_TO_INR_RATE,
+        },
         collected: counts,
         totalCollected,
         scannedBytesBySource,

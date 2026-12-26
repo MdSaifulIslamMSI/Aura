@@ -9,6 +9,11 @@ const AMAZON_REVIEWS_DATASET = 'McAuley-Lab/Amazon-Reviews-2023';
 const AMAZON_REVIEWS_SOURCE_URL = `https://huggingface.co/datasets/${AMAZON_REVIEWS_DATASET}`;
 const LAPTOP_DATASET = 'naga-jay/amazon-laptop-product-catalog';
 const LAPTOP_DATASET_SOURCE_URL = `https://huggingface.co/datasets/${LAPTOP_DATASET}`;
+// Source metadata prices are USD; the storefront, market filters, and checkout
+// all treat Product.price as the platform base currency (INR).
+const CATALOG_SOURCE_CURRENCY = 'USD';
+const CATALOG_BASE_CURRENCY = 'INR';
+const DEFAULT_USD_TO_INR_RATE = 92.88405;
 
 const DEFAULT_FINAL_TARGETS = Object.freeze({
     'Mobiles': 750,
@@ -95,6 +100,17 @@ const parsePrice = (value) => {
     const parsed = Number(text);
     if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 100000) return null;
     return Number(parsed.toFixed(2));
+};
+
+const normalizeUsdToInrRate = (value, fallback = DEFAULT_USD_TO_INR_RATE) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const convertUsdPriceToInr = (priceUsd, rate = DEFAULT_USD_TO_INR_RATE) => {
+    const amount = Number(priceUsd);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    return Number((amount * normalizeUsdToInrRate(rate)).toFixed(2));
 };
 
 const toFiniteNumber = (value, fallback = 0) => {
@@ -367,7 +383,7 @@ const stableStockFor = (externalId) => {
     return 24 + (hash % 67);
 };
 
-const buildCuratedCandidate = ({ source, record }) => {
+const buildCuratedCandidate = ({ source, record, usdToInrRate = DEFAULT_USD_TO_INR_RATE }) => {
     if (!record || typeof record !== 'object') return { error: 'EMPTY_RECORD' };
     const category = classifyAmazonCategory({ source, record });
     if (!category) return { error: 'UNSUPPORTED_CATEGORY' };
@@ -397,8 +413,9 @@ const buildCuratedCandidate = ({ source, record }) => {
     const image = pickImageUrl(record.images);
     if (!image) return { error: 'MISSING_IMAGE' };
 
-    const price = parsePrice(record.price);
-    if (!price) return { error: 'INVALID_PRICE' };
+    const sourcePriceUsd = parsePrice(record.price);
+    const price = convertUsdPriceToInr(sourcePriceUsd, usdToInrRate);
+    if (!sourcePriceUsd || !price) return { error: 'INVALID_PRICE' };
 
     const rating = toFiniteNumber(record.average_rating, 0);
     if (rating < 4 || rating > 5) return { error: 'LOW_RATING' };
@@ -417,6 +434,8 @@ const buildCuratedCandidate = ({ source, record }) => {
             category,
             subCategory,
             price,
+            priceCurrency: CATALOG_BASE_CURRENCY,
+            sourcePriceUsd,
             rating: Number(rating.toFixed(1)),
             ratingCount,
             description,
@@ -436,9 +455,13 @@ module.exports = {
     LAPTOP_DATASET_SOURCE_URL,
     DEFAULT_FINAL_TARGETS,
     SOURCE_FILES,
+    CATALOG_SOURCE_CURRENCY,
+    CATALOG_BASE_CURRENCY,
+    DEFAULT_USD_TO_INR_RATE,
     buildCuratedCandidate,
     classifyAmazonCategory,
     cleanText,
+    convertUsdPriceToInr,
     extractBrand,
     extractHighlights,
     extractSpecifications,
@@ -448,6 +471,7 @@ module.exports = {
     isUsableBrand,
     normalizeAmazonImageUrl,
     normalizePublisher,
+    normalizeUsdToInrRate,
     normalizeStore,
     parseLooseValue,
     parsePrice,

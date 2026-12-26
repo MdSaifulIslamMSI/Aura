@@ -6,6 +6,7 @@ const {
     buildCuratedCandidate,
     classifyAmazonCategory,
     cleanText,
+    convertUsdPriceToInr,
     extractHighlights,
     extractSpecifications,
     isMobileDeviceSubcategory,
@@ -54,6 +55,15 @@ describe('amazonCatalogCuration helpers', () => {
         expect(parsePrice('free')).toBeNull();
         expect(parsePrice(0)).toBeNull();
         expect(parsePrice(-5)).toBeNull();
+    });
+
+    test('convertUsdPriceToInr converts source prices into the INR base currency', () => {
+        expect(convertUsdPriceToInr(189.99)).toBe(17647.04);
+        expect(convertUsdPriceToInr(33.18)).toBe(3081.89);
+        expect(convertUsdPriceToInr(189.99, 80)).toBe(15199.2);
+        expect(convertUsdPriceToInr(189.99, 'invalid')).toBe(17647.04);
+        expect(convertUsdPriceToInr(0)).toBeNull();
+        expect(convertUsdPriceToInr(-5)).toBeNull();
     });
 
     test('extractSpecifications keeps brand and real detail fields without inventing a manufacturer', () => {
@@ -172,7 +182,9 @@ describe('amazonCatalogCuration candidate building', () => {
         expect(product.externalId).toBe('B0BYBG1PPD');
         expect(product.category).toBe('Laptops');
         expect(product.brand).toBe('Gateway');
-        expect(product.price).toBe(189.99);
+        expect(product.price).toBe(17647.04);
+        expect(product.priceCurrency).toBe('INR');
+        expect(product.sourcePriceUsd).toBe(189.99);
         expect(product.ratingCount).toBe(15);
         expect(product.sourceDataset).toBe(LAPTOP_DATASET_SOURCE_URL);
         expect(product.description).not.toContain('<p>');
@@ -190,7 +202,8 @@ describe('amazonCatalogCuration candidate building', () => {
         expect(normalized.product.contentQuality.syntheticRejected).toBe(false);
         expect(normalized.product.provenance.trustTier).toBe('verified');
         expect(normalized.product.publishGate.status).toBe('approved');
-        expect(normalized.product.originalPrice).toBe(189.99);
+        expect(normalized.product.price).toBe(17647.04);
+        expect(normalized.product.originalPrice).toBe(17647.04);
         expect(normalized.product.discountPercentage).toBe(0);
     });
 

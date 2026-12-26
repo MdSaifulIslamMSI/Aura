@@ -28,6 +28,7 @@ const { publishCatalogVersion } = require('../services/catalogService');
 const {
     AMAZON_REVIEWS_DATASET,
     AMAZON_REVIEWS_SOURCE_URL,
+    CATALOG_BASE_CURRENCY,
     LAPTOP_DATASET_SOURCE_URL,
 } = require('./lib/amazonCatalogCuration');
 
@@ -85,6 +86,10 @@ const main = async () => {
     if (imageManifest?.outputSha256 && imageManifest.outputSha256 !== sha256) {
         throw new Error('Catalog input sha256 does not match hosted manifest outputSha256');
     }
+    const invalidCurrencyRow = rows.find((row) => row.priceCurrency !== CATALOG_BASE_CURRENCY);
+    if (invalidCurrencyRow) {
+        throw new Error(`Catalog row ${invalidCurrencyRow.externalId || '(unknown)'} must store price in ${CATALOG_BASE_CURRENCY}; refusing to import mixed-currency prices.`);
+    }
 
     await mongoose.connect(process.env.MONGO_URI, {
         serverSelectionTimeoutMS: 30000,
@@ -107,6 +112,17 @@ const main = async () => {
     const existingNumericIds = await Product.distinct('id', { id: { $type: 'number' } });
     const usedIds = new Set(existingNumericIds.map((value) => Number(value)));
     const existingVersionCount = await Product.countDocuments({ catalogVersion: CATALOG_VERSION });
+    // Re-imports into the same catalog version must keep public product ids stable.
+    const existingVersionDocs = await Product.find(
+        { catalogVersion: CATALOG_VERSION },
+        { externalId: 1, source: 1, id: 1 }
+    ).lean();
+    const existingIdsByKey = new Map();
+    for (const doc of existingVersionDocs) {
+        if (doc.externalId && Number.isFinite(Number(doc.id))) {
+            existingIdsByKey.set(`${doc.source || 'provider'}::${doc.externalId}`, Number(doc.id));
+        }
+    }
 
     const totals = { totalRows: rows.length, inserted: 0, updated: 0, skipped: 0, failed: 0 };
     const errors = [];
@@ -138,7 +154,8 @@ const main = async () => {
             ? { ...snapshotManifest, sourceUrl: sourceDataset, sourceRef: sourceDataset }
             : snapshotManifest;
         if (!candidate.id && candidate.externalId) {
-            candidate.id = allocatePublicId(candidate.externalId, usedIds);
+            const existingKey = `${candidate.source || 'provider'}::${candidate.externalId}`;
+            candidate.id = existingIdsByKey.get(existingKey) || allocatePublicId(candidate.externalId, usedIds);
         }
         const normalized = normalizeProductRecord({
             raw: candidate,
