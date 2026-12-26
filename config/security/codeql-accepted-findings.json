@@ -42,6 +42,13 @@
             "dismissedAlert": "2026-10-03T21:06:13Z"
         },
         {
+            "rule": "js/http-to-file-access",
+            "path": "server/scripts/curate_amazon_reviews_catalog.js",
+            "count": 2,
+            "reason": "Intentional operator-run data pipeline: streams public Hugging Face Amazon metadata over HTTPS, validates each row through buildCuratedCandidate, and writes curated JSONL plus a sha256 manifest only to the operator-supplied output path under output/catalog. The artifact is untrusted catalog input that is re-normalized and gated before any production publish; the script is never imported by the server runtime.",
+            "expires": "2027-06-30"
+        },
+        {
             "rule": "js/insufficient-password-hash",
             "path": "server/services/ai/providerRegistry.js",
             "count": 1,
