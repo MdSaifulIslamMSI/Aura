@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
 const OtpSession = require('../models/OtpSession');

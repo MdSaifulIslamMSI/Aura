@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 // Reset the WebAuthn signature counter on a user's trusted-device records.
 //
 // Why this exists: platform authenticators (Windows Hello / TPM) can reset
