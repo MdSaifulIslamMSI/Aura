@@ -165,15 +165,46 @@ describe('migration registry', () => {
             titleKey: { $type: 'string' },
         });
 
-        // Catalog variants may share a cleaned product name...
+        // Catalog variants may share a cleaned product name. Give each row a
+        // distinct external identity so the unrelated unique compound index
+        // (externalId, source, catalogVersion) does not race its own rejection.
+        const identitySuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        await collection.createIndex(
+            { externalId: 1, source: 1, catalogVersion: 1 },
+            { unique: true, sparse: true, name: 'externalId_1_source_1_catalogVersion_1' }
+        );
         await collection.insertMany([
-            { source: 'batch', title: 'Table Lamp', titleKey: 'table lamp' },
-            { source: 'batch', title: 'Table Lamp', titleKey: 'table lamp' },
+            {
+                source: 'batch',
+                externalId: `test-batch-${identitySuffix}-1`,
+                catalogVersion: 1,
+                title: 'Table Lamp',
+                titleKey: 'table lamp',
+            },
+            {
+                source: 'batch',
+                externalId: `test-batch-${identitySuffix}-2`,
+                catalogVersion: 1,
+                title: 'Table Lamp',
+                titleKey: 'table lamp',
+            },
         ]);
         // ...while admin-authored manual products stay unique by name.
-        await collection.insertOne({ source: 'manual', title: 'Table Lamp', titleKey: 'table lamp' });
+        await collection.insertOne({
+            source: 'manual',
+            externalId: `test-manual-${identitySuffix}-1`,
+            catalogVersion: 1,
+            title: 'Table Lamp',
+            titleKey: 'table lamp',
+        });
         await expect(
-            collection.insertOne({ source: 'manual', title: 'Table Lamp', titleKey: 'table lamp' })
+            collection.insertOne({
+                source: 'manual',
+                externalId: `test-manual-${identitySuffix}-2`,
+                catalogVersion: 1,
+                title: 'Table Lamp',
+                titleKey: 'table lamp',
+            })
         ).rejects.toMatchObject({ code: 11000 });
     });
 
