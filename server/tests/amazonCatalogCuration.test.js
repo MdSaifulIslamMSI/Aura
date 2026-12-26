@@ -3,6 +3,7 @@
 const {
     AMAZON_REVIEWS_SOURCE_URL,
     LAPTOP_DATASET_SOURCE_URL,
+    MIN_SOURCE_PRICE_USD,
     buildCuratedCandidate,
     classifyAmazonCategory,
     cleanText,
@@ -15,6 +16,7 @@ const {
     pickImageUrl,
 } = require('../scripts/lib/amazonCatalogCuration');
 const { normalizeProductRecord } = require('../services/catalog/normalizer');
+const { resolveRelevanceTier } = require('../utils/catalogRelevance');
 
 const makeRecord = (overrides = {}) => ({
     parent_asin: 'B0BYBG1PPD',
@@ -224,6 +226,13 @@ describe('amazonCatalogCuration candidate building', () => {
             source: 'laptops',
             record: makeRecord({ price: null }),
         }).error).toBe('INVALID_PRICE');
+        expect(MIN_SOURCE_PRICE_USD).toBe(1);
+        for (const placeholderPrice of ['0.01', '0.42', '0.99']) {
+            expect(buildCuratedCandidate({
+                source: 'laptops',
+                record: makeRecord({ price: placeholderPrice }),
+            }).error).toBe('IMPLAUSIBLE_PRICE');
+        }
         expect(buildCuratedCandidate({
             source: 'laptops',
             record: makeRecord({ details: {}, features: [] }),
@@ -236,6 +245,34 @@ describe('amazonCatalogCuration candidate building', () => {
             source: 'cell',
             record: makeRecord({ categories: ['Cell Phones & Accessories', 'Cases, Holsters & Sleeves'] }),
         }).error).toBe('UNSUPPORTED_CATEGORY');
+    });
+
+    test('relevance tier ranks Mobiles devices ahead of accessory subcategories', () => {
+        expect(resolveRelevanceTier({ category: 'Mobiles', subCategory: 'Cell Phones' })).toBe(1);
+        expect(resolveRelevanceTier({ category: 'Mobiles', subCategory: 'Cell Phones > Prepaid Phones' })).toBe(1);
+        expect(resolveRelevanceTier({ category: 'Mobiles', subCategory: 'Accessories > Automobile Accessories > Cradles' })).toBe(0);
+        expect(resolveRelevanceTier({ category: 'Electronics', subCategory: 'Cell Phones' })).toBe(0);
+        expect(resolveRelevanceTier({ category: 'Mobiles', subCategory: '' })).toBe(0);
+
+        const normalized = normalizeProductRecord({
+            raw: {
+                title: 'Samsung Galaxy S24 Smartphone',
+                brand: 'Samsung',
+                category: 'Mobiles',
+                subCategory: 'Cell Phones',
+                price: 69999,
+                description: 'A grounded, factual catalog description for a current-generation smartphone listing.',
+                image: 'https://dip82eloip5zb.cloudfront.net/catalog/products/B0TESTPHONE.jpg',
+                highlights: ['Flagship camera'],
+                specifications: [{ key: 'Brand', value: 'Samsung' }, { key: 'Model', value: 'S24' }, { key: 'Color', value: 'Black' }],
+                rating: 4.6,
+                ratingCount: 100,
+            },
+            defaultSource: 'provider',
+            catalogVersion: 'catalog-test',
+            sourceRef: 'test',
+        });
+        expect(normalized.product.relevanceTier).toBe(1);
     });
 
     test('official dataset rows carry the Amazon Reviews dataset source', () => {

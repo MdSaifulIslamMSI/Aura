@@ -836,7 +836,7 @@ const resolveSort = (sortBy) => {
         case 'rating': return { rating: -1, _id: -1 };
         case 'discount': return { discountPercentage: -1, _id: -1 };
         case 'relevance':
-        default: return { ratingCount: -1, _id: -1 };
+        default: return { relevanceTier: -1, ratingCount: -1, _id: -1 };
     }
 };
 

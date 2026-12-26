@@ -9,14 +9,14 @@ const indexNames = (model) => model.schema.indexes()
 
 // DB-free schema assertion suite (same pattern as accountCenterIndexes.test.js):
 // guards the sort-covering compounds that catalog listing performance depends
-// on. catalogService.resolveSort() sorts {ratingCount:-1,_id:-1} by default and
-// every catalog read filters on the (isPublished, catalogVersion) prefix, so
-// losing any of these silently reintroduces in-memory blocking sorts over the
-// whole published collection.
+// on. catalogService.resolveSort() sorts {relevanceTier:-1,ratingCount:-1,_id:-1}
+// by default and every catalog read filters on the (isPublished,
+// catalogVersion) prefix, so losing any of these silently reintroduces
+// in-memory blocking sorts over the whole published collection.
 describe('product catalog sort-covering indexes', () => {
     test('declares a compound index for every catalog list sort key', () => {
         expect(indexNames(Product)).toEqual(expect.arrayContaining([
-            'isPublished_1_catalogVersion_1_ratingCount_-1__id_-1',
+            'isPublished_1_catalogVersion_1_relevanceTier_-1_ratingCount_-1__id_-1',
             'isPublished_1_catalogVersion_1_rating_-1__id_-1',
             'isPublished_1_catalogVersion_1_discountPercentage_-1__id_-1',
             'isPublished_1_catalogVersion_1_price_-1__id_-1',

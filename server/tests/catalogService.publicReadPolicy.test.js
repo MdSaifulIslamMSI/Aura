@@ -218,7 +218,7 @@ describe('catalogService public read policy', () => {
             includeSponsored: 'false',
         });
 
-        expect(recordingQuery.calls.sort).toEqual([{ ratingCount: -1, _id: -1 }]);
+        expect(recordingQuery.calls.sort).toEqual([{ relevanceTier: -1, ratingCount: -1, _id: -1 }]);
         expect(recordingQuery.calls.skip).toEqual([24]);
         expect(recordingQuery.calls.limit).toEqual([12]);
         expect(result.products.map((product) => product.id)).toEqual([101, 102]);
@@ -244,7 +244,7 @@ describe('catalogService public read policy', () => {
             includeSponsored: 'false',
         });
 
-        expect(recordingQuery.calls.sort).toEqual([{ ratingCount: -1, _id: -1 }]);
+        expect(recordingQuery.calls.sort).toEqual([{ relevanceTier: -1, ratingCount: -1, _id: -1 }]);
         expect(recordingQuery.calls.skip).toEqual([12]);
         expect(recordingQuery.calls.limit).toEqual([12]);
         expect(result.products.map((product) => product.id)).toEqual([201]);

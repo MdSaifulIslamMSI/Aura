@@ -20,6 +20,7 @@ const {
     CATALOG_SOURCE_CURRENCY,
     DEFAULT_FINAL_TARGETS,
     DEFAULT_USD_TO_INR_RATE,
+    MIN_SOURCE_PRICE_USD,
     isMobileDeviceSubcategory,
     normalizeAmazonImageUrl,
 } = require('./lib/amazonCatalogCuration');
@@ -160,6 +161,9 @@ const readInputRows = async () => {
         if (!row.externalId || !row.image) continue;
         if (row.priceCurrency !== CATALOG_BASE_CURRENCY) {
             throw new Error(`Curated catalog row ${row.externalId} must store price in ${CATALOG_BASE_CURRENCY}; re-run curate_amazon_reviews_catalog.js first.`);
+        }
+        if (Number(row.sourcePriceUsd) < MIN_SOURCE_PRICE_USD) {
+            throw new Error(`Curated catalog row ${row.externalId} has implausible source price $${row.sourcePriceUsd}; re-run curate_amazon_reviews_catalog.js first.`);
         }
         rowsByCategory.get(row.category).push(row);
     }
