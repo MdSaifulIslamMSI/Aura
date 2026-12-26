@@ -4,6 +4,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const vm = require('vm');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const renderScript = path.join(repoRoot, 'scripts', 'aws', 'render-cloudfront-security-config.mjs');
@@ -117,10 +118,7 @@ describe('CloudFront storefront security headers', () => {
             Value: headers.get('Cross-Origin-Opener-Policy'),
             Override: true,
         });
-        expect(custom.get('Cross-Origin-Resource-Policy')).toEqual({
-            Value: headers.get('Cross-Origin-Resource-Policy'),
-            Override: true,
-        });
+        expect(custom.has('Cross-Origin-Resource-Policy')).toBe(false);
         expect(custom.get('Permissions-Policy')).toEqual({
             Value: headers.get('Permissions-Policy'),
             Override: true,
@@ -130,6 +128,27 @@ describe('CloudFront storefront security headers', () => {
             'x-amz-server-side-encryption',
             'x-amz-version-id',
         ]);
+    });
+
+    test('viewer-response function keeps HTML same-site and allows cross-origin catalog image embedding', () => {
+        const sandbox = {};
+        vm.runInNewContext(artifacts.functionCode, sandbox);
+        const run = (uri) => {
+            sandbox.__event = { request: { uri }, response: { headers: {} } };
+            vm.runInNewContext('handler(__event)', sandbox);
+            return sandbox.__event.response.headers;
+        };
+
+        const htmlHeaders = run('/assistant');
+        expect(htmlHeaders['content-security-policy']?.value).toBe(contract.csp);
+        expect(htmlHeaders['cross-origin-resource-policy']?.value).toBe('same-site');
+
+        const imageHeaders = run('/catalog/products/B09PPWVQSB.jpg');
+        expect(imageHeaders['content-security-policy']?.value).toBe(contract.csp);
+        expect(imageHeaders['cross-origin-resource-policy']?.value).toBe('cross-origin');
+
+        const assetHeaders = run('/assets/index-abc.js');
+        expect(assetHeaders['cross-origin-resource-policy']?.value).toBe('same-site');
     });
 
     test('bootstrap wires the generated policy and viewer-response CSP function into both create and update paths', () => {
@@ -153,6 +172,8 @@ describe('CloudFront storefront security headers', () => {
         expect(artifacts.cliStdout).toContain('aura-frontend-security-headers');
         expect(artifacts.functionCode.startsWith('function handler(event)')).toBe(true);
         expect(artifacts.functionCode).toContain(JSON.stringify(contract.csp));
+        expect(artifacts.functionCode).toContain('/catalog/');
+        expect(artifacts.functionCode).toContain("'cross-origin'");
         expect(artifacts.policyConfig.Name).toBe('aura-frontend-response-headers');
         expect(artifacts.policyConfig.SecurityHeadersConfig.StrictTransportSecurity.AccessControlMaxAgeSec).toBe(31536000);
         expect(artifacts.policyConfigPath).toBeTruthy();

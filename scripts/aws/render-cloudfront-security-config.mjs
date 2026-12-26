@@ -17,6 +17,7 @@ import {
 // headers policy carries the headers CloudFront models natively.
 export const CLOUDFRONT_RESPONSE_HEADERS_POLICY_MAX_CSP_LENGTH = 1783;
 export const CLOUDFRONT_FUNCTION_MAX_BYTES = 10 * 1024;
+export const CLOUDFRONT_CROSS_ORIGIN_ASSET_PREFIXES = Object.freeze(['/catalog/']);
 export const CLOUDFRONT_REMOVED_ORIGIN_HEADERS = Object.freeze([
     'x-amz-server-side-encryption',
     'x-amz-version-id',
@@ -125,9 +126,17 @@ export const buildCloudFrontSecurityArtifacts = ({
         throw new Error('Canonical X-Content-Type-Options must be nosniff.');
     }
 
+    const resourcePolicy = headerMap.get('Cross-Origin-Resource-Policy');
+    if (!resourcePolicy) {
+        throw new Error('Canonical Cross-Origin-Resource-Policy header is missing.');
+    }
+
+    // Cross-Origin-Resource-Policy is path-aware: catalog images are embedded
+    // by preview/legacy storefront hosts, while HTML and API responses stay
+    // same-site. The viewer-response function injects it so the static response
+    // headers policy cannot override the per-path value.
     const customHeaderNames = [
         'Cross-Origin-Opener-Policy',
-        'Cross-Origin-Resource-Policy',
         'Permissions-Policy',
     ];
     const customHeaders = customHeaderNames
@@ -166,9 +175,22 @@ export const buildCloudFrontSecurityArtifacts = ({
     };
 
     const functionCode = `function handler(event) {
-    var headers = event.response.headers;
+    var response = event.response;
+    var headers = response.headers;
+    var uri = (event.request && event.request.uri) || '';
+    var crossOriginAsset = false;
+    var assetPrefixes = ${JSON.stringify(CLOUDFRONT_CROSS_ORIGIN_ASSET_PREFIXES)};
+    for (var i = 0; i < assetPrefixes.length; i++) {
+        if (uri.indexOf(assetPrefixes[i]) === 0) {
+            crossOriginAsset = true;
+            break;
+        }
+    }
     headers['content-security-policy'] = { value: ${JSON.stringify(csp)} };
-    return event.response;
+    headers['cross-origin-resource-policy'] = {
+        value: crossOriginAsset ? 'cross-origin' : ${JSON.stringify(resourcePolicy)}
+    };
+    return response;
 }
 `;
     if (Buffer.byteLength(functionCode, 'utf8') > CLOUDFRONT_FUNCTION_MAX_BYTES) {
