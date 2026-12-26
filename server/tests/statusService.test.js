@@ -733,14 +733,14 @@ describe('statusService', () => {
             // Simulates the production split-runtime worker whose env points at a
             // different storefront host while the seeded components still store
             // the built-in default check URL.
-            process.env.STATUS_WEB_APP_URL = 'https://dbtrhsolhec1s.cloudfront.net';
+            process.env.STATUS_WEB_APP_URL = 'https://status-preview.example.test';
 
             const defaults = __testables.getDefaultMonitorHostnames();
-            expect(defaults.has('dbtrhsolhec1s.cloudfront.net')).toBe(true);
-            expect(defaults.has('aurapilot.vercel.app')).toBe(true);
+            expect(defaults.has('status-preview.example.test')).toBe(true);
+            expect(defaults.has('dip82eloip5zb.cloudfront.net')).toBe(true);
 
             const allowed = __testables.getAllowedMonitorHosts();
-            expect(allowed.has('aurapilot.vercel.app')).toBe(true);
+            expect(allowed.has('dip82eloip5zb.cloudfront.net')).toBe(true);
         } finally {
             relevantKeys.forEach((key) => {
                 if (original[key] === undefined) delete process.env[key];

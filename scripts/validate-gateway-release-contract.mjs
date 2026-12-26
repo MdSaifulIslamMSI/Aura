@@ -59,12 +59,18 @@ const minimumAnchorPlacements = new Map([
   ['/', 1],
   ['#routes', 1],
   ['#downloads', 1],
-  ['https://aurapilot.vercel.app/admin/aws-control', 2],
-  ['https://github.com/MdSaifulIslamMSI/Aura/releases', 38],
-  ['https://aurapilot.vercel.app', 31],
-  ['https://aurapilot.netlify.app', 1],
-  ['https://dip82eloip5zb.cloudfront.net', 1],
+  ['https://dip82eloip5zb.cloudfront.net/admin/aws-control', 3],
+  ['https://github.com/MdSaifulIslamMSI/Aura/releases', 39],
+  ['https://dip82eloip5zb.cloudfront.net', 33],
 ]);
+
+const retiredStorefrontHosts = [
+  'aurapilot.vercel.app',
+  'aurapilot.netlify.app',
+  'aura-storefront.onrender.com',
+  'aura-storefront.pages.dev',
+  'mdsaifulislammsi.github.io',
+];
 
 const platformLabels = [
   'Ubuntu/Debian deb',
@@ -247,11 +253,9 @@ const validateStaticContract = () => {
     { href: '#routes', text: 'Storefronts' },
     { href: '#downloads', text: 'Downloads' },
     { href: '#contract', text: 'Trust' },
-    { href: 'https://aurapilot.vercel.app', text: 'aurapilot.vercel.app' },
-    { href: 'https://aurapilot.netlify.app', text: 'aurapilot.netlify.app' },
     { href: 'https://dip82eloip5zb.cloudfront.net', text: 'dip82eloip5zb.cloudfront.net' },
     {
-      href: 'https://aurapilot.vercel.app/admin/aws-control',
+      href: 'https://dip82eloip5zb.cloudfront.net/admin/aws-control',
       ariaLabel: 'AWS Control, admin-only',
     },
     { href: releasesPage, text: 'Releases' },
@@ -259,6 +263,13 @@ const validateStaticContract = () => {
 
   for (const route of runtimeRoutes) {
     requireAnchor(anchors, route);
+  }
+
+  for (const anchor of anchors) {
+    const href = getAttribute(anchor, 'href') || '';
+    if (retiredStorefrontHosts.some((host) => href.includes(host))) {
+      throw new Error(`Gateway must not link to retired storefront host: ${href}`);
+    }
   }
 
   if (releaseResolvers.length !== 35) {
@@ -358,7 +369,7 @@ const validateStaticContract = () => {
   }
 
   requireText('gateway/index.html', html, 'One Aura Gateway.');
-  requireText('gateway/index.html', html, 'Every production lane.');
+  requireText('gateway/index.html', html, 'One production storefront.');
   requireIncludes('gateway/index.html', html, 'class="skip-link" href="#main-content"');
   requireIncludes('gateway/index.html', html, '<main id="main-content" tabindex="-1">');
   requireIncludes('gateway/index.html', html, '<footer class="gateway-footer">');

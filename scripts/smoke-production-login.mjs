@@ -5,7 +5,7 @@ import {
     resolveHostedBackendOrigin,
 } from '../app/config/vercelRoutingContract.mjs';
 
-const frontendOrigin = String(process.env.PROD_FRONTEND_URL || 'https://aurapilot.vercel.app').replace(/\/+$/, '');
+const frontendOrigin = String(process.env.PROD_FRONTEND_URL || 'https://dip82eloip5zb.cloudfront.net').replace(/\/+$/, '');
 const hostedBackendOrigin = String(
     process.env.PROD_BACKEND_ORIGIN
     || resolveHostedBackendOrigin(process.env, { allowCommittedFallback: true })

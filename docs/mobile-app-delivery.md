@@ -3,7 +3,7 @@
 Aura Marketplace now ships as Capacitor-based Android and iOS shells on top of the hosted production storefront.
 
 ## Delivery shape
-- Android and iOS apps load the production Aura frontend from `https://aurapilot.vercel.app`.
+- Android and iOS apps load the production Aura frontend from `https://dip82eloip5zb.cloudfront.net`.
 - The native shells exist for installability, native auth support, app-icon presence, and store-ready packaging.
 - Most product/UI changes arrive through the normal frontend deploy, so the mobile binaries do not need to be rebuilt for every web-only change.
 - The public download surface is `https://aura-gateway.vercel.app/`, backed by the dedicated Vercel project `aura-gateway`.

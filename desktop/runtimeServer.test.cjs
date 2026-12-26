@@ -142,7 +142,7 @@ test('desktop validates the hosted browser protocol before opening a request', a
 
     await assert.rejects(
         validateDesktopAuthFrontend({
-            authFrontendOrigin: 'https://aurapilot.vercel.app',
+            authFrontendOrigin: DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN,
             fetchImpl: async () => ({
                 ok: true,
                 url: 'https://evil.example.test/desktop-login',
@@ -391,7 +391,7 @@ test('desktop auth broker completes and consumes a handoff exactly once', () => 
         returnTo: '/checkout?step=payment',
     });
 
-    assert.match(request.url, /^https:\/\/aurapilot\.vercel\.app\/desktop-login\?/);
+    assert.match(request.url, /^https:\/\/dip82eloip5zb\.cloudfront\.net\/desktop-login\?/);
     const desktopAuthUrl = new URL(request.url);
     const handoffParams = new URLSearchParams(desktopAuthUrl.hash.slice(1));
     assert.equal(desktopAuthUrl.searchParams.has('desktopAuthRequest'), true);
@@ -646,7 +646,7 @@ test('desktop auth callback completes the HTTP handoff and consumes its token on
         const request = runtime.createDesktopAuthRequest();
         const handoff = new URLSearchParams(new URL(request.url).hash.slice(1));
         const callbackUrl = handoff.get('desktopAuthCallback');
-        const origin = 'https://aurapilot.vercel.app';
+        const origin = DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN;
 
         const preflight = await fetch(callbackUrl, {
             method: 'OPTIONS',
@@ -783,7 +783,7 @@ test('desktop auth cancellation endpoint enforces CORS and secret authentication
         const handoff = new URLSearchParams(new URL(request.url).hash.slice(1));
         const cancelUrl = new URL(handoff.get('desktopAuthCallback'));
         cancelUrl.pathname = DESKTOP_AUTH_CANCEL_PATH;
-        const origin = 'https://aurapilot.vercel.app';
+        const origin = DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN;
 
         const preflight = await fetch(cancelUrl, {
             method: 'OPTIONS',
@@ -917,12 +917,12 @@ test('desktop auth preflight refuses untrusted origins on the real route', async
             const trusted = await fetch(`http://127.0.0.1:${runtime.port}${path}`, {
                 method: 'OPTIONS',
                 headers: {
-                    Origin: 'https://aurapilot.vercel.app',
+                    Origin: DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN,
                     'Access-Control-Request-Method': 'POST',
                 },
             });
             assert.equal(trusted.status, 204, `${path} must admit its own origin`);
-            assert.equal(trusted.headers.get('access-control-allow-origin'), 'https://aurapilot.vercel.app');
+            assert.equal(trusted.headers.get('access-control-allow-origin'), DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN);
 
             for (const untrusted of ['https://evil.example', 'https://evil.example/web.app', 'null']) {
                 const rejected = await fetch(`http://127.0.0.1:${runtime.port}${path}`, {
@@ -991,7 +991,7 @@ test('desktop auth callback routes share the recognized route rate limiter', asy
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Origin: 'https://aurapilot.vercel.app',
+                Origin: DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN,
             },
             body: '{}',
         })));
@@ -1032,7 +1032,7 @@ test('hostile callback origins cannot exhaust the trusted callback rate limiter'
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Origin: 'https://aurapilot.vercel.app',
+                Origin: DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN,
             },
             body: JSON.stringify({
                 requestId: request.requestId,
