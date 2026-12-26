@@ -419,11 +419,17 @@ productSchema.index(
         name: 'id_1_partial_unique_numeric',
     }
 );
+// Catalog variants can legitimately share a cleaned display name (e.g. many
+// "Table Lamp" rows), so only admin-authored manual products are unique by
+// titleKey. Every titleKey equality/prefix lookup still uses the non-unique
+// lookup index.
+productSchema.index({ titleKey: 1 }, { name: 'titleKey_lookup' });
 productSchema.index(
     { titleKey: 1 },
     {
         unique: true,
-        partialFilterExpression: { titleKey: { $type: 'string' } },
+        partialFilterExpression: { source: 'manual', titleKey: { $type: 'string' } },
+        name: 'uniq_manual_title_key',
     }
 );
 productSchema.index(

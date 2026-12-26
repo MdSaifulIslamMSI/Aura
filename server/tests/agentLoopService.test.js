@@ -141,4 +141,31 @@ describe('agentLoopService', () => {
         expect(AGENT_LOOP_TOOLS).not.toEqual(expect.arrayContaining(['add_to_cart', 'cancel_order', 'go_to_checkout']));
         expect(typeof isAgentLoopEnabled()).toBe('boolean');
     });
+
+    test('cleans legacy synthetic titles before exposing observed products and tool summaries', async () => {
+        const dirtyProduct = product({
+            title: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+            displayTitle: 'Vintage Book Cover Casablanca Skyline Signature 00005-5',
+        });
+        const deps = stubDeps({
+            searchProductVectorIndex: jest.fn(async () => ({ results: [{ product: dirtyProduct }] })),
+        });
+        deps.generateStructuredJson
+            .mockResolvedValueOnce({
+                data: { thought: 'search', tool_calls: [{ type: 'search_products', query: 'book cover' }] },
+                provider: 't',
+                providerModel: 'm',
+            })
+            .mockResolvedValueOnce({
+                data: { answer: 'Vintage Book Cover is available.', productIds: ['101'], followUps: [] },
+                provider: 't',
+                providerModel: 'm',
+            });
+
+        const result = await runAgentLoop({ message: 'book cover', filters: {}, deps });
+
+        expect(result.observedProducts[0].title).toBe('Vintage Book Cover');
+        expect(result.toolRuns[0].summary).toContain('Vintage Book Cover');
+        expect(result.toolRuns[0].summary).not.toMatch(/Skyline|C00054-5/);
+    });
 });

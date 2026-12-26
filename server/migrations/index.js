@@ -228,6 +228,46 @@ const registry = [
             logger.info('migrations.dropped_legacy_ciphertext_indexes', { dropped });
         },
     },
+    {
+        // Legacy generated rows carried synthetic suffixes in titleKey so every
+        // one of the 50k rows stayed unique; cleaning them to real product names
+        // creates legitimate duplicate titleKeys among catalog variants. Keep
+        // uniqueness only for admin-authored manual products and a non-unique
+        // lookup index for catalog exact/prefix lookups.
+        id: '2026-12-26-relax-product-title-key-uniqueness',
+        description: 'Replace the global unique products.titleKey index with a non-unique titleKey lookup index plus a manual-product-only unique partial index.',
+        up: async () => {
+            const collection = mongoose.connection.collection('products');
+            const titleKeySpec = keyOf({ titleKey: 1 });
+            const keepNames = new Set(['titleKey_lookup', 'uniq_manual_title_key']);
+            let indexes = [];
+            try {
+                indexes = await collection.indexes();
+            } catch (error) {
+                if (error?.codeName !== 'NamespaceNotFound' && error?.code !== 26) throw error;
+            }
+
+            for (const index of indexes) {
+                if (keyOf(index.key) === titleKeySpec && !keepNames.has(index.name)) {
+                    try {
+                        await collection.dropIndex(index.name);
+                    } catch (error) {
+                        if (error?.codeName !== 'IndexNotFound' && error?.code !== 27) throw error;
+                    }
+                }
+            }
+
+            await collection.createIndex({ titleKey: 1 }, { name: 'titleKey_lookup' });
+            await collection.createIndex(
+                { titleKey: 1 },
+                {
+                    unique: true,
+                    partialFilterExpression: { source: 'manual', titleKey: { $type: 'string' } },
+                    name: 'uniq_manual_title_key',
+                }
+            );
+        },
+    },
 ];
 
 module.exports = { registry };

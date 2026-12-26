@@ -2,6 +2,7 @@ const Product = require('../models/Product');
 const Decimal = require('decimal.js');
 const { flags: catalogFlags } = require('../config/catalogFlags');
 const { getActiveCatalogVersion } = require('./catalogService');
+const { sanitizeProductTitleFields } = require('./catalog/normalizer');
 
 const clamp = (value, min, max) => Math.min(Math.max(Number(value) || 0, min), max);
 const safeText = (value) => String(value || '').toLowerCase();
@@ -132,7 +133,8 @@ const computeDealDna = (product = {}) => {
     };
 };
 
-const detectDeviceProfile = (product = {}) => {
+const detectDeviceProfile = (rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
     const text = safeText(`${product.title} ${product.category} ${product.description || ''}`);
 
     const profile = {
@@ -203,7 +205,8 @@ const buildCompatibilityScore = ({ baseProduct, accessory, profile }) => {
     };
 };
 
-const getCompatibilityGraph = async (product, options = {}) => {
+const getCompatibilityGraph = async (rawProduct, options = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
     const limitPerType = Math.min(Math.max(Number(options.limitPerType) || 3, 1), 8);
     const profile = detectDeviceProfile(product);
     const activeFilter = await buildActiveCatalogFilter();
@@ -229,6 +232,7 @@ const getCompatibilityGraph = async (product, options = {}) => {
             .lean();
 
         const scored = docs
+            .map((item) => sanitizeProductTitleFields(item))
             .filter((item) => !usedIds.has(String(item._id)))
             .map((item) => {
                 const compatibility = buildCompatibilityScore({
@@ -307,7 +311,7 @@ const resolveBundleProfile = (theme = '') => {
 const toBundleSelectionItem = (item) => ({
     id: item.id,
     _id: item._id,
-    title: item.title,
+    title: sanitizeProductTitleFields(item).title || item.title,
     brand: item.brand,
     category: item.category,
     image: item.image,
@@ -401,7 +405,7 @@ const buildSmartBundle = async ({ theme, budget, maxItems = 6 }) => {
         .filter(Boolean);
 
     // 1. Candidate Selection (Heuristic pruning before expensive DP)
-    const candidates = await Product.find({
+    const candidates = (await Product.find({
         ...activeFilter,
         price: { $gt: 0, $lte: W },
         $or: [
@@ -413,7 +417,8 @@ const buildSmartBundle = async ({ theme, budget, maxItems = 6 }) => {
         .sort({ rating: -1, discountPercentage: -1, ratingCount: -1 })
         .limit(60) // Limit n for DP performance
         .maxTimeMS(BUNDLE_QUERY_MAX_TIME_MS)
-        .lean();
+        .lean())
+        .map((candidate) => sanitizeProductTitleFields(candidate));
 
     if (candidates.length === 0) {
         return { bundleName: profile.name, items: [], totalPrice: 0, budget: W };

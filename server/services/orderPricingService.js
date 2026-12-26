@@ -11,6 +11,7 @@ const { roundCurrency: roundPaymentCurrency } = require('./payments/helpers');
 const { resolveMarketContext } = require('./markets/marketCatalog');
 const { buildLockedPrice } = require('./markets/marketPricing');
 const { getCartCheckoutSnapshot } = require('./cartService');
+const { sanitizeProductTitle } = require('./catalog/normalizer');
 
 const DELIVERY_OPTIONS = ['standard', 'express'];
 const SLOT_WINDOWS = ['09:00-12:00', '12:00-15:00', '15:00-18:00', '18:00-21:00'];
@@ -234,10 +235,11 @@ const resolveProductsForItems = async (normalizedItems, { session = null, checkS
         if (!product) {
             throw new AppError(`Product not found: ${item.productId}`, 404);
         }
+        const cleanTitle = sanitizeProductTitle(product.title) || product.title;
 
         if (checkStock && product.stock < item.quantity) {
             throw new AppError(
-                `Insufficient stock for ${product.title}. Available: ${product.stock}, Requested: ${item.quantity}`,
+                `Insufficient stock for ${cleanTitle}. Available: ${product.stock}, Requested: ${item.quantity}`,
                 400
             );
         }
@@ -249,7 +251,7 @@ const resolveProductsForItems = async (normalizedItems, { session = null, checkS
         resolvedItems.push({
             productId: item.productId,
             quantity: item.quantity,
-            title: product.title,
+            title: cleanTitle,
             image: product.image,
             price: unitPrice.toNumber(),
             mongoProductId: product._id,

@@ -36,6 +36,7 @@ const { getLocalVectorIndexHealth, searchProductVectorIndex } = require('./local
 const { buildKnowledgeAnswerText, resolveAppCapabilityAnswer, retrieveCommerceKnowledge } = require('./commerceKnowledgeRagService');
 const { getRecommendationsForAssistant: getHybridRecommendationsForAssistant } = require('../recommendationService');
 const { CORE_CATEGORY_EXCLUSION_PATTERNS } = require('../../utils/recommendationConstants');
+const { sanitizeProductTitleFields } = require('../catalog/normalizer');
 
 const ROUTE_GENERAL = 'GENERAL';
 const ROUTE_ECOMMERCE = 'ECOMMERCE_SEARCH';
@@ -201,32 +202,35 @@ const GENERIC_MEDIA_QUERY_VALUES = new Set(['image', 'images', 'photo', 'photos'
 const COMMERCE_COLOR_TERMS = ['black', 'white', 'blue', 'red', 'green', 'pink', 'brown', 'grey', 'gray', 'silver', 'gold', 'beige', 'purple', 'yellow', 'orange', 'navy'];
 const COMMERCE_MATERIAL_TERMS = ['cotton', 'leather', 'denim', 'silk', 'wool', 'linen', 'mesh', 'wood', 'wooden', 'metal', 'plastic', 'steel'];
 
-const normalizeProductCard = (product = {}) => ({
-    id: Number(product?.id || 0),
-    title: safeString(product?.displayTitle || product?.title || ''),
-    brand: safeString(product?.brand || ''),
-    category: safeString(product?.category || ''),
-    price: Number(product?.price || 0),
-    originalPrice: Number(product?.originalPrice || product?.price || 0),
-    discountPercentage: Number(product?.discountPercentage || 0),
-    image: safeString(product?.image || ''),
-    stock: Math.max(0, Number(product?.stock || 0)),
-    rating: Number(product?.rating || 0),
-    ratingCount: Math.max(0, Number(product?.ratingCount || 0)),
-    deliveryTime: safeString(product?.deliveryTime || ''),
-    warranty: safeString(product?.warranty || ''),
-    description: safeString(product?.description || ''),
-    highlights: Array.isArray(product?.highlights) ? product.highlights.map((entry) => safeString(entry)).filter(Boolean).slice(0, 8) : [],
-    specifications: Array.isArray(product?.specifications)
-        ? product.specifications.map((entry) => ({
-            key: safeString(entry?.key || ''),
-            value: safeString(entry?.value || ''),
-        })).filter((entry) => entry.key && entry.value).slice(0, 12)
-        : [],
-    assistantRank: Math.max(0, Number(product?.assistantRank || 0)),
-    assistantReason: safeString(product?.assistantReason || product?.reason || ''),
-    assistantWatchout: safeString(product?.assistantWatchout || product?.watchout || ''),
-});
+const normalizeProductCard = (rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
+    return {
+        id: Number(product?.id || 0),
+        title: safeString(product?.displayTitle || product?.title || ''),
+        brand: safeString(product?.brand || ''),
+        category: safeString(product?.category || ''),
+        price: Number(product?.price || 0),
+        originalPrice: Number(product?.originalPrice || product?.price || 0),
+        discountPercentage: Number(product?.discountPercentage || 0),
+        image: safeString(product?.image || ''),
+        stock: Math.max(0, Number(product?.stock || 0)),
+        rating: Number(product?.rating || 0),
+        ratingCount: Math.max(0, Number(product?.ratingCount || 0)),
+        deliveryTime: safeString(product?.deliveryTime || ''),
+        warranty: safeString(product?.warranty || ''),
+        description: safeString(product?.description || ''),
+        highlights: Array.isArray(product?.highlights) ? product.highlights.map((entry) => safeString(entry)).filter(Boolean).slice(0, 8) : [],
+        specifications: Array.isArray(product?.specifications)
+            ? product.specifications.map((entry) => ({
+                key: safeString(entry?.key || ''),
+                value: safeString(entry?.value || ''),
+            })).filter((entry) => entry.key && entry.value).slice(0, 12)
+            : [],
+        assistantRank: Math.max(0, Number(product?.assistantRank || 0)),
+        assistantReason: safeString(product?.assistantReason || product?.reason || ''),
+        assistantWatchout: safeString(product?.assistantWatchout || product?.watchout || ''),
+    };
+};
 const normalizeRetrievalSortBy = (value = '') => {
     const normalized = safeString(value).toLowerCase();
     return RETRIEVAL_SORT_VALUES.has(normalized) ? normalized : '';

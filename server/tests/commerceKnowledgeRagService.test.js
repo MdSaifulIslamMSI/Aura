@@ -158,4 +158,22 @@ describe('commerceKnowledgeRagService', () => {
             contextPath: '/product/101',
         })).toBeNull();
     });
+
+    test('product knowledge chunks sanitize legacy synthetic titles and descriptions', () => {
+        const [chunk] = __testables.buildProductKnowledgeChunks([{
+            id: 101,
+            title: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+            displayTitle: 'Vintage Book Cover Casablanca Skyline Signature 00005-5',
+            description: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 by Aura Living is curated for home decor.',
+            brand: 'Aura Living',
+            category: 'Home',
+            highlights: ['Printed cotton cover'],
+            specifications: [{ key: 'Size', value: 'A5' }],
+        }]);
+
+        expect(chunk.title).toBe('Vintage Book Cover product knowledge');
+        expect(chunk.text).toContain('Vintage Book Cover by Aura Living is curated for home decor.');
+        expect(chunk.text).not.toMatch(/Skyline|C00054-5/);
+        expect(chunk.keywords).toContain('Vintage Book Cover');
+    });
 });

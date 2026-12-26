@@ -1497,16 +1497,14 @@ const createManualProduct = async (payload) => {
             throw new AppError(normalized.error.message, 400);
         }
 
-        const duplicate = await Product.findOne({
-            $or: [
-                { titleKey: normalized.product.titleKey },
-                { imageKey: normalized.product.imageKey },
-            ],
-        }).select('_id titleKey imageKey').lean();
-        if (duplicate?.titleKey === normalized.product.titleKey) {
+        const [duplicateName, duplicateImage] = await Promise.all([
+            Product.findOne({ source: 'manual', titleKey: normalized.product.titleKey }).select('_id').lean(),
+            Product.findOne({ imageKey: normalized.product.imageKey }).select('_id').lean(),
+        ]);
+        if (duplicateName) {
             throw new AppError('Product name already exists. Use a unique product name.', 409);
         }
-        if (duplicate?.imageKey === normalized.product.imageKey) {
+        if (duplicateImage) {
             throw new AppError('Product image already exists. Use a unique image URL.', 409);
         }
 
@@ -1560,17 +1558,23 @@ const updateManualProduct = async (identifier, payload) => {
         throw new AppError(normalized.error.message, 400);
     }
 
-    const duplicate = await Product.findOne({
-        _id: { $ne: existing._id },
-        $or: [
-            { titleKey: normalized.product.titleKey },
-            { imageKey: normalized.product.imageKey },
-        ],
-    }).select('_id titleKey imageKey').lean();
-    if (duplicate?.titleKey === normalized.product.titleKey) {
+    const [duplicateName, duplicateImage] = await Promise.all([
+        normalized.product.source === 'manual'
+            ? Product.findOne({
+                source: 'manual',
+                titleKey: normalized.product.titleKey,
+                _id: { $ne: existing._id },
+            }).select('_id').lean()
+            : null,
+        Product.findOne({
+            imageKey: normalized.product.imageKey,
+            _id: { $ne: existing._id },
+        }).select('_id').lean(),
+    ]);
+    if (duplicateName) {
         throw new AppError('Product name already exists. Use a unique product name.', 409);
     }
-    if (duplicate?.imageKey === normalized.product.imageKey) {
+    if (duplicateImage) {
         throw new AppError('Product image already exists. Use a unique image URL.', 409);
     }
 
@@ -1623,21 +1627,15 @@ const bulkUpsertProducts = async ({ docs, catalogVersion }) => {
         return { inserted: 0, updated: 0, skipped: 0 };
     }
 
-    const localTitleKeys = new Set();
     const localImageKeys = new Set();
     for (const doc of docs) {
-        const titleKey = Product.normalizeTitleKey(doc.titleKey || doc.title);
+        doc.titleKey = Product.normalizeTitleKey(doc.titleKey || doc.title);
         const imageKey = Product.normalizeImageKey(doc.imageKey || doc.image);
-        doc.titleKey = titleKey;
         doc.imageKey = imageKey;
 
-        if (localTitleKeys.has(titleKey)) {
-            throw new AppError('Import batch contains duplicate product names. Every product name must be unique.', 409);
-        }
         if (localImageKeys.has(imageKey)) {
             throw new AppError('Import batch contains duplicate product images. Every product image must be unique.', 409);
         }
-        localTitleKeys.add(titleKey);
         localImageKeys.add(imageKey);
     }
 
@@ -1655,20 +1653,10 @@ const bulkUpsertProducts = async ({ docs, catalogVersion }) => {
         existing.map((doc) => [`${doc.externalId}|${doc.source}|${doc.catalogVersion}`, doc])
     );
     const existingIdentity = await Product.find({
-        $or: [
-            { titleKey: { $in: [...localTitleKeys] } },
-            { imageKey: { $in: [...localImageKeys] } },
-        ],
-    }).select('_id externalId source catalogVersion titleKey imageKey').lean();
-    const existingByTitleKey = new Map();
+        imageKey: { $in: [...localImageKeys] },
+    }).select('_id externalId source catalogVersion imageKey').lean();
     const existingByImageKey = new Map();
     for (const row of existingIdentity) {
-        if (row.titleKey) {
-            const key = row.titleKey;
-            const list = existingByTitleKey.get(key) || [];
-            list.push(row);
-            existingByTitleKey.set(key, list);
-        }
         if (row.imageKey) {
             const key = row.imageKey;
             const list = existingByImageKey.get(key) || [];
@@ -1687,12 +1675,6 @@ const bulkUpsertProducts = async ({ docs, catalogVersion }) => {
         const key = `${doc.externalId}|${doc.source}|${catalogVersion}`;
         const found = existingMap.get(key);
         const foundId = found?._id ? String(found._id) : null;
-
-        const titleCollisions = existingByTitleKey.get(doc.titleKey) || [];
-        const titleConflict = titleCollisions.find((entry) => String(entry._id) !== foundId);
-        if (titleConflict) {
-            throw new AppError('Duplicate product name detected in existing catalog. Import aborted to preserve strict uniqueness.', 409);
-        }
 
         const imageCollisions = existingByImageKey.get(doc.imageKey) || [];
         const imageConflict = imageCollisions.find((entry) => String(entry._id) !== foundId);

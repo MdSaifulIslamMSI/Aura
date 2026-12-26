@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const PriceAlert = require('../models/PriceAlert');
 const Product = require('../models/Product');
 const AppError = require('../utils/AppError');
+const { sanitizeProductTitle } = require('../services/catalog/normalizer');
 
 // @desc    Create price alert
 // @route   POST /api/price-alerts
@@ -11,6 +12,7 @@ const createPriceAlert = asyncHandler(async (req, res, next) => {
 
     const product = await Product.findOne({ id: productId }).lean();
     if (!product) return next(new AppError('Product not found', 404));
+    const cleanTitle = sanitizeProductTitle(product.title) || product.title;
 
     if (targetPrice >= product.price) {
         return next(new AppError('Target price must be lower than current price', 400));
@@ -24,6 +26,7 @@ const createPriceAlert = asyncHandler(async (req, res, next) => {
         // Update target price
         existing.targetPrice = targetPrice;
         existing.currentPrice = product.price;
+        existing.productTitle = cleanTitle;
         await existing.save();
         return res.json({ success: true, alert: existing, updated: true });
     }
@@ -31,7 +34,7 @@ const createPriceAlert = asyncHandler(async (req, res, next) => {
     const alert = await PriceAlert.create({
         user: req.user._id,
         productId,
-        productTitle: product.title,
+        productTitle: cleanTitle,
         productImage: product.image,
         currentPrice: product.price,
         targetPrice
@@ -66,6 +69,10 @@ const getMyAlerts = asyncHandler(async (req, res) => {
             }
         });
     }
+
+    alerts.forEach((a) => {
+        a.productTitle = sanitizeProductTitle(a.productTitle) || a.productTitle;
+    });
 
     res.json({ success: true, alerts });
 });

@@ -4,6 +4,7 @@ const TradeIn = require('../models/TradeIn');
 const Product = require('../models/Product');
 const Listing = require('../models/Listing');
 const AppError = require('../utils/AppError');
+const { sanitizeProductTitle } = require('../services/catalog/normalizer');
 
 // Condition-based value multipliers (% of original product price)
 const CONDITION_MULTIPLIERS = {
@@ -68,12 +69,13 @@ const estimateTradeIn = asyncHandler(async (req, res, next) => {
     }
 
     const { estimatedValue, itemDetails } = buildTradeInValuation({ listing, manualItem, product });
+    const cleanTitle = sanitizeProductTitle(product.title) || product.title;
 
     res.json({
         success: true,
         estimate: {
             tradeInItem: itemDetails,
-            targetProduct: { id: product.id, title: product.title, price: product.price, image: product.image },
+            targetProduct: { id: product.id, title: cleanTitle, price: product.price, image: product.image },
             estimatedValue,
             youPay: product.price - estimatedValue,
             savings: `${Math.round((estimatedValue / product.price) * 100)}%`
@@ -112,7 +114,7 @@ const createTradeIn = asyncHandler(async (req, res, next) => {
         manualItem: listingId ? undefined : manualItem,
         targetProduct: {
             productId: product.id,
-            title: product.title,
+            title: sanitizeProductTitle(product.title) || product.title,
             price: product.price,
             image: product.image
         },

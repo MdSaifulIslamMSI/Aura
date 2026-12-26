@@ -10,6 +10,8 @@
  * model cannot invent products even mid-loop.
  */
 
+const { sanitizeProductTitleFields } = require('../catalog/normalizer');
+
 const safeString = (value, fallback = '') => String(value === undefined || value === null ? fallback : value).trim();
 
 const AGENT_MAX_ITERATIONS = 4;
@@ -61,16 +63,19 @@ const lazyDeps = () => {
 
 const PRODUCT_CARD_SELECT = 'id title displayTitle brand category price originalPrice discountPercentage image images stock rating ratingCount deliveryTime warranty description highlights specifications';
 
-const summarizeProduct = (product = {}) => ({
-    id: safeString(product?.id || ''),
-    title: safeString(product?.displayTitle || product?.title || ''),
-    brand: safeString(product?.brand || ''),
-    category: safeString(product?.category || ''),
-    price: Number(product?.price || 0),
-    stock: Number(product?.stock || 0),
-    rating: Number(product?.rating || 0),
-    ratingCount: Number(product?.ratingCount || 0),
-});
+const summarizeProduct = (rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
+    return {
+        id: safeString(product?.id || ''),
+        title: safeString(product?.displayTitle || product?.title || ''),
+        brand: safeString(product?.brand || ''),
+        category: safeString(product?.category || ''),
+        price: Number(product?.price || 0),
+        stock: Number(product?.stock || 0),
+        rating: Number(product?.rating || 0),
+        ratingCount: Number(product?.ratingCount || 0),
+    };
+};
 
 const buildAgentSystemPrompt = ({ filters = {} } = {}) => ([
     'You are Aura, a shopping assistant that reasons with tools.',

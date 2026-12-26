@@ -63,6 +63,16 @@ describe('cartService.toLegacyCartItem', () => {
   test('defaults missing items to empty legacy values', () => {
     expect(toLegacyCartItem()).toMatchObject({ id: 0, title: '', image: '', quantity: 0 });
   });
+
+  test('strips legacy synthetic suffixes from snapshot titles', () => {
+    const item = toLegacyCartItem({
+      productId: 101,
+      title: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+      price: 499,
+      quantity: 1,
+    });
+    expect(item.title).toBe('Vintage Book Cover');
+  });
 });
 
 describe('cartService.buildLegacyCartResponse', () => {

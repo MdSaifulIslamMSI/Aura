@@ -18,6 +18,7 @@ const {
     recordShipmentCheckpoint,
 } = require('../services/orderService');
 const logger = require('../utils/logger');
+const { sanitizeProductTitle } = require('../services/catalog/normalizer');
 const { checkServiceability } = require('../services/deliveryServiceabilityService');
 const { getRequiredIdempotencyKey, getStableUserKey } = require('../services/payments/idempotencyService');
 const { placeOrderWithIdempotency } = require('../services/orderPlacementService');
@@ -207,7 +208,15 @@ const runOrderListQuery = async ({
         .limit(limit + 1)
         .lean();
     const hasMore = orders.length > limit;
-    const pageOrders = hasMore ? orders.slice(0, limit) : orders;
+    const pageOrders = (hasMore ? orders.slice(0, limit) : orders).map((order) => ({
+        ...order,
+        orderItems: Array.isArray(order.orderItems)
+            ? order.orderItems.map((item) => ({
+                ...item,
+                title: sanitizeProductTitle(item?.title) || item?.title,
+            }))
+            : order.orderItems,
+    }));
     const pagination = {
         limit,
         hasMore,
@@ -1907,7 +1916,7 @@ const getMyOrderReceipt = asyncHandler(async (req, res, next) => {
             currency: order.presentmentCurrency || 'INR',
         },
         items: (order.orderItems || []).map((item) => ({
-            title: item.title,
+            title: sanitizeProductTitle(item.title) || item.title,
             quantity: Number(item.quantity || 0),
             unitPrice: Number(item.price || 0),
             unitPriceMinor: Number(item.priceMinor || 0),

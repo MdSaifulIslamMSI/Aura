@@ -66,6 +66,23 @@ describe('priceAlertController.createPriceAlert', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ updated: true }));
     expect(PriceAlert.create).not.toHaveBeenCalled();
   });
+
+  test('sanitizes legacy synthetic product titles stored on alerts', async () => {
+    const dirtyProduct = {
+      ...product,
+      title: 'Phone Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+    };
+    Product.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue(dirtyProduct) });
+    PriceAlert.findOne.mockResolvedValue(null);
+    PriceAlert.create.mockResolvedValue({ _id: 'a-2', targetPrice: 40000 });
+
+    const { req, res } = mockReqRes({ body: { productId: 101, targetPrice: 40000 } });
+    await createPriceAlert(req, res, jest.fn());
+
+    expect(PriceAlert.create).toHaveBeenCalledWith(expect.objectContaining({
+      productTitle: 'Phone',
+    }));
+  });
 });
 
 describe('priceAlertController.getMyAlerts', () => {
@@ -83,6 +100,26 @@ describe('priceAlertController.getMyAlerts', () => {
     await getMyAlerts(req, res, jest.fn());
     const alerts = res.json.mock.calls[0][0].alerts;
     expect(alerts[0]).toMatchObject({ latestPrice: 39000, triggered: true });
+  });
+
+  test('sanitizes legacy synthetic titles on stored alerts', async () => {
+    PriceAlert.find.mockReturnValue({
+      sort: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue([{
+          _id: 'a-1',
+          productId: 101,
+          targetPrice: 40000,
+          isActive: true,
+          productTitle: 'Phone Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+        }]),
+      }),
+    });
+    Product.find.mockReturnValue({ lean: jest.fn().mockResolvedValue([{ id: 101, price: 45000 }]) });
+
+    const { req, res } = mockReqRes();
+    await getMyAlerts(req, res, jest.fn());
+    const alerts = res.json.mock.calls[0][0].alerts;
+    expect(alerts[0].productTitle).toBe('Phone');
   });
 
   test('leaves untriggered alerts alone above target', async () => {

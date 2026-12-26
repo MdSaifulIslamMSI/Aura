@@ -6,6 +6,7 @@ const {
     createManualProduct,
     deleteManualProduct,
     ensureSystemState,
+    updateManualProduct,
 } = require('../services/catalogService');
 
 const makePayload = (overrides = {}) => ({
@@ -112,5 +113,27 @@ describe('catalog product id integrity', () => {
         expect(result.message).toMatch(/removed/i);
         const removed = await Product.findById(product._id).lean();
         expect(removed).toBeNull();
+    });
+
+    test('manual product names stay unique among manual products while sharing names with catalog variants', async () => {
+        const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const sharedTitle = `Shared Catalog Variant ${suffix}`;
+        const batch = await Product.create({
+            ...makePayload({
+                title: sharedTitle,
+                image: `https://example.com/images/batch-${suffix}.jpg`,
+            }),
+            externalId: `batch_shared_${suffix}`,
+            source: 'batch',
+        });
+
+        const manual = await createManualProduct(makePayload({ title: sharedTitle }));
+        expect(manual.titleKey).toBe(Product.normalizeTitleKey(sharedTitle));
+
+        await expect(createManualProduct(makePayload({ title: sharedTitle })))
+            .rejects.toMatchObject({ statusCode: 409 });
+
+        const updated = await updateManualProduct(String(batch._id), { price: 1299 });
+        expect(updated.price).toBe(1299);
     });
 });

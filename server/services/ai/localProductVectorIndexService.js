@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const Product = require('../../models/Product');
 const logger = require('../../utils/logger');
 const { embedText, getGatewayConfig, getModelGatewayHealth } = require('./modelGatewayService');
+const { sanitizeProductTitleFields } = require('../catalog/normalizer');
 
 const INDEX_DIRECTORY = path.resolve(__dirname, '../../.assistant');
 const INDEX_FILE = path.join(INDEX_DIRECTORY, 'product-vector-index.json');
@@ -46,7 +47,8 @@ const normalizeSpecification = (spec = {}) => {
     return `${key}: ${value}`;
 };
 
-const buildProductIndexText = (product = {}) => {
+const buildProductIndexText = (rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
     const blocks = [
         safeString(product?.title || product?.displayTitle || ''),
         safeString(product?.brand || ''),
@@ -153,34 +155,37 @@ const productProjection = {
     updatedAt: 1,
 };
 
-const toProductSummary = (product = {}) => ({
-    id: Number(product?.id || 0),
-    mongoId: safeString(product?._id || ''),
-    title: safeString(product?.displayTitle || product?.title || ''),
-    displayTitle: safeString(product?.displayTitle || ''),
-    brand: safeString(product?.brand || ''),
-    category: safeString(product?.category || ''),
-    subCategory: safeString(product?.subCategory || ''),
-    description: safeString(product?.description || ''),
-    highlights: (Array.isArray(product?.highlights) ? product.highlights : [])
-        .map((entry) => safeString(entry))
-        .filter(Boolean),
-    specifications: (Array.isArray(product?.specifications) ? product.specifications : [])
-        .map((entry) => ({
-            key: safeString(entry?.key || ''),
-            value: safeString(entry?.value || ''),
-        }))
-        .filter((entry) => entry.key || entry.value),
-    price: Number(product?.price || 0),
-    originalPrice: Number(product?.originalPrice || product?.price || 0),
-    discountPercentage: Number(product?.discountPercentage || 0),
-    image: safeString(product?.image || ''),
-    stock: Math.max(0, Number(product?.stock || 0)),
-    rating: Number(product?.rating || 0),
-    ratingCount: Math.max(0, Number(product?.ratingCount || 0)),
-    deliveryTime: safeString(product?.deliveryTime || ''),
-    warranty: safeString(product?.warranty || ''),
-});
+const toProductSummary = (rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
+    return {
+        id: Number(product?.id || 0),
+        mongoId: safeString(product?._id || ''),
+        title: safeString(product?.displayTitle || product?.title || ''),
+        displayTitle: safeString(product?.displayTitle || ''),
+        brand: safeString(product?.brand || ''),
+        category: safeString(product?.category || ''),
+        subCategory: safeString(product?.subCategory || ''),
+        description: safeString(product?.description || ''),
+        highlights: (Array.isArray(product?.highlights) ? product.highlights : [])
+            .map((entry) => safeString(entry))
+            .filter(Boolean),
+        specifications: (Array.isArray(product?.specifications) ? product.specifications : [])
+            .map((entry) => ({
+                key: safeString(entry?.key || ''),
+                value: safeString(entry?.value || ''),
+            }))
+            .filter((entry) => entry.key || entry.value),
+        price: Number(product?.price || 0),
+        originalPrice: Number(product?.originalPrice || product?.price || 0),
+        discountPercentage: Number(product?.discountPercentage || 0),
+        image: safeString(product?.image || ''),
+        stock: Math.max(0, Number(product?.stock || 0)),
+        rating: Number(product?.rating || 0),
+        ratingCount: Math.max(0, Number(product?.ratingCount || 0)),
+        deliveryTime: safeString(product?.deliveryTime || ''),
+        warranty: safeString(product?.warranty || ''),
+    };
+};
 
 const normalizeSortBy = (value = '') => {
     const normalized = safeString(value).toLowerCase();
@@ -255,16 +260,19 @@ const tokenizeLexicalQuery = (value = '') => tokenize(value)
     .filter((token) => !LEXICAL_QUERY_STOPWORDS.has(token))
     .filter((token) => token.length > 1 || /^\d+$/.test(token));
 
-const buildSearchableText = (product = {}) => [
-    product?.title,
-    product?.displayTitle,
-    product?.brand,
-    product?.category,
-    product?.subCategory,
-    product?.description,
-    ...(Array.isArray(product?.highlights) ? product.highlights : []),
-    ...(Array.isArray(product?.specifications) ? product.specifications.map((entry) => `${entry?.key || ''} ${entry?.value || ''}`) : []),
-].map((entry) => safeString(entry).toLowerCase()).join(' ');
+const buildSearchableText = (rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
+    return [
+        product?.title,
+        product?.displayTitle,
+        product?.brand,
+        product?.category,
+        product?.subCategory,
+        product?.description,
+        ...(Array.isArray(product?.highlights) ? product.highlights : []),
+        ...(Array.isArray(product?.specifications) ? product.specifications.map((entry) => `${entry?.key || ''} ${entry?.value || ''}`) : []),
+    ].map((entry) => safeString(entry).toLowerCase()).join(' ');
+};
 
 const matchesFilterText = (needle = '', haystack = '') => {
     const normalizedNeedle = safeString(needle).toLowerCase();
@@ -469,7 +477,8 @@ const cosineSimilarity = (left = [], right = []) => {
     return dot / (Math.sqrt(leftNorm) * Math.sqrt(rightNorm));
 };
 
-const keywordScore = (query = '', product = {}) => {
+const keywordScore = (query = '', rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
     const haystackTokens = new Set(tokenize([
         product?.title,
         product?.displayTitle,
@@ -493,7 +502,8 @@ const keywordScore = (query = '', product = {}) => {
     return score / queryTokens.length;
 };
 
-const exactMatchBoost = (query = '', product = {}) => {
+const exactMatchBoost = (query = '', rawProduct = {}) => {
+    const product = sanitizeProductTitleFields(rawProduct);
     const normalizedQuery = safeString(query).toLowerCase();
     const title = safeString(product?.title || product?.displayTitle || '').toLowerCase();
     const brand = safeString(product?.brand || '').toLowerCase();
@@ -823,7 +833,9 @@ const hydrateLexicalCandidates = async (query = '', { limit = 10, filters = {} }
         const key = safeString(candidate?.id || candidate?._id || '');
         if (key && !candidatesById.has(key)) candidatesById.set(key, candidate);
     });
-    const candidates = [...candidatesById.values()].slice(0, totalCandidateLimit);
+    const candidates = [...candidatesById.values()]
+        .slice(0, totalCandidateLimit)
+        .map((candidate) => sanitizeProductTitleFields(candidate));
 
     if (!shouldSkipQueryEmbedding()) {
         // Refresh a small inline sample; schedule the rest off the request path
@@ -956,7 +968,7 @@ const searchProductVectorIndex = async (query = '', {
             .lean()
         : [];
 
-    const productMap = new Map(products.map((product) => [Number(product.id), product]));
+    const productMap = new Map(products.map((product) => [Number(product.id), sanitizeProductTitleFields(product)]));
 
     const results = sortRetrievedResults(topIds
         .map((entry) => ({
