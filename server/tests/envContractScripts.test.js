@@ -2597,4 +2597,23 @@ describe('repo environment contract scripts', () => {
         expect(budgetScript).toContain('"NotificationType": "FORECASTED"');
         expect(budgetScript).toContain('--subscribers "$(aws_file_uri "$subscribers_file")"');
     });
+
+    test('production runtime defaults target the authoritative CloudFront storefront', () => {
+        const smoke = fs.readFileSync(path.join(repoRoot, 'scripts', 'smoke-production-login.mjs'), 'utf8');
+        const capacitor = fs.readFileSync(path.join(repoRoot, 'app', 'capacitor.config.ts'), 'utf8');
+        const mobileRelease = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'mobile-release.yml'), 'utf8');
+        const desktopRuntime = fs.readFileSync(path.join(repoRoot, 'desktop', 'runtimeConfig.cjs'), 'utf8');
+        const statusService = fs.readFileSync(path.join(repoRoot, 'server', 'services', 'statusService.js'), 'utf8');
+        const canonicalHost = 'https://dip82eloip5zb.cloudfront.net';
+
+        expect(smoke).toContain(`PROD_FRONTEND_URL || '${canonicalHost}'`);
+        expect(capacitor).toContain(`AURA_MOBILE_HOSTED_URL || '${canonicalHost}'`);
+        expect(capacitor).not.toContain('aurapilot.vercel.app');
+        expect(capacitor).not.toContain('aurapilot.netlify.app');
+        expect(capacitor).not.toContain('aura-storefront.onrender.com');
+        expect(mobileRelease).not.toContain('aurapilot.vercel.app');
+        expect(mobileRelease).toContain(`hostedStorefront: '${canonicalHost}'`);
+        expect(desktopRuntime).toContain(`DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN = '${canonicalHost}'`);
+        expect(statusService).toContain(`DEFAULT_WEB_APP_STATUS_URL = '${canonicalHost}'`);
+    });
 });

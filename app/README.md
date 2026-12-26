@@ -272,7 +272,7 @@ cd app && npx playwright test e2e/cart.spec.js
 ## Mobile and PWA
 
 - Capacitor 8 shells live in `android/` and `ios/`; app id `com.aura.marketplace.mobile`.
-- The shell loads `AURA_MOBILE_HOSTED_URL` (default `https://aurapilot.vercel.app`).
+- The shell loads `AURA_MOBILE_HOSTED_URL` (default `https://dip82eloip5zb.cloudfront.net`).
 - `allowNavigation` lists concrete hosts only. A wildcard would inject the native bridge into any matching origin, so retired and rentable domains are deliberately absent.
 - Native social auth covers Google, Facebook, GitHub, and X.
 - The PWA ships `public/manifest.json` and a versioned `public/sw.js` (`CACHE_NAME`). The worker caches the app shell and static assets; `/api/`, `/socket.io/`, and `/uploads/` always go to the network.

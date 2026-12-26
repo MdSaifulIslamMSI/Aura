@@ -2,7 +2,7 @@
 
 import type { CapacitorConfig } from '@capacitor/cli';
 
-const hostedMobileUrl = process.env.AURA_MOBILE_HOSTED_URL || 'https://aurapilot.vercel.app';
+const hostedMobileUrl = process.env.AURA_MOBILE_HOSTED_URL || 'https://dip82eloip5zb.cloudfront.net';
 
 const config: CapacitorConfig = {
   appId: 'com.aura.marketplace.mobile',
@@ -12,18 +12,10 @@ const config: CapacitorConfig = {
     url: hostedMobileUrl,
     cleartext: false,
     allowNavigation: [
-      'aurapilot.vercel.app',
-      'aurapilot.netlify.app',
-      'aura-storefront.onrender.com',
-      'aura-storefront.pages.dev',
-      'mdsaifulislammsi.github.io',
       'dip82eloip5zb.cloudfront.net',
-      // Concrete fleet hosts only: allowNavigation origins get the native
-      // bridge injected, so a wildcard like *.up.railway.app would grant any
-      // attacker-rentable Railway subdomain a trusted in-app WebView. The
-      // Railway storefront lane was retired when the Railway trial expired, so
-      // no Railway host belongs here at all.
-      'aura-gateway.vercel.app',
+      // Authoritative storefront host plus required OAuth provider hosts.
+      // allowNavigation origins get the native bridge injected, so retired or
+      // wildcard storefront hosts must stay out of this list.
       'accounts.google.com',
       'google.com',
       'www.google.com',

@@ -37,7 +37,7 @@ const readGeneratedBackendOrigin = () => {
 };
 
 const DEFAULT_BACKEND_ORIGIN = readGeneratedBackendOrigin() || BACKEND_ORIGIN_FALLBACK;
-const DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN = 'https://aurapilot.vercel.app';
+const DEFAULT_DESKTOP_AUTH_FRONTEND_ORIGIN = 'https://dip82eloip5zb.cloudfront.net';
 const DEFAULT_RUNTIME_PORT = 47831;
 const STABLE_RUNTIME_FALLBACK_PORTS = 10;
 const MAX_STABLE_RUNTIME_PORT = DEFAULT_RUNTIME_PORT + STABLE_RUNTIME_FALLBACK_PORTS;

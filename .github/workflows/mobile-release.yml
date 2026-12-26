@@ -838,7 +838,7 @@ jobs:
             echo
             echo "## How mobile updates work"
             echo
-            echo "- The mobile shells load the hosted Aura storefront at \`https://aurapilot.vercel.app\`, so normal frontend deployments reach installed mobile apps without rebuilding the native binaries."
+            echo "- The mobile shells load the hosted Aura storefront at \`https://dip82eloip5zb.cloudfront.net\`, so normal frontend deployments reach installed mobile apps without rebuilding the native binaries."
             echo "- Installed Android and iPhone shells also check the Aura mobile release lane and surface a clear in-app update prompt when a newer native package is available."
             echo "- New APK, AAB, or IPA releases are only needed when the native shell, mobile auth bridge, or mobile delivery pipeline changes."
             echo "- This keeps the production pipeline faster than rebuilding mobile binaries for every single web-only change."
@@ -907,7 +907,7 @@ jobs:
             releaseNotesUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/tag/${tagName}`,
             generatedAt: new Date().toISOString(),
             updateModel: {
-              hostedStorefront: 'https://aurapilot.vercel.app',
+              hostedStorefront: 'https://dip82eloip5zb.cloudfront.net',
               webContent: 'automatic through hosted Aura deployments',
               nativeShell: 'GitHub mobile release lane, Google Play, or TestFlight when store credentials are configured',
             },

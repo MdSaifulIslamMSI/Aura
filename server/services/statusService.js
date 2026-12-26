@@ -435,7 +435,7 @@ const buildPublicStatusUrl = (path = '/status') => {
     return `${appPublicUrl}${path}`;
 };
 
-const DEFAULT_WEB_APP_STATUS_URL = 'https://aurapilot.vercel.app';
+const DEFAULT_WEB_APP_STATUS_URL = 'https://dip82eloip5zb.cloudfront.net';
 
 const resolveDefaultWebAppStatusUrl = () => String(
     process.env.STATUS_WEB_APP_URL

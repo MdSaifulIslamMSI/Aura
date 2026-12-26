@@ -20,11 +20,11 @@ The packaged app uses the configured hosted backend origin:
 For local development only, set `NODE_ENV=development` before using a loopback HTTP override. Packaged and unset-runtime builds require HTTPS. Override that target at launch or build time with:
 
 - PowerShell: `$env:AURA_DESKTOP_BACKEND_ORIGIN='http://127.0.0.1:5000'`
-- PowerShell: `$env:AURA_DESKTOP_AUTH_FRONTEND_ORIGIN='https://aurapilot.vercel.app'`
+- PowerShell: `$env:AURA_DESKTOP_AUTH_FRONTEND_ORIGIN='https://dip82eloip5zb.cloudfront.net'`
 
 ## Hosted Desktop Login Bridge
 
-Desktop browser sign-in opens the hosted Vercel route `/desktop-login` instead of the full local app. The hosted page keeps the same Firebase, OTP, social, Turnstile, backend custom-token, audit, and rate-limit flow as the normal login screen, but it returns the completed session to the desktop runtime through a one-time loopback callback.
+Desktop browser sign-in opens the hosted CloudFront route `/desktop-login` instead of the full local app. The hosted page keeps the same Firebase, OTP, social, Turnstile, backend custom-token, audit, and rate-limit flow as the normal login screen, but it returns the completed session to the desktop runtime through a one-time loopback callback.
 
 Security invariants for this bridge:
 
