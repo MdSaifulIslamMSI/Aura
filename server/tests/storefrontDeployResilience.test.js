@@ -108,6 +108,9 @@ describe('production storefront rollback belongs to the AWS lane', () => {
         expect(snapshot).toContain('cleanup_partial_snapshot()');
         expect(snapshot).toContain('_aura-rollback/${GITHUB_SHA}');
         expect(snapshot).toContain('.aura-rollback-manifest.json');
+        expect(snapshot).toContain('--exclude "catalog/*"');
+        const publish = String(steps[publishIndex].run);
+        expect(publish).toContain('--exclude "catalog/*"');
         expect(parsed.jobs['deploy-production'].outputs.rollback_ref).toBe('${{ github.sha }}');
     });
 

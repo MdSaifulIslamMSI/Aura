@@ -112,7 +112,7 @@ describe('AWS frontend snapshot rollback', () => {
             /s3 sync s3:\/\/test-storefront-bucket\/_aura-rollback\/requested-release .+ --region ap-south-1 --exclude \.aura-rollback-manifest\.json/
         );
         expect(result.trace).toMatch(
-            /s3 sync .+ s3:\/\/test-storefront-bucket --region ap-south-1 --delete --exclude _aura-rollback\/\*/
+            /s3 sync .+ s3:\/\/test-storefront-bucket --region ap-south-1 --delete --exclude _aura-rollback\/\* --exclude catalog\/\*/
         );
         expect(result.trace).not.toContain(
             's3 sync s3://test-storefront-bucket/_aura-rollback/requested-release ' +
