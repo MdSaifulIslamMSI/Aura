@@ -301,7 +301,8 @@ jobs:
 
           aws s3 sync "s3://${AWS_FRONTEND_BUCKET}" "s3://${AWS_FRONTEND_BUCKET}/${BACKUP_PREFIX}" \
             --region "${AWS_REGION}" \
-            --exclude "_aura-rollback/*"
+            --exclude "_aura-rollback/*" \
+            --exclude "catalog/*"
 
           cat > "${RUNNER_TEMP}/aura-rollback-manifest.json" <<EOF
           {
@@ -329,6 +330,7 @@ jobs:
             --region "${AWS_REGION}" \
             --delete \
             --exclude "_aura-rollback/*" \
+            --exclude "catalog/*" \
             --cache-control "public,max-age=300"
 
           if [ -d app/dist/assets ]; then

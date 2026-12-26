@@ -84,7 +84,8 @@ if [[ -n "${backup_prefix}" ]]; then
   aws s3 sync "${restore_directory}" "s3://${AWS_FRONTEND_BUCKET}" \
     --region "${aws_region}" \
     --delete \
-    --exclude "${backup_root}/*"
+    --exclude "${backup_root}/*" \
+    --exclude "catalog/*"
 else
   echo "No completed AWS frontend rollback snapshot matched '${rollback_ref:-latest}'. Refusing to execute target code in the credentialed restore job." >&2
   exit 1
