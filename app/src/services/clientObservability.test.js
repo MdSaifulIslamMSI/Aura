@@ -95,6 +95,37 @@ describe('clientObservability ingestion', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it('backs off when the internal diagnostics route is cloaked for anonymous visitors', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response(JSON.stringify({ status: 'error', message: 'Not found' }), {
+                status: 404,
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            })
+        );
+
+        initClientObservability();
+        pushClientDiagnostic('api.response_error', {
+            url: '/api/products',
+            method: 'GET',
+            requestId: 'req-client-cloaked-1',
+            status: 500,
+        }, 'warn');
+
+        await expect(flushBufferedClientDiagnostics({ force: true })).resolves.toBe(false);
+
+        pushClientDiagnostic('api.response_error', {
+            url: '/api/products',
+            method: 'GET',
+            requestId: 'req-client-cloaked-2',
+            status: 500,
+        }, 'warn');
+
+        await expect(flushBufferedClientDiagnostics()).resolves.toBe(false);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('transports Account events with only the typed privacy-safe envelope', async () => {
         const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
             new Response(JSON.stringify({ status: 'accepted', accepted: 1 }), {
