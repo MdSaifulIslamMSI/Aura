@@ -32,7 +32,6 @@
     "test-results"
   ],
   "skipPathIncludes": [
-    "app/src/i18n/messages/compiled/",
     "app/src/i18n/messages/reviewed/",
     "app/src/i18n/messages/source/",
     "app/src/i18n/messages/stableUiMessages.js",

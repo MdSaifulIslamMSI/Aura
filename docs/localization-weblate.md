@@ -15,8 +15,9 @@ app/src/i18n/messages/reviewed/ar.json
 ```
 
 Use `en.json` as the source component. Treat reviewed locale files as the
-translation targets. Do not edit `compiled/*.json` manually; generate them with
-`npm --prefix app run i18n:compile`.
+translation targets. The reviewed catalogs are also the runtime catalogs; run
+`npm --prefix app run i18n:compile` to verify they are in runtime-ready FormatJS
+simple format (or add `-- --write` to normalize edited files).
 
 ## Translator Inputs
 
