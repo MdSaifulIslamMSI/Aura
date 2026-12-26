@@ -70,7 +70,6 @@ const cleanText = (value) => {
     }
     if (typeof value === 'object') return '';
     let text = String(value);
-    text = text.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
     text = text.replace(/<[^>]+>/g, ' ');
     text = decodeEntities(text);
     text = text.replace(/[\u200B-\u200D\uFEFF]/g, ' ');
