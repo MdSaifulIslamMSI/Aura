@@ -563,25 +563,9 @@ img {
   font-weight: 800;
 }
 
-.atlas-vercel {
-  top: 5%;
-  left: 2%;
-}
-
-.atlas-netlify {
-  top: 24%;
-  right: 0;
-  border-color: rgba(107, 185, 169, 0.4);
-}
-
 .atlas-cloudfront {
   bottom: 9%;
   left: 4%;
-}
-
-.atlas-render {
-  top: 0;
-  left: 42%;
 }
 
 .atlas-telemetry {
@@ -685,20 +669,8 @@ img {
   pointer-events: none;
 }
 
-.route-link-vercel::before {
-  background: linear-gradient(90deg, rgba(158, 176, 194, 0.18), transparent 70%);
-}
-
-.route-link-netlify::before {
-  background: linear-gradient(90deg, rgba(107, 185, 169, 0.18), transparent 70%);
-}
-
 .route-link-aws::before {
   background: linear-gradient(90deg, rgba(216, 170, 88, 0.2), transparent 70%);
-}
-
-.route-link-render::before {
-  background: linear-gradient(90deg, rgba(70, 227, 183, 0.18), transparent 70%);
 }
 
 .route-link-control::before {
@@ -745,16 +717,6 @@ img {
   border-left: 0;
   border-right: 0;
   border-radius: 0;
-}
-
-.route-link-netlify .route-icon::before {
-  inset: 0.76rem;
-  border-radius: 3px;
-  transform: rotate(45deg);
-}
-
-.route-link-netlify .route-icon::after {
-  display: none;
 }
 
 .route-link-aws .route-icon::before {

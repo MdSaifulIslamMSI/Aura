@@ -64,9 +64,6 @@ vi.mock('sonner', () => ({
 
 beforeEach(() => {
     window.scrollTo = vi.fn();
-    vi.stubEnv('VITE_GATEWAY_FRONTEND_URL', 'https://aura-gateway.vercel.app');
-    vi.stubEnv('VITE_VERCEL_FRONTEND_URL', 'https://aurapilot.vercel.app');
-    vi.stubEnv('VITE_NETLIFY_FRONTEND_URL', 'https://aurapilot.netlify.app');
     getRewardsMock.mockClear();
     getRewardsMock.mockResolvedValue({
         rewards: {
@@ -255,28 +252,24 @@ describe('Navbar Component', () => {
         expect(screen.queryByRole('button', { name: /Admin Tools/i })).not.toBeInTheDocument();
     });
 
-    it('shows the two runtime jump buttons inside the account menu', () => {
+    it('never renders retired multi-lane runtime links even when legacy env URLs remain', () => {
+        vi.stubEnv('VITE_GATEWAY_FRONTEND_URL', 'https://aura-gateway.vercel.app');
+        vi.stubEnv('VITE_VERCEL_FRONTEND_URL', 'https://aurapilot.vercel.app');
+        vi.stubEnv('VITE_NETLIFY_FRONTEND_URL', 'https://aurapilot.netlify.app');
         renderNavbar({ currentUser: { displayName: 'John Doe', email: 'john@example.com' } });
 
         fireEvent.click(screen.getByText('John Doe'));
-
-        expect(screen.getByText('Live runtimes')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /Open Gateway from account menu/i })).toHaveAttribute('href', 'https://aura-gateway.vercel.app');
-
-        const runtimeMenuLinks = screen.getAllByRole('link', { name: /from account menu/i });
-        expect(runtimeMenuLinks).toHaveLength(2);
-        expect(runtimeMenuLinks[1].getAttribute('href')).toMatch(/^https:\/\/aurapilot\.(vercel|netlify)\.app$/);
-    });
-
-    it('renders the runtime switch panel in the mobile menu without crashing', () => {
-        renderNavbar({ currentUser: { displayName: 'John Doe', email: 'john@example.com' } });
+        expect(screen.queryByText('Live runtimes')).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Open Gateway/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Vercel frontend/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Netlify frontend/i })).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Toggle menu' }));
-
-        expect(screen.getAllByText('Live runtimes').length).toBeGreaterThan(0);
-        const mobileRuntimeLinks = screen.getAllByRole('link', { name: /Open /i });
-        expect(mobileRuntimeLinks.length).toBeGreaterThanOrEqual(2);
-        expect(screen.getByRole('link', { name: 'Open Gateway' })).toHaveAttribute('href', 'https://aura-gateway.vercel.app');
+        expect(screen.queryByText('Live runtimes')).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Open Gateway/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Vercel frontend/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Netlify frontend/i })).not.toBeInTheDocument();
+        vi.unstubAllEnvs();
     });
 
     it('announces logout failures instead of failing silently', async () => {

@@ -38,7 +38,6 @@ import {
   shouldUseAdminSecurityCheckpoint,
 } from './components/auth/AdminSecurityCheckpoint';
 import { trustRoutes } from './config/trustContent';
-import { FRONTEND_LAUNCH_HUB_PATH } from './config/frontendTargets';
 import { assertRouteA11yContracts } from './utils/a11yContracts';
 import { ADMIN_ACCESS_LOCK_EVENT, getAdminAccessLockFromIntelligence } from './utils/adminAccessLock';
 import { getNativeMobilePlatform, isCapacitorNativeRuntime } from './utils/nativeRuntime';
@@ -47,6 +46,7 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 import { MultimodalAssistantProvider } from './context/MultimodalAssistantContext';
 import {
   DESKTOP_LOGIN_PATH,
+  FRONTEND_LAUNCH_HUB_PATH,
   isDesktopAuthLoginRequest,
   shouldShowSiteChrome,
   shouldShowAmbientChrome,
@@ -100,7 +100,6 @@ const VisualSearch = lazyWithRetry(() => import('./pages/VisualSearch'), 'visual
 const Bundles = lazyWithRetry(() => import('./pages/Bundles'), 'bundles');
 const MissionControl = lazyWithRetry(() => import('./pages/MissionControl'), 'mission-control');
 const AssistantPage = lazyWithRetry(() => import('./pages/Assistant'), 'assistant-workspace');
-const LaunchHub = lazyWithRetry(() => import('./pages/Launch'), 'frontend-launch-hub');
 const DesktopLogin = lazyWithRetry(() => import('./pages/DesktopLogin'), 'desktop-login');
 
 function renderRoute(element) {
@@ -383,7 +382,7 @@ function AppContent() {
               <Routes>
               {/* Public Routes */}
               <Route path="/" element={renderRoute(<Home />)} />
-              <Route path={FRONTEND_LAUNCH_HUB_PATH} element={renderCriticalRoute(<LaunchHub />)} />
+              <Route path={FRONTEND_LAUNCH_HUB_PATH} element={<Navigate to="/" replace />} />
               <Route path={DESKTOP_LOGIN_PATH} element={renderCriticalRoute(<DesktopLogin />)} />
               <Route path="/login" element={renderCriticalRoute(<LoginRoute />)} />
               <Route path="/products" element={renderRoute(<ProductListing />)} />
