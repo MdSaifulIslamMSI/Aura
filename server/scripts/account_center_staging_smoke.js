@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const crypto = require('crypto');
 const sharp = require('sharp');
 const { signInWithEmailPassword } = require('./lib/firebaseEmailAuth');

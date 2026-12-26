@@ -95,7 +95,6 @@ const runBulkBackfill = async ({
     };
 
     const cursor = collection.find({}, { batchSize: BATCH_SIZE });
-    // eslint-disable-next-line no-restricted-syntax
     for await (const doc of cursor) {
         scanned += 1;
 
@@ -104,7 +103,6 @@ const runBulkBackfill = async ({
             if (resolved.decryptFailed) cipherDecryptFailed += 1;
             if (resolved.noStoredV1) cipherSkippedNoV1 += 1;
             if (resolved.mismatch) cipherSkippedMismatch += 1;
-            // eslint-disable-next-line no-continue
             continue;
         }
 
@@ -147,7 +145,6 @@ const run = async () => {
         computeV2: computePhoneBlindIndexV2,
     });
     logger.info('blind_index.backfill.user_phone', { ...phone, dryRun });
-    // eslint-disable-next-line no-console
     console.log(`User.phoneHashV2: scanned=${phone.scanned} pending=${phone.pending} written=${phone.written} cipherDecrypted=${phone.cipherDecrypted} cipherSkips=${phone.cipherSkippedNoV1 + phone.cipherSkippedMismatch + phone.cipherDecryptFailed}${dryRun ? ' (dry-run)' : ''}`);
 
     const email = await runBulkBackfill({
@@ -159,7 +156,6 @@ const run = async () => {
         computeV2: computeEmailBlindIndexV2,
     });
     logger.info('blind_index.backfill.email_delivery', { ...email, dryRun });
-    // eslint-disable-next-line no-console
     console.log(`EmailDeliveryLog.recipientEmailHashV2: scanned=${email.scanned} pending=${email.pending} written=${email.written} cipherDecrypted=${email.cipherDecrypted} cipherSkips=${email.cipherSkippedNoV1 + email.cipherSkippedMismatch + email.cipherDecryptFailed}${dryRun ? ' (dry-run)' : ''}`);
 
     const skipped = phone.cipherSkippedNoV1 + phone.cipherSkippedMismatch + phone.cipherDecryptFailed
@@ -187,7 +183,6 @@ const run = async () => {
 if (require.main === module) {
     run().catch((error) => {
         logger.error('blind_index.backfill.failed', { error: error.message });
-        // eslint-disable-next-line no-console
         console.error(error);
         process.exitCode = 1;
     });

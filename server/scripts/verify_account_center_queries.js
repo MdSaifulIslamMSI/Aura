@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const mongoose = require('mongoose');
 const { isValidObjectId } = require('mongoose');
 const { loadLocalEnvFiles } = require('../config/runtimeConfig');

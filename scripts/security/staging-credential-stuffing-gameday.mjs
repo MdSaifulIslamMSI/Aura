@@ -102,7 +102,6 @@ const fireOnce = async (index) => {
 
 const timeline = [];
 for (let i = 0; i < ATTEMPTS; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     const attempt = await fireOnce(i);
     timeline.push(attempt);
     console.log(`[gameday] attempt ${i}: status=${attempt.status} code=${attempt.code} ms=${attempt.ms}`);

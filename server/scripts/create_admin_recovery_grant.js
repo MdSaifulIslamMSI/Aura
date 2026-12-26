@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const readline = require('readline/promises');
 const mongoose = require('mongoose');
 const { loadLocalEnvFiles } = require('../config/runtimeConfig');

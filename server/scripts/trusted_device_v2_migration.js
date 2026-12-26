@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const mongoose = require('mongoose');
 const { loadLocalEnvFiles } = require('../config/runtimeConfig');
 const connectDB = require('../config/db');

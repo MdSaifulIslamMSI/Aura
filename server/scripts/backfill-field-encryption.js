@@ -113,19 +113,14 @@ const dropLegacyPhoneIndexes = async ({ dryRun }) => {
     const names = new Set(existing.map((index) => index.name));
     for (const name of LEGACY_PHONE_INDEX_NAMES) {
         if (!names.has(name)) {
-            // eslint-disable-next-line no-console
             console.log(`legacy index ${name}: already absent`);
-            // eslint-disable-next-line no-continue
             continue;
         }
         if (dryRun) {
-            // eslint-disable-next-line no-console
             console.log(`legacy index ${name}: would drop (dry-run)`);
-            // eslint-disable-next-line no-continue
             continue;
         }
         await collection.dropIndex(name);
-        // eslint-disable-next-line no-console
         console.log(`legacy index ${name}: dropped`);
     }
 };
@@ -160,7 +155,6 @@ const backfillCollection = async (target, { dryRun }) => {
     };
 
     const cursor = target.collection.find({}, { batchSize: BATCH_SIZE });
-    // eslint-disable-next-line no-restricted-syntax
     for await (const doc of cursor) {
         scanned += 1;
         const update = buildUpdate(target, doc);
@@ -169,7 +163,6 @@ const backfillCollection = async (target, { dryRun }) => {
             bulk.push({ updateOne: { filter: { _id: doc._id }, update: { $set: update } } });
         }
         if (bulk.length >= BATCH_SIZE) {
-            // eslint-disable-next-line no-await-in-loop
             await flush();
         }
     }
@@ -200,7 +193,6 @@ const run = async () => {
             docsWritten: written,
             dryRun,
         });
-        // eslint-disable-next-line no-console
         console.log(`${target.name}: scanned=${scanned} pending=${pending} written=${written}${dryRun ? ' (dry-run)' : ''}`);
     }
 
@@ -215,7 +207,6 @@ const run = async () => {
 if (require.main === module) {
     run().catch((error) => {
         logger.error('field_encryption.backfill.failed', { error: error.message });
-        // eslint-disable-next-line no-console
         console.error(error);
         process.exitCode = 1;
     });
