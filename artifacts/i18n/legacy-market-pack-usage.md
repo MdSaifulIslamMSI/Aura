@@ -1,15 +1,15 @@
 # Legacy Market-Pack Usage Report
 
-Generated: 2026-11-13T17:01:30.520Z
+Generated: 2026-12-26T11:11:25.239Z
 
 This report separates reviewed ICU stable UI copy from the explicit compatibility surfaces that remain for computed keys, runtime content, legacy packs, and test harnesses.
 
 ## Summary
 
-- Tracked files: 162
-- Stable ICU hook files: 101
+- Tracked files: 163
+- Stable ICU hook files: 102
 - Delegated stable ICU translator files: 10
-- Migrated stable ICU message IDs observed across files: 3493
+- Migrated stable ICU message IDs observed across files: 3492
 - Residual production legacy literal message IDs: 0
 - Test-harness legacy literal message IDs: 4
 - Production files with direct residual stable literals: 0
@@ -17,7 +17,7 @@ This report separates reviewed ICU stable UI copy from the explicit compatibilit
 - Runtime enum compatibility files: 0
 - High-risk files: 0
 - Medium-risk files: 18
-- Low-risk files: 144
+- Low-risk files: 145
 - Dynamic runtime translation files: 18
 - Legacy pack import files: 40
 
@@ -52,7 +52,7 @@ This report separates reviewed ICU stable UI copy from the explicit compatibilit
 | low | `app/src/pages/Admin/Users.jsx` | 99 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/pages/Admin/EmailOps.jsx` | 94 | 0 | useMarket, stable-icu-hook |
 | low | `app/src/pages/Checkout/index.jsx` | 92 | 0 | useMarket, stable-icu-hook |
-| low | `app/src/pages/Home/index.jsx` | 84 | 0 | useMarket, stable-icu-hook |
+| low | `app/src/pages/Home/index.jsx` | 85 | 0 | useMarket, stable-icu-hook |
 | low | `app/src/pages/Admin/OrderList.jsx` | 70 | 0 | useMarket, stable-icu-hook |
 | low | `app/src/pages/DesktopLogin/index.jsx` | 63 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/pages/Admin/ProductEdit.jsx` | 60 | 0 | useMarket, stable-icu-hook |
@@ -60,8 +60,8 @@ This report separates reviewed ICU stable UI copy from the explicit compatibilit
 | low | `app/src/pages/Admin/ProductList.jsx` | 57 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/pages/ProductListing/index.jsx` | 50 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/pages/Profile/components/OverviewSection.jsx` | 50 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
-| low | `app/src/components/layout/Navbar/index.jsx` | 49 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/components/auth/AdminSecurityCheckpoint.jsx` | 48 | 0 | stable-icu-hook |
+| low | `app/src/components/layout/Navbar/index.jsx` | 47 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/pages/Profile/components/PersonalInfoSection.jsx` | 47 | 0 | useMarket, stable-icu-hook, computed-key-compatibility |
 | low | `app/src/pages/Profile/index.jsx` | 47 | 0 | useMarket, stable-icu-hook |
 | low | `app/src/pages/Admin/RefundLedger.jsx` | 46 | 0 | useMarket, stable-icu-hook |
@@ -167,6 +167,7 @@ This report separates reviewed ICU stable UI copy from the explicit compatibilit
 | low | `app/src/i18n/StableText.jsx` | 0 | 0 | stable-icu-hook, computed-key-compatibility |
 | low | `app/src/i18n/useStableIcuMessages.js` | 0 | 0 | useMarket, stable-icu-hook |
 | low | `app/src/pages/AICompare/index.test.jsx` | 0 | 0 | stable-icu-hook, test-harness |
+| low | `app/src/pages/Assistant/index.jsx` | 0 | 0 | useMarket, stable-icu-hook |
 | low | `app/src/pages/Cart/Cart.test.jsx` | 0 | 0 | stable-icu-hook, test-harness |
 | low | `app/src/pages/Checkout/components/StepAddress.test.jsx` | 0 | 0 | stable-icu-hook, test-harness |
 | low | `app/src/pages/Checkout/components/StepReview.test.jsx` | 0 | 0 | stable-icu-hook, test-harness |

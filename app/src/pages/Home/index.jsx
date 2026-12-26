@@ -5,6 +5,7 @@ import {
   BadgePercent,
   BookOpen,
   ChevronRight,
+  Footprints,
   Headphones,
   Home as HomeIcon,
   Laptop,
@@ -82,6 +83,8 @@ const formatHomeCategory = (category, t) => {
       return t('category.mensFashion', {}, "Men's Fashion");
     case "women's-fashion":
       return t('category.womensFashion', {}, "Women's Fashion");
+    case 'footwear':
+      return t('category.footwear', {}, 'Footwear');
     case 'home-kitchen':
       return t('category.homeKitchen', {}, 'Home & Kitchen');
     case 'gaming':
@@ -421,6 +424,7 @@ const Home = () => {
     { name: t('category.electronics', {}, 'Electronics'), icon: Headphones, path: '/category/electronics', color: 'border-emerald-300/25 bg-emerald-400/10 text-emerald-100' },
     { name: t('category.mensFashion', {}, "Men's Fashion"), icon: Shirt, path: "/category/men's-fashion", color: 'border-orange-300/25 bg-orange-400/10 text-orange-100' },
     { name: t('category.womensFashion', {}, "Women's Fashion"), icon: Watch, path: "/category/women's-fashion", color: 'border-rose-300/25 bg-rose-400/10 text-rose-100' },
+    { name: t('category.footwear', {}, 'Footwear'), icon: Footprints, path: '/category/footwear', color: 'border-lime-300/25 bg-lime-400/10 text-lime-100' },
     { name: t('category.homeKitchen', {}, 'Home & Kitchen'), icon: HomeIcon, path: '/category/home-kitchen', color: 'border-amber-300/25 bg-amber-400/10 text-amber-100' },
     { name: t('category.gaming', {}, 'Gaming'), icon: Gamepad2, path: '/category/gaming', color: 'border-red-300/25 bg-red-400/10 text-red-100' },
     { name: t('category.books', {}, 'Books'), icon: BookOpen, path: '/category/books', color: 'border-indigo-300/25 bg-indigo-400/10 text-indigo-100' },
@@ -731,7 +735,7 @@ const Home = () => {
                 {t('home.categories.cleanBody', {}, 'Use categories as the fastest way into focused product lists when you already know the lane you want.')}
               </p>
             </div>
-            <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+            <nav className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
               {categories.map((category) => (
                 <Link
                   key={category.path}

@@ -97,6 +97,20 @@ describe('Home Page', () => {
         });
     });
 
+    it('exposes every taxonomy category, including Footwear, from the category shelf', async () => {
+        productApi.getProducts.mockResolvedValue({ products: [] });
+        productApi.getProductById.mockResolvedValue(null);
+        recommendationApi.getTrendingProducts.mockResolvedValue({ recommendations: [] });
+        recommendationApi.getHomeRecommendations.mockResolvedValue({ recommendations: [] });
+
+        renderHomeScreen();
+
+        const footwearLink = await screen.findByRole('link', { name: /Footwear/i });
+        expect(footwearLink).toHaveAttribute('href', '/category/footwear');
+        expect(screen.getByRole('link', { name: /Mobiles/i })).toHaveAttribute('href', '/category/mobiles');
+        expect(screen.getByRole('link', { name: /Books/i })).toHaveAttribute('href', '/category/books');
+    });
+
     it('renders the per-section empty message when the catalog loads empty', async () => {
         productApi.getProducts.mockResolvedValue({ products: [] });
         productApi.getProductById.mockResolvedValue(null);

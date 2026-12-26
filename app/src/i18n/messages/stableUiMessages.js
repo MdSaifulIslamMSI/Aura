@@ -4573,6 +4573,11 @@ export const stableUiMessages = defineMessages({
         defaultMessage: "Electronics",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
+    "category.footwear": {
+        id: "category.footwear",
+        defaultMessage: "Footwear",
+        description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
+    },
     "category.gaming": {
         id: "category.gaming",
         defaultMessage: "Gaming",

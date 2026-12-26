@@ -1,6 +1,6 @@
 # Complete Legacy ICU Migration Inventory
 
-Generated: 2026-12-26T10:29:44.271Z
+Generated: 2026-12-26T11:11:24.260Z
 
 Complete pre-migration inventory for legacy market-pack t() usage. Stable UI literals are ICU migration candidates. Dynamic lookups, runtime content, pack internals, and test harness calls remain explicit review buckets.
 
@@ -9,8 +9,8 @@ Complete pre-migration inventory for legacy market-pack t() usage. Stable UI lit
 - Source files scanned: 537
 - Tracked files: 153
 - Production files with stable literal UI copy: 100
-- Production stable literal references: 4106
-- Unique production stable IDs: 3701
+- Production stable literal references: 4108
+- Unique production stable IDs: 3702
 - Dynamic lookup references requiring manual review: 18
 - Runtime enum compatibility references: 1
 - Runtime-content translation files: 18
@@ -69,7 +69,7 @@ These production references are eligible for reviewed ICU catalog migration.
 | medium | `app/src/pages/Marketplace/index.jsx` | 133 | 132 | 0 | runtime-content-nearby |
 | medium | `app/src/pages/Admin/Support.jsx` | 131 | 109 | 0 | runtime-content-nearby |
 | medium | `app/src/pages/ProductDetails/index.jsx` | 108 | 98 | 0 | runtime-content-nearby |
-| medium | `app/src/pages/Home/index.jsx` | 97 | 84 | 0 | stable-ui |
+| medium | `app/src/pages/Home/index.jsx` | 99 | 85 | 0 | stable-ui |
 | medium | `app/src/components/shared/GlobalSearchBar.jsx` | 55 | 53 | 0 | runtime-content-nearby |
 | medium | `app/src/components/layout/Navbar/index.jsx` | 73 | 47 | 0 | stable-ui |
 | medium | `app/src/pages/AICompare/index.jsx` | 45 | 45 | 2 | stable-ui |

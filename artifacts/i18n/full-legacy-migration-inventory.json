@@ -2827,10 +2827,11 @@
       "importsLegacyPacks": false,
       "isTestFile": false,
       "runtimeEnumCompatibilityCount": 0,
-      "messageIdCount": 84,
+      "messageIdCount": 85,
       "messageIds": [
         "category.books",
         "category.electronics",
+        "category.footwear",
         "category.gaming",
         "category.homeKitchen",
         "category.laptops",
@@ -2915,7 +2916,7 @@
         "product.fastDispatch"
       ],
       "risk": "medium",
-      "stableLiteralCount": 97,
+      "stableLiteralCount": 99,
       "isRuntimeEnumCompatibilityFile": false,
       "usesDynamicRuntimeTranslation": false
     },
@@ -6147,7 +6148,7 @@
       "usesDynamicRuntimeTranslation": false
     }
   ],
-  "generatedAt": "2026-12-26T10:29:44.271Z",
+  "generatedAt": "2026-12-26T11:11:24.260Z",
   "legacyPackInternalFiles": [
     "app/src/config/marketConfig.js",
     "app/src/config/marketMessagePacks/ar.js",
@@ -32470,7 +32471,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mobiles",
-      "line": 76,
+      "line": 77,
       "reason": ""
     },
     {
@@ -32483,7 +32484,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Laptops",
-      "line": 78,
+      "line": 79,
       "reason": ""
     },
     {
@@ -32496,7 +32497,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Electronics",
-      "line": 80,
+      "line": 81,
       "reason": ""
     },
     {
@@ -32509,7 +32510,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Men's Fashion",
-      "line": 82,
+      "line": 83,
       "reason": ""
     },
     {
@@ -32522,7 +32523,20 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Women's Fashion",
-      "line": 84,
+      "line": 85,
+      "reason": ""
+    },
+    {
+      "column": 14,
+      "defaultMessageSource": "call-site-fallback",
+      "fallback": "Footwear",
+      "file": "app/src/pages/Home/index.jsx",
+      "icuDefaultMessage": "Footwear",
+      "id": "category.footwear",
+      "interpolationTokens": [],
+      "kind": "stable-ui-literal",
+      "legacyEnglishTemplate": "",
+      "line": 87,
       "reason": ""
     },
     {
@@ -32535,7 +32549,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Home & Kitchen",
-      "line": 86,
+      "line": 89,
       "reason": ""
     },
     {
@@ -32548,7 +32562,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gaming",
-      "line": 88,
+      "line": 91,
       "reason": ""
     },
     {
@@ -32561,7 +32575,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Books",
-      "line": 90,
+      "line": 93,
       "reason": ""
     },
     {
@@ -32574,7 +32588,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Intent-Based Recommendations",
-      "line": 270,
+      "line": 273,
       "reason": ""
     },
     {
@@ -32587,7 +32601,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Curated for Your Next Move",
-      "line": 271,
+      "line": 274,
       "reason": ""
     },
     {
@@ -32600,7 +32614,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This lane is ranked from what you added, saved, viewed, and searched.",
-      "line": 272,
+      "line": 275,
       "reason": ""
     },
     {
@@ -32613,7 +32627,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cart Momentum",
-      "line": 275,
+      "line": 278,
       "reason": ""
     },
     {
@@ -32628,7 +32642,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Keep building your {{category}} stack",
-      "line": 276,
+      "line": 279,
       "reason": ""
     },
     {
@@ -32641,7 +32655,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "These picks reinforce what is already converting in your basket and shorten the next decision.",
-      "line": 277,
+      "line": 280,
       "reason": ""
     },
     {
@@ -32654,7 +32668,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Wishlist Signal",
-      "line": 279,
+      "line": 282,
       "reason": ""
     },
     {
@@ -32669,7 +32683,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "More from your {{category}} watchlist",
-      "line": 280,
+      "line": 283,
       "reason": ""
     },
     {
@@ -32682,7 +32696,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This lane expands the products you already marked as high intent.",
-      "line": 281,
+      "line": 284,
       "reason": ""
     },
     {
@@ -32695,7 +32709,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Discovery",
-      "line": 283,
+      "line": 286,
       "reason": ""
     },
     {
@@ -32708,7 +32722,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue where your product research left off",
-      "line": 284,
+      "line": 287,
       "reason": ""
     },
     {
@@ -32721,7 +32735,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "These picks follow your recent product-detail visits so the session does not reset to zero.",
-      "line": 285,
+      "line": 288,
       "reason": ""
     },
     {
@@ -32734,7 +32748,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search Intent",
-      "line": 287,
+      "line": 290,
       "reason": ""
     },
     {
@@ -32749,7 +32763,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Results shaped around \"{{query}}\"",
-      "line": 288,
+      "line": 291,
       "reason": ""
     },
     {
@@ -32762,7 +32776,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your recent search behavior is steering this lane, even before you add anything to cart.",
-      "line": 289,
+      "line": 292,
       "reason": ""
     },
     {
@@ -32775,7 +32789,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cold Start Picks",
-      "line": 291,
+      "line": 294,
       "reason": ""
     },
     {
@@ -32788,7 +32802,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start with high-confidence catalog winners",
-      "line": 292,
+      "line": 295,
       "reason": ""
     },
     {
@@ -32801,7 +32815,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No personal signal yet, so this lane defaults to broad, high-trust discovery.",
-      "line": 293,
+      "line": 296,
       "reason": ""
     },
     {
@@ -32814,7 +32828,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mobiles",
-      "line": 419,
+      "line": 422,
       "reason": ""
     },
     {
@@ -32827,7 +32841,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Laptops",
-      "line": 420,
+      "line": 423,
       "reason": ""
     },
     {
@@ -32840,7 +32854,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Electronics",
-      "line": 421,
+      "line": 424,
       "reason": ""
     },
     {
@@ -32853,7 +32867,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Men's Fashion",
-      "line": 422,
+      "line": 425,
       "reason": ""
     },
     {
@@ -32866,7 +32880,20 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Women's Fashion",
-      "line": 423,
+      "line": 426,
+      "reason": ""
+    },
+    {
+      "column": 13,
+      "defaultMessageSource": "call-site-fallback",
+      "fallback": "Footwear",
+      "file": "app/src/pages/Home/index.jsx",
+      "icuDefaultMessage": "Footwear",
+      "id": "category.footwear",
+      "interpolationTokens": [],
+      "kind": "stable-ui-literal",
+      "legacyEnglishTemplate": "",
+      "line": 427,
       "reason": ""
     },
     {
@@ -32879,7 +32906,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Home & Kitchen",
-      "line": 424,
+      "line": 428,
       "reason": ""
     },
     {
@@ -32892,7 +32919,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gaming",
-      "line": 425,
+      "line": 429,
       "reason": ""
     },
     {
@@ -32905,7 +32932,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Books",
-      "line": 426,
+      "line": 430,
       "reason": ""
     },
     {
@@ -32918,7 +32945,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Start with search",
-      "line": 431,
+      "line": 435,
       "reason": ""
     },
     {
@@ -32931,7 +32958,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Jump straight into products, brands, and categories without wading through filler blocks first.",
-      "line": 432,
+      "line": 436,
       "reason": ""
     },
     {
@@ -32944,7 +32971,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop trusted deals",
-      "line": 437,
+      "line": 441,
       "reason": ""
     },
     {
@@ -32957,7 +32984,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Go directly to high-signal discounts and top-rated picks when you already know what you want.",
-      "line": 438,
+      "line": 442,
       "reason": ""
     },
     {
@@ -32970,7 +32997,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Browse local marketplace",
-      "line": 443,
+      "line": 447,
       "reason": ""
     },
     {
@@ -32983,7 +33010,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Switch into nearby listings and resale inventory when you want seller-aware browsing.",
-      "line": 444,
+      "line": 448,
       "reason": ""
     },
     {
@@ -32996,7 +33023,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Deal desk",
-      "line": 479,
+      "line": 483,
       "reason": ""
     },
     {
@@ -33009,7 +33036,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live",
-      "line": 480,
+      "line": 484,
       "reason": ""
     },
     {
@@ -33022,7 +33049,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "price-drop picks",
-      "line": 481,
+      "line": 485,
       "reason": ""
     },
     {
@@ -33035,7 +33062,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trust layer",
-      "line": 485,
+      "line": 489,
       "reason": ""
     },
     {
@@ -33048,7 +33075,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verified",
-      "line": 486,
+      "line": 490,
       "reason": ""
     },
     {
@@ -33061,7 +33088,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "ratings, stock, delivery",
-      "line": 487,
+      "line": 491,
       "reason": ""
     },
     {
@@ -33074,7 +33101,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your intent",
-      "line": 491,
+      "line": 495,
       "reason": ""
     },
     {
@@ -33087,7 +33114,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "cart and saved signals",
-      "line": 493,
+      "line": 497,
       "reason": ""
     },
     {
@@ -33100,7 +33127,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Explore",
-      "line": 498,
+      "line": 502,
       "reason": ""
     },
     {
@@ -33113,7 +33140,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No products are available in this section right now. Please check back shortly.",
-      "line": 547,
+      "line": 551,
       "reason": ""
     },
     {
@@ -33126,7 +33153,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Command Deck",
-      "line": 592,
+      "line": 596,
       "reason": ""
     },
     {
@@ -33139,7 +33166,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Market Dispatch",
-      "line": 597,
+      "line": 601,
       "reason": ""
     },
     {
@@ -33152,7 +33179,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "A sharper storefront for product decisions that move.",
-      "line": 600,
+      "line": 604,
       "reason": ""
     },
     {
@@ -33165,7 +33192,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.",
-      "line": 603,
+      "line": 607,
       "reason": ""
     },
     {
@@ -33178,7 +33205,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search products",
-      "line": 607,
+      "line": 611,
       "reason": ""
     },
     {
@@ -33191,7 +33218,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop deal desk",
-      "line": 611,
+      "line": 615,
       "reason": ""
     },
     {
@@ -33204,7 +33231,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Local marketplace",
-      "line": 614,
+      "line": 618,
       "reason": ""
     },
     {
@@ -33217,7 +33244,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Featured products",
-      "line": 634,
+      "line": 638,
       "reason": ""
     },
     {
@@ -33230,7 +33257,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live pick",
-      "line": 637,
+      "line": 641,
       "reason": ""
     },
     {
@@ -33243,7 +33270,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Catalog signal board",
-      "line": 639,
+      "line": 643,
       "reason": ""
     },
     {
@@ -33256,7 +33283,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Top",
-      "line": 644,
+      "line": 648,
       "reason": ""
     },
     {
@@ -33269,7 +33296,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Catalog signal board",
-      "line": 656,
+      "line": 660,
       "reason": ""
     },
     {
@@ -33282,7 +33309,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aura Select",
-      "line": 667,
+      "line": 671,
       "reason": ""
     },
     {
@@ -33295,7 +33322,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fresh inventory",
-      "line": 668,
+      "line": 672,
       "reason": ""
     },
     {
@@ -33308,7 +33335,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fast dispatch",
-      "line": 689,
+      "line": 693,
       "reason": ""
     },
     {
@@ -33321,7 +33348,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quick shopping lanes",
-      "line": 699,
+      "line": 703,
       "reason": ""
     },
     {
@@ -33334,7 +33361,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Categories",
-      "line": 723,
+      "line": 727,
       "reason": ""
     },
     {
@@ -33347,7 +33374,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shop by category",
-      "line": 727,
+      "line": 731,
       "reason": ""
     },
     {
@@ -33360,7 +33387,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Move through the catalog without friction.",
-      "line": 728,
+      "line": 732,
       "reason": ""
     },
     {
@@ -33373,7 +33400,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Use categories as the fastest way into focused product lists when you already know the lane you want.",
-      "line": 731,
+      "line": 735,
       "reason": ""
     },
     {
@@ -33386,7 +33413,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open lane",
-      "line": 752,
+      "line": 756,
       "reason": ""
     },
     {
@@ -33399,7 +33426,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Shopping",
-      "line": 760,
+      "line": 764,
       "reason": ""
     },
     {
@@ -33412,7 +33439,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Shopping",
-      "line": 761,
+      "line": 765,
       "reason": ""
     },
     {
@@ -33425,7 +33452,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue shopping",
-      "line": 763,
+      "line": 767,
       "reason": ""
     },
     {
@@ -33438,7 +33465,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Shopping",
-      "line": 764,
+      "line": 768,
       "reason": ""
     },
     {
@@ -33451,7 +33478,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pick up recent product research without restarting the session from scratch.",
-      "line": 765,
+      "line": 769,
       "reason": ""
     },
     {
@@ -33464,7 +33491,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Reset history",
-      "line": 767,
+      "line": 771,
       "reason": ""
     },
     {
@@ -33477,7 +33504,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Explore",
-      "line": 767,
+      "line": 771,
       "reason": ""
     },
     {
@@ -33490,7 +33517,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Recommendations",
-      "line": 780,
+      "line": 784,
       "reason": ""
     },
     {
@@ -33503,7 +33530,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "AI Recommendations",
-      "line": 781,
+      "line": 785,
       "reason": ""
     },
     {
@@ -33516,7 +33543,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open lane",
-      "line": 787,
+      "line": 791,
       "reason": ""
     },
     {
@@ -33529,7 +33556,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Explore",
-      "line": 787,
+      "line": 791,
       "reason": ""
     },
     {
@@ -33542,7 +33569,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Products could not load right now",
-      "line": 803,
+      "line": 807,
       "reason": ""
     },
     {
@@ -33555,7 +33582,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "We could not reach the catalog for deals, trending picks, and new arrivals. Check your connection and retry.",
-      "line": 806,
+      "line": 810,
       "reason": ""
     },
     {
@@ -33568,7 +33595,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Retry",
-      "line": 814,
+      "line": 818,
       "reason": ""
     },
     {
@@ -33581,7 +33608,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Flash Sales",
-      "line": 822,
+      "line": 826,
       "reason": ""
     },
     {
@@ -33594,7 +33621,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Deals worth opening",
-      "line": 824,
+      "line": 828,
       "reason": ""
     },
     {
@@ -33607,7 +33634,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Flash Sales",
-      "line": 825,
+      "line": 829,
       "reason": ""
     },
     {
@@ -33620,7 +33647,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current price-drop picks with less surrounding noise and faster paths into the product list.",
-      "line": 826,
+      "line": 830,
       "reason": ""
     },
     {
@@ -33633,7 +33660,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trending Items",
-      "line": 836,
+      "line": 840,
       "reason": ""
     },
     {
@@ -33646,7 +33673,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Popular right now",
-      "line": 838,
+      "line": 842,
       "reason": ""
     },
     {
@@ -33659,7 +33686,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trending Items",
-      "line": 839,
+      "line": 843,
       "reason": ""
     },
     {
@@ -33672,7 +33699,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.",
-      "line": 840,
+      "line": 844,
       "reason": ""
     },
     {
@@ -33685,7 +33712,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "New Arrivals",
-      "line": 849,
+      "line": 853,
       "reason": ""
     },
     {
@@ -33698,7 +33725,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Just added",
-      "line": 851,
+      "line": 855,
       "reason": ""
     },
     {
@@ -33711,7 +33738,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "New Arrivals",
-      "line": 852,
+      "line": 856,
       "reason": ""
     },
     {
@@ -33724,7 +33751,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.",
-      "line": 853,
+      "line": 857,
       "reason": ""
     },
     {
@@ -60375,14 +60402,14 @@
     "legacyPackInternalFiles": 40,
     "parseErrors": 0,
     "productionFiles": 100,
-    "productionStableReferences": 4106,
+    "productionStableReferences": 4108,
     "runtimeContentFiles": 18,
     "runtimeEnumCompatibilityFiles": 1,
     "runtimeEnumCompatibilityReferences": 1,
     "sourceFilesScanned": 537,
     "testHarnessReferences": 16,
     "totalTrackedFiles": 153,
-    "uniqueProductionStableIds": 3701,
+    "uniqueProductionStableIds": 3702,
     "unresolvedEnglishDefaults": 0
   },
   "testHarnessReferences": [
@@ -61512,6 +61539,7 @@
     "cart.title",
     "category.books",
     "category.electronics",
+    "category.footwear",
     "category.gaming",
     "category.homeKitchen",
     "category.laptops",

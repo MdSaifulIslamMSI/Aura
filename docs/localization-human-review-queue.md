@@ -4,12 +4,12 @@ The ICU migration promotes stable UI copy into reviewed catalogs without sending
 
 ## Summary
 
-- Stable ICU message IDs: 3701
-- Former raw review rows: 89360
+- Stable ICU message IDs: 3702
+- Former raw review rows: 89379
 - Actionable grouped queue entries: 129
 - Actionable affected locale-message pairs: 1030
-- Native-review audit grouped entries: 4396
-- Native-review audit affected locale-message pairs: 88330
+- Native-review audit grouped entries: 4397
+- Native-review audit affected locale-message pairs: 88349
 - High-risk actionable entries: 49 (458 affected pairs)
 - Medium-risk actionable entries: 32 (257 affected pairs)
 - Low-risk actionable entries: 48 (315 affected pairs)
@@ -46,25 +46,25 @@ The ICU migration promotes stable UI copy into reviewed catalogs without sending
 
 Structurally valid legacy/foundation promotions are tracked separately because they need native linguistic signoff but do not block catalog integrity or English-leakage QA by themselves.
 
-- `bn`: 3290 grouped entries / 3680 affected pairs
-- `hi`: 3246 grouped entries / 3680 affected pairs
-- `te`: 4441 grouped entries / 4913 affected pairs
-- `mr`: 4446 grouped entries / 4917 affected pairs
-- `ur`: 3287 grouped entries / 3675 affected pairs
-- `gu`: 4441 grouped entries / 4915 affected pairs
-- `pa`: 4444 grouped entries / 4916 affected pairs
-- `ml`: 4441 grouped entries / 4918 affected pairs
-- `kn`: 4444 grouped entries / 4914 affected pairs
-- `or`: 4445 grouped entries / 4915 affected pairs
-- `as`: 4451 grouped entries / 4919 affected pairs
-- `sa`: 4456 grouped entries / 4916 affected pairs
-- `es`: 4424 grouped entries / 4891 affected pairs
-- `fr`: 4414 grouped entries / 4882 affected pairs
-- `de`: 4400 grouped entries / 4869 affected pairs
-- `ar`: 3247 grouped entries / 3681 affected pairs
-- `ja`: 4391 grouped entries / 4913 affected pairs
-- `pt`: 4420 grouped entries / 4900 affected pairs
-- `zh`: 4393 grouped entries / 4916 affected pairs
+- `bn`: 3291 grouped entries / 3681 affected pairs
+- `hi`: 3247 grouped entries / 3681 affected pairs
+- `te`: 4442 grouped entries / 4914 affected pairs
+- `mr`: 4447 grouped entries / 4918 affected pairs
+- `ur`: 3288 grouped entries / 3676 affected pairs
+- `gu`: 4442 grouped entries / 4916 affected pairs
+- `pa`: 4445 grouped entries / 4917 affected pairs
+- `ml`: 4442 grouped entries / 4919 affected pairs
+- `kn`: 4445 grouped entries / 4915 affected pairs
+- `or`: 4446 grouped entries / 4916 affected pairs
+- `as`: 4452 grouped entries / 4920 affected pairs
+- `sa`: 4457 grouped entries / 4917 affected pairs
+- `es`: 4425 grouped entries / 4892 affected pairs
+- `fr`: 4415 grouped entries / 4883 affected pairs
+- `de`: 4401 grouped entries / 4870 affected pairs
+- `ar`: 3248 grouped entries / 3682 affected pairs
+- `ja`: 4392 grouped entries / 4914 affected pairs
+- `pt`: 4421 grouped entries / 4901 affected pairs
+- `zh`: 4394 grouped entries / 4917 affected pairs
 
 ## Review Order
 
