@@ -1,6 +1,7 @@
 const ProductReview = require('../../models/ProductReview');
 const logger = require('../../utils/logger');
 const assistantCapabilities = require('../../../shared/assistantCapabilities.json');
+const { sanitizeProductTitleFields } = require('../catalog/normalizer');
 
 const safeString = (value, fallback = '') => String(value === undefined || value === null ? fallback : value).trim();
 const uniq = (values = []) => [...new Set((Array.isArray(values) ? values : []).map((entry) => safeString(entry)).filter(Boolean))];
@@ -226,7 +227,8 @@ const stringifySpec = (spec = {}) => {
 };
 
 const buildProductKnowledgeChunks = (products = []) => (Array.isArray(products) ? products : [])
-    .map((product) => {
+    .map((rawProduct) => {
+        const product = sanitizeProductTitleFields(rawProduct);
         const id = safeString(product?.id || product?._id || '');
         const title = safeString(product?.displayTitle || product?.title || 'Product');
         const highlights = Array.isArray(product?.highlights) ? product.highlights.map((entry) => safeString(entry)).filter(Boolean) : [];
@@ -287,7 +289,7 @@ const loadReviewKnowledgeChunks = async (products = [], { limit = 8 } = {}) => {
 
         return (Array.isArray(reviews) ? reviews : [])
             .map((review) => {
-                const product = productByObjectId.get(safeString(review?.product || '')) || {};
+                const product = sanitizeProductTitleFields(productByObjectId.get(safeString(review?.product || '')) || {});
                 const productId = safeString(product?.id || product?._id || review?.product || '');
                 const title = safeString(product?.displayTitle || product?.title || 'Product review');
                 const rating = Number(review?.rating || 0);

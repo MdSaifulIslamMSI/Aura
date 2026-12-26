@@ -100,4 +100,48 @@ describe('commerceIntelligenceService catalog-backed builders', () => {
     const graph = await getCompatibilityGraph({ id: 'p-1', title: 'Phone', category: 'Phones' }, { limitPerType: 99 });
     expect(graph).toBeDefined();
   });
+
+  test('sanitizes legacy synthetic titles in compatibility and bundle responses', async () => {
+    const dirtyAccessory = {
+      id: 2,
+      _id: 'acc-2',
+      title: 'Phone Charger Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+      displayTitle: 'Phone Charger Casablanca Skyline Signature 00005-5',
+      description: 'Phone Charger Casablanca Skyline Signature 00005-5 fast charging cable.',
+      brand: 'Aura',
+      category: 'Accessories',
+      price: 999,
+      rating: 4.8,
+      ratingCount: 100,
+      stock: 5,
+    };
+    Product.find.mockReturnValueOnce({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      maxTimeMS: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockResolvedValue([dirtyAccessory]),
+    });
+
+    const graph = await getCompatibilityGraph({
+      id: 'p-1',
+      title: 'Phone Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+      displayTitle: 'Phone Casablanca Skyline Signature 00005-5',
+      category: 'Mobiles',
+    }, { limitPerType: 1 });
+
+    expect(graph.baseProduct.title).toBe('Phone');
+    expect(graph.groups.flatMap((group) => group.matches.map((match) => match.title)))
+      .toContain('Phone Charger');
+
+    Product.find.mockReturnValueOnce({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      maxTimeMS: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockResolvedValue([{ ...dirtyAccessory, price: 500 }]),
+    });
+    const bundle = await buildSmartBundle({ theme: 'audio', budget: 5000, maxItems: 2 });
+
+    expect(bundle.items[0].title).toBe('Phone Charger');
+    expect(JSON.stringify(bundle.items)).not.toMatch(/Skyline|C00054-5/);
+  });
 });

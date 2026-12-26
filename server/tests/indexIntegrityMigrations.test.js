@@ -127,6 +127,56 @@ describe('migration registry', () => {
         expect(secondRun.skipped).toHaveLength(registry.length);
     });
 
+    test('relaxes product titleKey uniqueness for catalog variants while keeping manual uniqueness', async () => {
+        const collection = mongoose.connection.collection('products');
+        const titleKeySpec = JSON.stringify({ titleKey: 1 });
+        for (const index of await collection.indexes()) {
+            if (JSON.stringify(index.key) === titleKeySpec) {
+                await collection.dropIndex(index.name).catch(() => {});
+            }
+        }
+        await collection.createIndex(
+            { titleKey: 1 },
+            {
+                unique: true,
+                partialFilterExpression: { titleKey: { $type: 'string' } },
+                name: 'uniq_title_key',
+            }
+        );
+
+        const migration = registry.find(
+            (entry) => entry.id === '2026-12-26-relax-product-title-key-uniqueness'
+        );
+        expect(migration).toBeTruthy();
+        await migration.up();
+        // Idempotent across reruns.
+        await migration.up();
+
+        const indexes = await collection.indexes();
+        expect(indexes.find((index) => index.name === 'uniq_title_key')).toBeUndefined();
+        const lookup = indexes.find((index) => index.name === 'titleKey_lookup');
+        expect(lookup).toBeTruthy();
+        expect(lookup.unique).toBeFalsy();
+        const manualUnique = indexes.find((index) => index.name === 'uniq_manual_title_key');
+        expect(manualUnique).toBeTruthy();
+        expect(manualUnique.unique).toBe(true);
+        expect(manualUnique.partialFilterExpression).toEqual({
+            source: 'manual',
+            titleKey: { $type: 'string' },
+        });
+
+        // Catalog variants may share a cleaned product name...
+        await collection.insertMany([
+            { source: 'batch', title: 'Table Lamp', titleKey: 'table lamp' },
+            { source: 'batch', title: 'Table Lamp', titleKey: 'table lamp' },
+        ]);
+        // ...while admin-authored manual products stay unique by name.
+        await collection.insertOne({ source: 'manual', title: 'Table Lamp', titleKey: 'table lamp' });
+        await expect(
+            collection.insertOne({ source: 'manual', title: 'Table Lamp', titleKey: 'table lamp' })
+        ).rejects.toMatchObject({ code: 11000 });
+    });
+
     test('dropping the v1 blind indexes keeps v2 lookup and uniqueness intact', async () => {
         const User = require('../models/User');
         const EmailDeliveryLog = require('../models/EmailDeliveryLog');

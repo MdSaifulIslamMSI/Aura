@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const { buildProductImageDeliveryUrl } = require('./productImageResolver');
 const { getActiveCatalogProductFilter } = require('./catalogVisibilityService');
 const { buildDisplayPair } = require('./markets/marketPricing');
+const { sanitizeProductTitle, sanitizeProductTitleFields } = require('./catalog/normalizer');
 
 const MAX_RECENT_MUTATIONS = 25;
 const PRODUCT_FIELDS = 'id title price originalPrice discountPercentage image stock brand';
@@ -153,7 +154,7 @@ const loadProductMap = async (productIds = [], { session = null } = {}) => {
     const products = await applySession(query, session).lean();
 
     return new Map(
-        (products || []).map((product) => [Number(product.id), product])
+        (products || []).map((product) => [Number(product.id), sanitizeProductTitleFields(product)])
     );
 };
 
@@ -629,7 +630,7 @@ const clearCartAfterCheckout = async ({
 const toLegacyCartItem = (item = {}) => ({
     id: Number(item?.productId || 0),
     productId: Number(item?.productId || 0),
-    title: item?.title || '',
+    title: sanitizeProductTitle(item?.title) || item?.title || '',
     price: Number(item?.price || 0),
     image: item?.image || '',
     quantity: Math.max(0, Number(item?.quantity || 0)),

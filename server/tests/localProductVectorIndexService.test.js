@@ -1,4 +1,4 @@
-const { __testables } = require('../services/ai/localProductVectorIndexService');
+const { buildProductIndexText, __testables } = require('../services/ai/localProductVectorIndexService');
 
 describe('localProductVectorIndexService helpers', () => {
     test('normalizeRetrievalFilters keeps valid filters and swaps inverted price bounds', () => {
@@ -136,5 +136,23 @@ describe('localProductVectorIndexService helpers', () => {
 
         expect(__testables.sortRetrievedResults(results, { sortBy: 'rating_desc' }).map((entry) => entry.product.id)).toEqual([2, 3, 1]);
         expect(__testables.sortRetrievedResults(results, { sortBy: 'price_asc' }).map((entry) => entry.product.id)).toEqual([2, 3, 1]);
+    });
+
+    test('index text and keyword scoring strip legacy synthetic titles and descriptions', () => {
+        const dirty = {
+            id: 101,
+            title: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+            displayTitle: 'Vintage Book Cover Casablanca Skyline Signature 00005-5',
+            description: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 by Aura Living is curated for home decor.',
+            brand: 'Aura Living',
+            category: 'Home',
+        };
+
+        const indexed = buildProductIndexText(dirty);
+        expect(indexed).toContain('Vintage Book Cover');
+        expect(indexed).toContain('Vintage Book Cover by Aura Living is curated for home decor.');
+        expect(indexed).not.toMatch(/Skyline|C00054-5|Casablanca/);
+        expect(__testables.keywordScore('casablanca skyline', dirty)).toBe(0);
+        expect(__testables.keywordScore('vintage book cover', dirty)).toBeGreaterThan(0);
     });
 });

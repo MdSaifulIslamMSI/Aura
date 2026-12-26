@@ -3,15 +3,21 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const {
     buildSearchText,
+    extractSyntheticEditionTag,
     hasSyntheticTitleSuffix,
+    hasSyntheticTitleSuffixInText,
     sanitizeProductTitle,
+    sanitizeSyntheticTitleText,
 } = require('../services/catalog/normalizer');
 
 // Older catalog generator runs appended a synthetic
-// "<City> <Collection> <Style> NNNNN-V" suffix to every title. The generator and
-// ingestion path no longer produce it, and the read path strips it for display.
-// This script rewrites stored documents so search, titleKey dedupe, and index
-// queries stop seeing the synthetic suffix too.
+// "<City> <Collection> <Style> NNNNN-V" suffix to every displayTitle and an
+// outer "<City> <Collection> <Style> <Platform> C<NNNNN>-V" batch suffix to
+// title. The generator and ingestion path no longer produce them, and the read
+// path strips them for display. This script rewrites stored title,
+// displayTitle, description, titleKey, and searchText fields, and preserves the
+// edition metadata in provenance.editionTag, so search, exact lookups, and index
+// queries stop seeing synthetic text too.
 //
 // Dry-run by default: pass --apply to write. Run with a backup/snapshot in place.
 
@@ -41,30 +47,59 @@ const buildTitleBackfillUpdate = (product) => {
     if (!product || typeof product !== 'object') return null;
     const titleDirty = typeof product.title === 'string' && hasSyntheticTitleSuffix(product.title);
     const displayDirty = typeof product.displayTitle === 'string' && hasSyntheticTitleSuffix(product.displayTitle);
-    if (!titleDirty && !displayDirty) return null;
+    const descriptionDirty = typeof product.description === 'string'
+        && hasSyntheticTitleSuffixInText(product.description);
+    if (!titleDirty && !displayDirty && !descriptionDirty) return null;
 
     const title = titleDirty ? sanitizeProductTitle(product.title) : product.title;
     if (!title || title.length < 2) return null;
 
+    const displayTitle = displayDirty
+        ? sanitizeProductTitle(product.displayTitle)
+        : (product.displayTitle || title);
+    const description = descriptionDirty
+        ? sanitizeSyntheticTitleText(product.description)
+        : product.description;
     const nextTitleKey = Product.normalizeTitleKey(title);
     const nextSearchText = buildSearchText({
         title,
         brand: product.brand || '',
         category: product.category || '',
-        description: product.description || '',
+        description: description || '',
         highlights: Array.isArray(product.highlights) ? product.highlights : [],
         specifications: product.specifications || {},
     });
-    const displayTitle = displayDirty
-        ? sanitizeProductTitle(product.displayTitle)
-        : (product.displayTitle || title);
+    const editionTag = product?.provenance?.editionTag
+        || extractSyntheticEditionTag(product.displayTitle || product.title || '');
 
     return {
         title,
         ...(product.displayTitle !== undefined ? { displayTitle: displayTitle || title } : {}),
+        ...(descriptionDirty ? { description } : {}),
+        ...(editionTag && !product?.provenance?.editionTag
+            ? { 'provenance.editionTag': editionTag }
+            : {}),
         titleKey: nextTitleKey,
         searchText: nextSearchText,
     };
+};
+
+const formatBackfillSample = (sample = {}) => {
+    let line = `  ${sample.id}: "${sample.from}" -> "${sample.to}"`;
+    const displayChanged = sample.displayTitleFrom
+        && sample.displayTitleTo
+        && sample.displayTitleFrom !== sample.displayTitleTo
+        && (sample.displayTitleFrom !== sample.from || sample.displayTitleTo !== sample.to);
+    if (displayChanged) {
+        line += ` (displayTitle "${sample.displayTitleFrom}" -> "${sample.displayTitleTo}")`;
+    }
+    if (sample.descriptionCleaned) {
+        line += ' (description cleaned)';
+    }
+    if (sample.editionTag) {
+        line += ` [editionTag="${sample.editionTag}"]`;
+    }
+    return line;
 };
 
 const run = async (options) => {
@@ -84,6 +119,7 @@ const run = async (options) => {
         description: 1,
         highlights: 1,
         specifications: 1,
+        provenance: 1,
     }).lean().cursor();
 
     let scanned = 0;
@@ -100,7 +136,15 @@ const run = async (options) => {
 
         matched += 1;
         if (samples.length < options.sampleLimit) {
-            samples.push({ id: String(product._id), from: product.title, to: update.title });
+            samples.push({
+                id: String(product._id),
+                from: product.title,
+                to: update.title,
+                displayTitleFrom: product.displayTitle || '',
+                displayTitleTo: update.displayTitle || '',
+                descriptionCleaned: Object.prototype.hasOwnProperty.call(update, 'description'),
+                editionTag: update['provenance.editionTag'] || null,
+            });
         }
 
         if (!options.apply) continue;
@@ -125,7 +169,7 @@ const run = async (options) => {
     }
 
     for (const sample of samples) {
-        console.log(`  ${sample.id}: "${sample.from}" -> "${sample.to}"`);
+        console.log(formatBackfillSample(sample));
     }
 
     if (options.apply) {
@@ -147,6 +191,7 @@ const run = async (options) => {
 
 module.exports = {
     buildTitleBackfillUpdate,
+    formatBackfillSample,
     parseArgs,
     run,
 };

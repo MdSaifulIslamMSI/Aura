@@ -1,6 +1,8 @@
 const {
     buildSearchText,
+    extractSyntheticEditionTag,
     hasSyntheticTitleSuffix,
+    hasSyntheticTitleSuffixInText,
     normalizeAdCampaign,
     normalizeProductRecord,
     normalizeSpecifications,
@@ -8,6 +10,7 @@ const {
     normalizeCategory,
     sanitizeProductTitle,
     sanitizeProductTitleFields,
+    sanitizeSyntheticTitleText,
     PLACEHOLDER_IMAGE_PATTERNS,
 } = require('../services/catalog/normalizer');
 
@@ -146,6 +149,34 @@ describe('catalog normalizer: synthetic title suffix cleanup', () => {
             .toBe('Aura Runner');
     });
 
+    test('strips legacy nested batch suffixes including platform and C-prefixed codes', () => {
+        expect(sanitizeProductTitle(
+            'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5'
+        )).toBe('Vintage Book Cover');
+        expect(sanitizeProductTitle(
+            'iPhone 12 Silicone Case With MagSafe Plum Riyadh Latitude Prime 00010-3 Riyadh Summit Prime Jumia C00102-3'
+        )).toBe('iPhone 12 Silicone Case With MagSafe Plum');
+        expect(sanitizeProductTitle(
+            'Aura Desk Lamp New Delhi Luxe Collective 00012-3 New Delhi Luxe Collective Amazon C00012-3'
+        )).toBe('Aura Desk Lamp');
+        expect(hasSyntheticTitleSuffix(
+            'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5'
+        )).toBe(true);
+    });
+
+    test('extracts and sanitizes inline synthetic suffixes in legacy prose', () => {
+        const doubleTitle = 'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5';
+        const description = 'Vintage Book Cover Casablanca Skyline Signature 00005-5 by Aura Living is curated for home decor.';
+
+        expect(extractSyntheticEditionTag(doubleTitle)).toBe('Casablanca Skyline Signature 00005-5');
+        expect(extractSyntheticEditionTag('Vintage Book Cover')).toBeNull();
+        expect(hasSyntheticTitleSuffixInText(description)).toBe(true);
+        expect(sanitizeSyntheticTitleText(description))
+            .toBe('Vintage Book Cover by Aura Living is curated for home decor.');
+        expect(hasSyntheticTitleSuffixInText('Vintage Book Cover by Aura Living is curated for home decor.'))
+            .toBe(false);
+    });
+
     test('leaves genuine product names untouched', () => {
         const untouched = [
             'Samsung Galaxy S24 Ultra',
@@ -214,5 +245,30 @@ describe('catalog normalizer: synthetic title suffix cleanup', () => {
 
         const clean = { title: 'Samsung Galaxy S24', displayTitle: 'Samsung Galaxy S24' };
         expect(sanitizeProductTitleFields(clean)).toBe(clean);
+    });
+
+    test('sanitizeProductTitleFields cleans nested titles and legacy description prose', () => {
+        const legacy = {
+            id: 2,
+            title: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+            displayTitle: 'Vintage Book Cover Casablanca Skyline Signature 00005-5',
+            description: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 by Aura Living is curated for home decor.',
+        };
+        const cleaned = sanitizeProductTitleFields(legacy);
+
+        expect(cleaned.title).toBe('Vintage Book Cover');
+        expect(cleaned.displayTitle).toBe('Vintage Book Cover');
+        expect(cleaned.description).toBe('Vintage Book Cover by Aura Living is curated for home decor.');
+        expect(legacy.title).toContain('Casablanca Skyline Signature 00005-5');
+        expect(legacy.description).toContain('Casablanca Skyline Signature 00005-5');
+
+        const descriptionOnly = {
+            id: 3,
+            title: 'Vintage Book Cover',
+            displayTitle: 'Vintage Book Cover',
+            description: 'Vintage Book Cover Casablanca Skyline Signature 00005-5 by Aura Living is curated for home decor.',
+        };
+        expect(sanitizeProductTitleFields(descriptionOnly).description)
+            .toBe('Vintage Book Cover by Aura Living is curated for home decor.');
     });
 });

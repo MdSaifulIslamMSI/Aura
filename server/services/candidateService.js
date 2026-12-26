@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const Order = require('../models/Order');
 const RecommendationEvent = require('../models/RecommendationEvent');
 const { queryProducts, getActiveCatalogVersion } = require('./catalogService');
+const { sanitizeProductTitleFields } = require('./catalog/normalizer');
 const {
     ACCESSORY_KEYWORDS_BY_CATEGORY,
     EVENT_WEIGHTS,
@@ -66,7 +67,7 @@ const normalizeTags = (product = {}) => {
 };
 
 const normalizeProductForClient = (product = {}) => {
-    const plain = toPlain(product) || {};
+    const plain = sanitizeProductTitleFields(toPlain(product) || {});
     const title = plain.displayTitle || plain.title || '';
     return {
         ...plain,

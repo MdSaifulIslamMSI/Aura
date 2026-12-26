@@ -24,11 +24,15 @@ const PLACEHOLDER_IMAGE_PATTERNS = [
     /^https?:\/\/(?:[^/?#]+\.)?dummyimage\.com(?:[/?#]|$)/i,
 ];
 
-// Legacy generated catalogs appended "<City> <Collection> <Style> <NNNNN-V>"
-// to display titles. Ingestion strips that synthetic suffix so older snapshots
-// and feeds are cleaned into usable commercial names.
+// Legacy generated catalogs appended synthetic location/edition metadata to
+// titles. Earlier generator runs appended two suffixes:
+//   displayTitle: "<base> <City> <Collection> <Style> <NNNNN-V>"
+//   title:        "<displayTitle> <City> <Collection> <Style> <Platform> C<NNNNN>-V"
+// Ingestion and read paths strip both so older snapshots and feeds render
+// usable commercial names.
 const SYNTHETIC_TITLE_COLLECTIONS = ['Metro', 'Skyline', 'Luxe', 'Pulse', 'Latitude', 'Runway', 'Summit', 'Origin'];
 const SYNTHETIC_TITLE_STYLES = ['Studio', 'Select', 'Edition', 'Collective', 'Series', 'Signature', 'Prime', 'Mode'];
+const SYNTHETIC_TITLE_PLATFORMS = ['Amazon', 'Jumia', 'Souq'];
 const SYNTHETIC_TITLE_MULTIWORD_CITIES = [
     'Abu Dhabi', 'New Delhi', 'New York', 'Los Angeles', 'San Francisco', 'Kuala Lumpur',
     'Hong Kong', 'Sao Paulo', 'Rio de Janeiro', 'Buenos Aires', 'Mexico City', 'Cape Town',
@@ -42,8 +46,22 @@ const SYNTHETIC_TITLE_CITY_PATTERN = [
         .map(escapeRegExp),
     "[A-Za-z][A-Za-z.'-]*",
 ].join('|');
+const SYNTHETIC_TITLE_EDITION_CODE_PATTERN = '\\d{4,8}-\\d{1,3}';
+const SYNTHETIC_TITLE_SUFFIX_CORE_PATTERN = [
+    `(?:${SYNTHETIC_TITLE_CITY_PATTERN})`,
+    `(?:${SYNTHETIC_TITLE_COLLECTIONS.join('|')})`,
+    `(?:${SYNTHETIC_TITLE_STYLES.join('|')})`,
+    `(?:(?:${SYNTHETIC_TITLE_PLATFORMS.join('|')})\\s+C)?${SYNTHETIC_TITLE_EDITION_CODE_PATTERN}`,
+].join('\\s+');
 const SYNTHETIC_TITLE_SUFFIX_PATTERN = new RegExp(
-    `(?:^|\\s+)(?:${SYNTHETIC_TITLE_CITY_PATTERN})\\s+(?:${SYNTHETIC_TITLE_COLLECTIONS.join('|')})\\s+(?:${SYNTHETIC_TITLE_STYLES.join('|')})\\s+\\d{4,8}-\\d{1,3}\\s*$`,
+    `(?:^|\\s+)${SYNTHETIC_TITLE_SUFFIX_CORE_PATTERN}\\s*$`,
+    'i'
+);
+const SYNTHETIC_TITLE_INLINE_SOURCE = `(?:^|\\s+)${SYNTHETIC_TITLE_SUFFIX_CORE_PATTERN}(?=$|\\s|[.,;:!?)])`;
+const SYNTHETIC_TITLE_INLINE_PATTERN = new RegExp(SYNTHETIC_TITLE_INLINE_SOURCE, 'gi');
+const SYNTHETIC_TITLE_INLINE_TEST_PATTERN = new RegExp(SYNTHETIC_TITLE_INLINE_SOURCE, 'i');
+const SYNTHETIC_EDITION_TAG_CAPTURE_PATTERN = new RegExp(
+    `(?:^|\\s+)((?:${SYNTHETIC_TITLE_CITY_PATTERN})\\s+(?:${SYNTHETIC_TITLE_COLLECTIONS.join('|')})\\s+(?:${SYNTHETIC_TITLE_STYLES.join('|')})\\s+${SYNTHETIC_TITLE_EDITION_CODE_PATTERN})(?=$|\\s)`,
     'i'
 );
 
@@ -52,6 +70,22 @@ const normalizeTitleWhitespace = (value) => String(value === undefined || value 
     .trim();
 
 const hasSyntheticTitleSuffix = (value) => SYNTHETIC_TITLE_SUFFIX_PATTERN.test(normalizeTitleWhitespace(value));
+
+const hasSyntheticTitleSuffixInText = (value) => typeof value === 'string'
+    && value.length > 0
+    && SYNTHETIC_TITLE_INLINE_TEST_PATTERN.test(value);
+
+const sanitizeSyntheticTitleText = (value) => {
+    if (typeof value !== 'string' || !value) return value;
+    const cleaned = value.replace(SYNTHETIC_TITLE_INLINE_PATTERN, '');
+    if (cleaned === value) return value;
+    return cleaned.replace(/\s+/g, ' ').trim();
+};
+
+const extractSyntheticEditionTag = (value) => {
+    const match = normalizeTitleWhitespace(value).match(SYNTHETIC_EDITION_TAG_CAPTURE_PATTERN);
+    return match ? match[1] : null;
+};
 
 const sanitizeProductTitle = (value) => {
     let title = normalizeTitleWhitespace(value);
@@ -77,21 +111,26 @@ const normalizeTitleForIngestion = (value) => {
 };
 
 // Read-side guard for documents ingested before the generator/ingestion fix:
-// strip the synthetic suffix from public title fields without mutating the
-// caller's object.
+// strip synthetic suffixes from public title, displayTitle, and description
+// fields without mutating the caller's object.
 const sanitizeProductTitleFields = (product) => {
     if (!product || typeof product !== 'object') return product;
     const titleNeedsCleanup = typeof product.title === 'string' && hasSyntheticTitleSuffix(product.title);
     const displayNeedsCleanup = typeof product.displayTitle === 'string' && hasSyntheticTitleSuffix(product.displayTitle);
-    if (!titleNeedsCleanup && !displayNeedsCleanup) return product;
+    const descriptionNeedsCleanup = typeof product.description === 'string' && hasSyntheticTitleSuffixInText(product.description);
+    if (!titleNeedsCleanup && !displayNeedsCleanup && !descriptionNeedsCleanup) return product;
 
     const cleanTitle = titleNeedsCleanup ? sanitizeProductTitle(product.title) : product.title;
     const cleanDisplayTitle = displayNeedsCleanup ? sanitizeProductTitle(product.displayTitle) : product.displayTitle;
-    return {
+    const cleaned = {
         ...product,
         title: cleanTitle || product.title,
         displayTitle: cleanDisplayTitle || cleanTitle || product.displayTitle,
     };
+    if (descriptionNeedsCleanup) {
+        cleaned.description = sanitizeSyntheticTitleText(product.description);
+    }
+    return cleaned;
 };
 
 // Lazy-load Product model to avoid circular dependency issues.
@@ -370,7 +409,9 @@ module.exports = {
     buildSearchText,
     buildCatalogQualitySignals,
     detectCatalogSourceType,
+    extractSyntheticEditionTag,
     hasSyntheticTitleSuffix,
+    hasSyntheticTitleSuffixInText,
     normalizeAdCampaign,
     normalizeCategory,
     normalizeProductRecord,
@@ -378,6 +419,7 @@ module.exports = {
     normalizeTitleWhitespace,
     sanitizeProductTitle,
     sanitizeProductTitleFields,
+    sanitizeSyntheticTitleText,
     NO_IMAGE_PLACEHOLDER,
     PLACEHOLDER_IMAGE_PATTERNS,
     SYNTHETIC_TITLE_SUFFIX_PATTERN,

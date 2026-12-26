@@ -70,6 +70,19 @@ describe('publicProductSerializer.pickPublicProductFields', () => {
     expect(pickPublicProductFields(null)).toBeNull();
     expect(pickPublicProductFields(undefined)).toBeNull();
   });
+
+  test('strips legacy synthetic suffixes from public titles and description', () => {
+    const picked = pickPublicProductFields({
+      ...fullProduct(),
+      title: 'Aura Phone Casablanca Skyline Signature 00005-5 Casablanca Summit Prime Souq C00054-5',
+      displayTitle: 'Aura Phone Casablanca Skyline Signature 00005-5',
+      description: 'Aura Phone Casablanca Skyline Signature 00005-5 by Aura is curated for daily use.',
+    });
+
+    expect(picked.title).toBe('Aura Phone');
+    expect(picked.displayTitle).toBe('Aura Phone');
+    expect(picked.description).toBe('Aura Phone by Aura is curated for daily use.');
+  });
 });
 
 describe('publicProductSerializer.hasInternalProductFields', () => {

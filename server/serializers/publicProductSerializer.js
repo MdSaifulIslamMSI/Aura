@@ -9,6 +9,9 @@
 //   - Internal subdocuments are reduced to the minimal public projection the
 //     frontend consumes (e.g. provenance.sourceType for demo detection,
 //     publishGate.status, adCampaign.isSponsored/creativeTagline).
+//   - Legacy synthetic catalog suffixes are stripped before publishing.
+
+const { sanitizeProductTitleFields } = require('../services/catalog/normalizer');
 
 const PUBLIC_PRODUCT_SCALAR_FIELDS = Object.freeze([
     '_id',
@@ -92,9 +95,10 @@ const pickPublicSubdocuments = (plain) => {
 const pickPublicProductFields = (product) => {
     const plain = asObject(product);
     if (!plain) return null;
+    const sanitized = sanitizeProductTitleFields(plain);
     return {
-        ...pickScalarFields(plain),
-        ...pickPublicSubdocuments(plain),
+        ...pickScalarFields(sanitized),
+        ...pickPublicSubdocuments(sanitized),
     };
 };
 

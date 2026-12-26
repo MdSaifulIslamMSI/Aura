@@ -12,6 +12,7 @@ const logger = require('../utils/logger');
 const AppError = require('../utils/AppError');
 const { buildProductImageDeliveryUrl } = require('../services/productImageResolver');
 const { buildDisplayPair } = require('../services/markets/marketPricing');
+const { sanitizeProductTitle } = require('../services/catalog/normalizer');
 const {
     getCartSnapshot: getDedicatedCartSnapshot,
     buildLegacyCartResponse: buildDedicatedLegacyCartResponse,
@@ -142,7 +143,7 @@ const hydrateWishlistWithLiveProducts = async (wishlistItems = []) => {
 
         return {
             ...item,
-            title: normalizeText(live.title) || item.title,
+            title: sanitizeProductTitle(normalizeText(live.title)) || item.title,
             price: Number(live.price ?? item.price ?? 0),
             originalPrice: Number(live.originalPrice ?? item.originalPrice ?? live.price ?? item.price ?? 0),
             discountPercentage: Number(live.discountPercentage ?? item.discountPercentage ?? 0),
@@ -320,7 +321,7 @@ const persistEntityMutation = async (user, nextItems = []) => {
 
 const buildWishlistLineFromProduct = (productDoc, addedAt = new Date()) => ({
     id: Number(productDoc?.id || 0),
-    title: normalizeText(productDoc?.title) || '',
+    title: sanitizeProductTitle(normalizeText(productDoc?.title)) || '',
     price: Number(productDoc?.price || 0),
     originalPrice: Number(productDoc?.originalPrice || productDoc?.price || 0),
     discountPercentage: Number(productDoc?.discountPercentage || 0),
@@ -379,7 +380,7 @@ const normalizeWishlistItemPayload = (item = {}) => {
     const normalizedOriginalPrice = Number(item.originalPrice || item.price || 0);
     return {
         id: Number.isFinite(normalizedId) ? normalizedId : 0,
-        title: normalizeText(item.title) || '',
+        title: sanitizeProductTitle(normalizeText(item.title)) || '',
         price: Number.isFinite(normalizedPrice) ? normalizedPrice : 0,
         originalPrice: Number.isFinite(normalizedOriginalPrice) ? normalizedOriginalPrice : 0,
         discountPercentage: Number(item.discountPercentage || 0),
@@ -975,7 +976,7 @@ const toDashboardOrderPreview = (order = {}) => ({
     paymentProvider: order.paymentProvider,
     paymentIntentId: order.paymentIntentId,
     orderItems: Array.isArray(order.orderItems) ? order.orderItems.map((item = {}) => ({
-        title: item.title,
+        title: sanitizeProductTitle(item.title) || item.title,
         image: item.image,
         quantity: item.quantity,
         price: item.price,

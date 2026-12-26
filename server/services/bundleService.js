@@ -1,5 +1,6 @@
 const { solveAuraBundle } = require('./marketplaceOptimizers');
 const Product = require('../models/Product');
+const { sanitizeProductTitle } = require('./catalog/normalizer');
 
 // Theme can be user-typed: escape regex metacharacters so it cannot throw or
 // force pathological catalog scans.
@@ -29,7 +30,7 @@ exports.generateSmartBundle = async (theme, budget) => {
     // 2. Assign utility score (Rating * Volume / Price)
     const candidatesWithUtility = candidates.map(p => ({
         id: p.id,
-        title: p.title,
+        title: sanitizeProductTitle(p.title) || p.title,
         price: p.price,
         image: p.image,
         utilityScore: (p.rating || 4) * (100 - (p.discountPercentage || 0))
