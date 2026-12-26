@@ -57,6 +57,13 @@ const flags = {
     authWebAuthnRpName: trim(process.env.AUTH_WEBAUTHN_RP_NAME, 'Aura Trusted Device') || 'Aura Trusted Device',
     authWebAuthnRpId: trim(process.env.AUTH_WEBAUTHN_RP_ID, ''),
     authWebAuthnOrigin: trim(process.env.AUTH_WEBAUTHN_ORIGIN, ''),
+    // Exact legacy HTTPS origins that may still verify passkeys enrolled before
+    // the canonical origin migration. New enrollments always bind to the
+    // canonical AUTH_WEBAUTHN_ORIGIN/AUTH_WEBAUTHN_RP_ID pair.
+    authWebAuthnLegacyOrigins: trim(process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS, '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean),
     authWebAuthnUserVerification: trim(process.env.AUTH_WEBAUTHN_USER_VERIFICATION, 'required').toLowerCase() || 'required',
     authWebAuthnAuthenticatorAttachment: trim(process.env.AUTH_WEBAUTHN_AUTHENTICATOR_ATTACHMENT, 'platform').toLowerCase() || 'platform',
     authWebAuthnTimeoutMs: Math.max(Number(process.env.AUTH_WEBAUTHN_TIMEOUT_MS || 60_000), 15_000),
@@ -161,6 +168,32 @@ const assertProductionWebAuthnBoundary = () => {
     }
     if (flags.authWebAuthnUserVerification !== 'required') {
         throw new Error('AUTH_WEBAUTHN_USER_VERIFICATION must be required for production admin passkeys');
+    }
+
+    const seenLegacyOrigins = new Set();
+    for (const legacyOriginValue of flags.authWebAuthnLegacyOrigins) {
+        let legacyOrigin;
+        try {
+            legacyOrigin = new URL(legacyOriginValue);
+        } catch {
+            throw new Error('AUTH_WEBAUTHN_LEGACY_ORIGINS must contain exact HTTPS origins in production');
+        }
+        if (
+            legacyOrigin.protocol !== 'https:'
+            || legacyOrigin.origin !== legacyOriginValue
+            || legacyOrigin.username
+            || legacyOrigin.password
+        ) {
+            throw new Error('AUTH_WEBAUTHN_LEGACY_ORIGINS must contain exact HTTPS origins in production');
+        }
+        const legacyHost = legacyOrigin.hostname.toLowerCase();
+        if (!/^[a-z0-9.-]+$/.test(legacyHost) || legacyHost === originHost) {
+            throw new Error('AUTH_WEBAUTHN_LEGACY_ORIGINS must contain distinct host-bound HTTPS origins in production');
+        }
+        if (seenLegacyOrigins.has(legacyOrigin.origin)) {
+            throw new Error('AUTH_WEBAUTHN_LEGACY_ORIGINS must not contain duplicate origins');
+        }
+        seenLegacyOrigins.add(legacyOrigin.origin);
     }
 };
 

@@ -193,53 +193,246 @@ const getRequestOrigin = (req = {}) => {
     return `${protocol}://${resolvedHost}`;
 };
 
-const resolveWebAuthnRequestContext = (req = {}) => {
-    const configuredOrigin = normalizeText(trustedDeviceFlags.authWebAuthnOrigin || '');
-    const normalizedConfiguredOrigin = normalizeOrigin(configuredOrigin);
+const getConfiguredLegacyWebAuthnContexts = ({ canonicalOrigin = '', isProduction = false } = {}) => {
+    const configuredLegacyOrigins = Array.isArray(trustedDeviceFlags.authWebAuthnLegacyOrigins)
+        ? trustedDeviceFlags.authWebAuthnLegacyOrigins
+        : [];
+    const contexts = [];
+    const seen = new Set();
+    for (const rawOrigin of configuredLegacyOrigins) {
+        const normalizedOrigin = normalizeOrigin(rawOrigin);
+        if (
+            !normalizedOrigin
+            || rawOrigin !== normalizedOrigin
+            || (isProduction && !normalizedOrigin.startsWith('https://'))
+        ) {
+            if (isProduction) {
+                throw new Error('Production WebAuthn legacy origins must be exact HTTPS origins');
+            }
+            continue;
+        }
+        if (normalizedOrigin === canonicalOrigin || seen.has(normalizedOrigin)) continue;
+        const legacyRpId = normalizeHost(normalizedOrigin);
+        if (!legacyRpId) continue;
+        seen.add(normalizedOrigin);
+        contexts.push({ origin: normalizedOrigin, rpId: legacyRpId });
+    }
+    return contexts;
+};
+
+const resolveConfiguredEnrollmentOrigin = () => normalizeOrigin(trustedDeviceFlags.authWebAuthnOrigin || '');
+
+const normalizeWebAuthnOrigin = (value = '') => normalizeOrigin(value);
+const normalizeWebAuthnRpId = (value = '') => normalizeHost(value);
+const isProductionWebAuthnRuntime = () => String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
+
+const getConfiguredWebAuthnBoundary = () => {
+    const configuredOriginRaw = normalizeText(trustedDeviceFlags.authWebAuthnOrigin || '');
+    const configuredOrigin = normalizeOrigin(configuredOriginRaw);
     const configuredRpId = normalizeHost(trustedDeviceFlags.authWebAuthnRpId || '');
-    const isProduction = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
+    const isProduction = isProductionWebAuthnRuntime();
     if (isProduction && (
-        !normalizedConfiguredOrigin
-        || configuredOrigin !== normalizedConfiguredOrigin
+        !configuredOrigin
+        || configuredOriginRaw !== configuredOrigin
         || !configuredRpId
     )) {
         throw new Error('Production WebAuthn requires an exact configured origin and relying-party ID');
     }
+    const legacyContexts = getConfiguredLegacyWebAuthnContexts({
+        canonicalOrigin: configuredOrigin,
+        isProduction,
+    });
+    return {
+        configuredOrigin,
+        configuredOriginRaw,
+        configuredRpId,
+        legacyContexts,
+        isProduction,
+    };
+};
+
+const hasConfiguredWebAuthnBoundary = () => Boolean(
+    normalizeText(trustedDeviceFlags.authWebAuthnOrigin || '')
+    || normalizeText(trustedDeviceFlags.authWebAuthnRpId || '')
+);
+
+const isRecognizedWebAuthnContext = ({ origin = '', rpId = '' } = {}) => {
+    const normalizedOrigin = normalizeOrigin(origin);
+    const normalizedRpId = normalizeHost(rpId);
+    if (!normalizedOrigin || !normalizedRpId) return false;
+    const {
+        configuredOrigin,
+        configuredRpId,
+        legacyContexts,
+    } = getConfiguredWebAuthnBoundary();
+    if (
+        configuredOrigin
+        && normalizedOrigin === configuredOrigin
+        && normalizedRpId === (configuredRpId || normalizeHost(configuredOrigin))
+    ) {
+        return true;
+    }
+    return legacyContexts.some((entry) => entry.origin === normalizedOrigin && entry.rpId === normalizedRpId);
+};
+
+const resolveStoredWebAuthnContext = ({ storedBinding = null, canonicalContext, legacyContexts = [] } = {}) => {
+    const storedOriginRaw = normalizeText(storedBinding?.origin);
+    const storedRpIdRaw = normalizeText(storedBinding?.rpId);
+    if (!storedOriginRaw && !storedRpIdRaw) {
+        // Credentials enrolled before the origin-binding metadata existed are
+        // legacy credentials. Only an unambiguous single legacy context can be
+        // inferred without the browser telling us which origin it is on.
+        if (legacyContexts.length === 1) {
+            return { context: legacyContexts[0], status: 'legacy_fallback', reason: '' };
+        }
+        return {
+            context: null,
+            status: legacyContexts.length > 1 ? 'legacy_ambiguous' : 'legacy_canonical',
+            reason: '',
+        };
+    }
+    const storedOrigin = normalizeOrigin(storedOriginRaw);
+    const storedRpId = normalizeHost(storedRpIdRaw);
+    if (!storedOrigin || !storedRpId || storedOriginRaw !== storedOrigin) {
+        return { context: null, status: 'invalid', reason: 'Stored passkey origin binding is invalid.' };
+    }
+    if (
+        canonicalContext?.origin
+        && storedOrigin === canonicalContext.origin
+        && storedRpId === canonicalContext.rpId
+    ) {
+        return { context: canonicalContext, status: 'configured', reason: '' };
+    }
+    const legacy = legacyContexts.find((entry) => entry.origin === storedOrigin && entry.rpId === storedRpId);
+    if (legacy) {
+        return { context: legacy, status: 'legacy', reason: '' };
+    }
+    return {
+        context: null,
+        status: 'unrecognized',
+        reason: 'Stored passkey is bound to an unrecognized storefront origin.',
+    };
+};
+
+const resolveWebAuthnRequestContext = (req = {}, {
+    purpose = 'assert',
+    storedBinding = null,
+} = {}) => {
+    const normalizedPurpose = purpose === 'enroll' ? 'enroll' : 'assert';
+    const {
+        configuredOrigin,
+        configuredOriginRaw,
+        configuredRpId,
+        legacyContexts,
+        isProduction,
+    } = getConfiguredWebAuthnBoundary();
     const browserDeclaredOrigin = getBrowserDeclaredOrigin(req);
     const normalizedBrowserDeclaredOrigin = normalizeOrigin(browserDeclaredOrigin);
+    const legacyByOrigin = new Map(legacyContexts.map((entry) => [entry.origin, entry]));
+    const matchingLegacyContext = normalizedBrowserDeclaredOrigin
+        ? legacyByOrigin.get(normalizedBrowserDeclaredOrigin) || null
+        : null;
+    const browserOriginIsRecognizedContext = Boolean(
+        normalizedBrowserDeclaredOrigin
+        && (
+            matchingLegacyContext
+            || (configuredOrigin && normalizedBrowserDeclaredOrigin === configuredOrigin)
+        )
+    );
     const inferredRequestOrigin = getRequestOrigin(req);
-    const requestOrigin = normalizedConfiguredOrigin || normalizeOrigin(inferredRequestOrigin);
-    if (!requestOrigin) {
+    const canonicalOrigin = configuredOrigin || normalizeOrigin(inferredRequestOrigin);
+    if (!canonicalOrigin) {
         throw new Error('Unable to resolve WebAuthn origin for trusted device verification');
     }
+    const canonicalHost = normalizeHost(canonicalOrigin);
+    const canonicalContext = {
+        origin: canonicalOrigin,
+        rpId: configuredRpId || canonicalHost,
+    };
 
+    let assertionContext = canonicalContext;
+    let assertionIneligibilityReason = '';
+    if (normalizedPurpose === 'assert') {
+        if (storedBinding) {
+            const stored = resolveStoredWebAuthnContext({
+                storedBinding,
+                canonicalContext,
+                legacyContexts,
+            });
+            if (stored.context) {
+                assertionContext = stored.context;
+                if (
+                    browserOriginIsRecognizedContext
+                    && normalizedBrowserDeclaredOrigin !== assertionContext.origin
+                ) {
+                    assertionIneligibilityReason = stored.status === 'legacy' || stored.status === 'legacy_fallback'
+                        ? 'This passkey is bound to a different storefront origin. Re-enroll a passkey on this origin to continue.'
+                        : 'The configured WebAuthn origin does not match the browser origin.';
+                }
+            } else if (stored.status === 'legacy_canonical') {
+                assertionContext = canonicalContext;
+                if (
+                    browserOriginIsRecognizedContext
+                    && normalizedBrowserDeclaredOrigin !== canonicalContext.origin
+                ) {
+                    assertionIneligibilityReason = 'The configured WebAuthn origin does not match the browser origin.';
+                }
+            } else if (stored.status === 'legacy_ambiguous' && matchingLegacyContext) {
+                assertionContext = matchingLegacyContext;
+            } else {
+                assertionIneligibilityReason = stored.reason
+                    || 'This passkey is bound to a different storefront origin. Verify it on its original storefront origin.';
+            }
+        } else {
+            assertionContext = matchingLegacyContext || canonicalContext;
+            if (
+                browserOriginIsRecognizedContext
+                && normalizedBrowserDeclaredOrigin !== assertionContext.origin
+            ) {
+                assertionIneligibilityReason = 'The configured WebAuthn origin does not match the browser origin.';
+            }
+        }
+    }
+
+    const requestOrigin = normalizedPurpose === 'enroll'
+        ? canonicalContext.origin
+        : assertionContext.origin;
+    const rpId = normalizedPurpose === 'enroll'
+        ? canonicalContext.rpId
+        : assertionContext.rpId;
     const requestHost = normalizeHost(requestOrigin);
-    const configuredOriginHost = normalizeHost(normalizedConfiguredOrigin);
-    const rpId = configuredRpId || requestHost;
+    const configuredOriginHost = normalizeHost(configuredOrigin);
+    const isLegacyOrigin = Boolean(
+        normalizedPurpose === 'assert'
+        && requestOrigin
+        && requestOrigin !== canonicalContext.origin
+    );
 
     let enrollmentIneligibilityReason = '';
-    if (configuredOrigin && (
-        !normalizedConfiguredOrigin
-        || configuredOrigin !== normalizedConfiguredOrigin
+    if (configuredOriginRaw && (
+        !configuredOrigin
+        || configuredOriginRaw !== configuredOrigin
     )) {
         enrollmentIneligibilityReason = 'The configured WebAuthn origin is invalid.';
     } else if (browserDeclaredOrigin && !normalizedBrowserDeclaredOrigin) {
         enrollmentIneligibilityReason = 'The browser supplied an invalid WebAuthn origin.';
+    } else if (matchingLegacyContext) {
+        enrollmentIneligibilityReason = 'New passkeys must be enrolled on the primary storefront origin.';
     } else if (
-        normalizedConfiguredOrigin
+        configuredOrigin
         && normalizedBrowserDeclaredOrigin
-        && normalizedConfiguredOrigin !== normalizedBrowserDeclaredOrigin
+        && configuredOrigin !== normalizedBrowserDeclaredOrigin
     ) {
         enrollmentIneligibilityReason = 'The configured WebAuthn origin does not match the browser origin.';
-    } else if (isProduction && (!normalizedConfiguredOrigin || !configuredRpId)) {
+    } else if (isProduction && (!configuredOrigin || !configuredRpId)) {
         enrollmentIneligibilityReason = 'Production passkeys require a configured WebAuthn origin and relying-party ID.';
-    } else if (!requestHost) {
+    } else if (!canonicalHost) {
         enrollmentIneligibilityReason = 'Passkeys need a host-bound origin for trusted device enrollment.';
-    } else if (isIpLiteralHost(requestHost)) {
+    } else if (isIpLiteralHost(canonicalHost)) {
         enrollmentIneligibilityReason = 'Passkeys are not offered on IP-address hosts. Use localhost or a verified domain instead.';
-    } else if (!(requestHost === 'localhost' || isRegistrableHost(requestHost))) {
+    } else if (!(canonicalHost === 'localhost' || isRegistrableHost(canonicalHost))) {
         enrollmentIneligibilityReason = 'Passkeys are only offered on localhost or verified domains that can own a relying-party ID.';
-    } else if (!isRpIdCompatibleWithHost({ host: requestHost, rpId })) {
+    } else if (!isRpIdCompatibleWithHost({ host: canonicalHost, rpId: canonicalContext.rpId })) {
         enrollmentIneligibilityReason = 'The configured WebAuthn relying party ID does not match this host.';
     }
 
@@ -251,10 +444,16 @@ const resolveWebAuthnRequestContext = (req = {}) => {
         authenticatorAttachment: normalizeAuthenticatorAttachment(trustedDeviceFlags.authWebAuthnAuthenticatorAttachment),
         timeoutMs: Math.max(Number(trustedDeviceFlags.authWebAuthnTimeoutMs || 60_000), 15_000),
         requestHost,
-        configuredOrigin: normalizedConfiguredOrigin,
+        configuredOrigin,
         configuredOriginHost,
         configuredRpId,
         browserDeclaredOrigin: normalizedBrowserDeclaredOrigin,
+        purpose: normalizedPurpose,
+        isLegacyOrigin,
+        legacyOrigin: isLegacyOrigin ? requestOrigin : '',
+        legacyOrigins: legacyContexts.map((entry) => entry.origin),
+        isAssertionEligible: !assertionIneligibilityReason,
+        assertionIneligibilityReason,
         isEnrollmentEligible: !enrollmentIneligibilityReason,
         enrollmentIneligibilityReason,
     };
@@ -819,6 +1018,11 @@ module.exports = {
     normalizeUserVerification,
     normalizeAuthenticatorAttachment,
     normalizeTransports,
+    normalizeWebAuthnOrigin,
+    normalizeWebAuthnRpId,
+    hasConfiguredWebAuthnBoundary,
+    isRecognizedWebAuthnContext,
+    resolveConfiguredEnrollmentOrigin,
     resolveWebAuthnRequestContext,
     buildRegistrationOptions,
     buildAssertionOptions,

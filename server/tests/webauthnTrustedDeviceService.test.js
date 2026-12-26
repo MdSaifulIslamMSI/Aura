@@ -186,6 +186,7 @@ describe('webauthnTrustedDeviceService', () => {
         process.env.NODE_ENV = 'test';
         delete process.env.AUTH_WEBAUTHN_ORIGIN;
         delete process.env.AUTH_WEBAUTHN_RP_ID;
+        delete process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS;
     });
 
     test('accepts a strict none-attestation registration and records backup state', () => {
@@ -606,6 +607,106 @@ describe('webauthnTrustedDeviceService', () => {
             expect(() => service.evaluateAuthenticatorProvenance({ aaguid: ROGUE_AAGUID }))
                 .toThrow(/must be a JSON object/i);
         });
+    });
+
+    test('keeps legacy origin assertions for legacy-bound passkeys while limiting enrollment to the canonical origin', () => {
+        process.env.NODE_ENV = 'production';
+        process.env.AUTH_WEBAUTHN_ORIGIN = 'https://dip82eloip5zb.cloudfront.net';
+        process.env.AUTH_WEBAUTHN_RP_ID = 'dip82eloip5zb.cloudfront.net';
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = 'https://aurapilot.vercel.app';
+        jest.resetModules();
+        const service = require('../services/webauthnTrustedDeviceService');
+
+        const legacyContext = service.resolveWebAuthnRequestContext({
+            headers: { origin: 'https://aurapilot.vercel.app' },
+        }, { purpose: 'assert', storedBinding: {} });
+        expect(legacyContext).toMatchObject({
+            origin: 'https://aurapilot.vercel.app',
+            rpId: 'aurapilot.vercel.app',
+            isLegacyOrigin: true,
+            isAssertionEligible: true,
+            isEnrollmentEligible: false,
+        });
+        expect(legacyContext.enrollmentIneligibilityReason).toMatch(/primary storefront origin/i);
+
+        const legacyEnrollment = service.resolveWebAuthnRequestContext({
+            headers: { origin: 'https://aurapilot.vercel.app' },
+        }, { purpose: 'enroll' });
+        expect(legacyEnrollment).toMatchObject({
+            origin: 'https://dip82eloip5zb.cloudfront.net',
+            rpId: 'dip82eloip5zb.cloudfront.net',
+            isEnrollmentEligible: false,
+        });
+        expect(legacyEnrollment.enrollmentIneligibilityReason).toMatch(/primary storefront origin/i);
+
+        const canonicalReEnrollment = service.resolveWebAuthnRequestContext({
+            headers: { origin: 'https://dip82eloip5zb.cloudfront.net' },
+        }, {
+            purpose: 'assert',
+            storedBinding: {
+                origin: 'https://aurapilot.vercel.app',
+                rpId: 'aurapilot.vercel.app',
+            },
+        });
+        expect(canonicalReEnrollment).toMatchObject({
+            origin: 'https://aurapilot.vercel.app',
+            rpId: 'aurapilot.vercel.app',
+            isAssertionEligible: false,
+        });
+        expect(canonicalReEnrollment.assertionIneligibilityReason).toMatch(/Re-enroll a passkey/i);
+
+        const canonicalEnrollment = service.resolveWebAuthnRequestContext({
+            headers: { origin: 'https://dip82eloip5zb.cloudfront.net' },
+        }, { purpose: 'enroll' });
+        expect(canonicalEnrollment).toMatchObject({
+            origin: 'https://dip82eloip5zb.cloudfront.net',
+            rpId: 'dip82eloip5zb.cloudfront.net',
+            isLegacyOrigin: false,
+            isEnrollmentEligible: true,
+        });
+        expect(service.resolveConfiguredEnrollmentOrigin()).toBe('https://dip82eloip5zb.cloudfront.net');
+    });
+
+    test('rejects stored passkey origin bindings that do not match the browser or are malformed', () => {
+        process.env.NODE_ENV = 'production';
+        process.env.AUTH_WEBAUTHN_ORIGIN = 'https://dip82eloip5zb.cloudfront.net';
+        process.env.AUTH_WEBAUTHN_RP_ID = 'dip82eloip5zb.cloudfront.net';
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = 'https://aurapilot.vercel.app';
+        jest.resetModules();
+        const service = require('../services/webauthnTrustedDeviceService');
+
+        const canonicalBindingOnLegacyBrowser = service.resolveWebAuthnRequestContext({
+            headers: { origin: 'https://aurapilot.vercel.app' },
+        }, {
+            purpose: 'assert',
+            storedBinding: {
+                origin: 'https://dip82eloip5zb.cloudfront.net',
+                rpId: 'dip82eloip5zb.cloudfront.net',
+            },
+        });
+        expect(canonicalBindingOnLegacyBrowser.isAssertionEligible).toBe(false);
+        expect(canonicalBindingOnLegacyBrowser.assertionIneligibilityReason).toMatch(/does not match the browser origin/i);
+
+        const malformedBinding = service.resolveWebAuthnRequestContext({
+            headers: { origin: 'https://dip82eloip5zb.cloudfront.net' },
+        }, {
+            purpose: 'assert',
+            storedBinding: {
+                origin: 'https://aurapilot.vercel.app',
+                rpId: '',
+            },
+        });
+        expect(malformedBinding.isAssertionEligible).toBe(false);
+        expect(malformedBinding.assertionIneligibilityReason).toMatch(/origin binding is invalid/i);
+
+        expect(service.isRecognizedWebAuthnContext({
+            origin: 'https://aurapilot.vercel.app',
+            rpId: 'aurapilot.vercel.app',
+        })).toBe(true);
+        expect(service.isRecognizedWebAuthnContext({
+            origin: 'https://evil.example.net',
+            rpId: 'evil.example.net',
+        })).toBe(false);
     });
 
     test('fails closed when production WebAuthn origin configuration is missing', () => {

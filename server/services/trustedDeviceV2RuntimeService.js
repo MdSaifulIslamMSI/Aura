@@ -191,6 +191,12 @@ const buildVerifiedV2Credential = ({ user, device, provenance = 'v2_reverificati
         webauthnAaguid: credentialKind === 'webauthn'
             ? normalizeText(device?.webauthnAaguid).slice(0, 64)
             : '',
+        webauthnRpId: credentialKind === 'webauthn'
+            ? normalizeLower(device?.webauthnRpId).slice(0, 253)
+            : '',
+        webauthnOrigin: credentialKind === 'webauthn'
+            ? normalizeLower(device?.webauthnOrigin).slice(0, 512)
+            : '',
         authenticatorAttachment: credentialKind === 'webauthn' ? attachment : '',
         backupEligible,
         backedUp,

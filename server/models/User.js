@@ -75,6 +75,8 @@ const trustedDeviceSchema = mongoose.Schema({
     webauthnUserVerified: { type: Boolean, default: null },
     webauthnUserVerifiedAt: { type: Date, default: null },
     webauthnAaguid: { type: String, default: '' },
+    webauthnRpId: { type: String, default: '' },
+    webauthnOrigin: { type: String, default: '' },
     webauthnBackupEligible: { type: Boolean, default: false },
     webauthnBackedUp: { type: Boolean, default: false },
     webauthnBackupStateObservedAt: { type: Date, default: null },
