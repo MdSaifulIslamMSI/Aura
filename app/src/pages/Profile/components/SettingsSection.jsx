@@ -93,11 +93,15 @@ export default function SettingsSection({
     const mfaEnabledByDeployment = mfaFlags?.enabled !== false;
     const passkeyEnabledByDeployment = mfaEnabledByDeployment && mfaFlags?.passkeyEnabled !== false;
     // WebAuthn credentials are bound to the deployed relying-party ID
-    // (AUTH_WEBAUTHN_RP_ID, aurapilot.vercel.app in production). Browsers
-    // refuse passkey ceremonies on any other origin, so the registration
-    // control is only offered on lanes where it can actually work.
-    const passkeyCapableOnThisOrigin = /(^|\.)aurapilot\.vercel\.app$/i.test(window.location.hostname)
-        || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    // (AUTH_WEBAUTHN_RP_ID, the canonical CloudFront storefront in production).
+    // Browsers refuse passkey ceremonies on any other origin, so the registration
+    // control is only offered on lanes where it can actually work. The legacy
+    // Vercel origin stays enabled during the continuity window so existing
+    // passkeys can still verify there.
+    const passkeyHostname = String(window.location.hostname || '').toLowerCase();
+    const passkeyCapableOnThisOrigin = passkeyHostname === 'dip82eloip5zb.cloudfront.net'
+        || /(^|\.)aurapilot\.vercel\.app$/i.test(passkeyHostname)
+        || ['localhost', '127.0.0.1'].includes(passkeyHostname);
     const passkeyRegistrationAvailable = passkeyEnabledByDeployment && passkeyCapableOnThisOrigin;
     const totpEnabledByDeployment = mfaEnabledByDeployment && mfaFlags?.totpEnabled !== false;
     const trustedDevices = Array.isArray(mfaStatus?.trustedDevices) ? mfaStatus.trustedDevices : [];

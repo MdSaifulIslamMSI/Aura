@@ -1,7 +1,27 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import SettingsSection from './SettingsSection';
+
+const originalWindowLocation = window.location;
+
+const setWindowHostname = (hostname) => {
+    Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: {
+            origin: `https://${hostname}`,
+            host: hostname,
+            hostname,
+        },
+    });
+};
+
+afterEach(() => {
+    Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalWindowLocation,
+    });
+});
 
 vi.mock('@/context/MarketContext', () => ({
     useOptionalMarket: () => ({
@@ -138,6 +158,62 @@ describe('SettingsSection recovery codes', () => {
         fireEvent.click(screen.getByRole('button', { name: /register passkey/i }));
 
         expect(handleRegisterMfaPasskey).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        'dip82eloip5zb.cloudfront.net',
+        'aurapilot.vercel.app',
+        'localhost',
+    ])('offers passkey registration on the supported storefront host %s', (hostname) => {
+        setWindowHostname(hostname);
+        const handleRegisterMfaPasskey = vi.fn();
+
+        renderSettings({
+            mfaStatus: {
+                enabled: true,
+                methods: {
+                    passkey: { enabled: true, count: 0 },
+                },
+            },
+            mfaFlags: {
+                enabled: true,
+                passkeyEnabled: true,
+            },
+            handleRegisterMfaPasskey,
+        });
+
+        const registerButton = screen.getByRole('button', { name: /register passkey/i });
+        expect(registerButton).toBeEnabled();
+        fireEvent.click(registerButton);
+        expect(handleRegisterMfaPasskey).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables passkey registration on unrelated storefront hosts', () => {
+        setWindowHostname('preview.aura.example');
+        const handleRegisterMfaPasskey = vi.fn();
+
+        renderSettings({
+            mfaStatus: {
+                enabled: true,
+                methods: {
+                    passkey: { enabled: true, count: 0 },
+                },
+            },
+            mfaFlags: {
+                enabled: true,
+                passkeyEnabled: true,
+            },
+            handleRegisterMfaPasskey,
+        });
+
+        const registerButton = screen.getByRole('button', { name: /register passkey/i });
+        expect(registerButton).toBeDisabled();
+        expect(registerButton).toHaveAttribute(
+            'title',
+            'Passkey enrollment requires the primary storefront lane.'
+        );
+        fireEvent.click(registerButton);
+        expect(handleRegisterMfaPasskey).not.toHaveBeenCalled();
     });
 
     it('keeps TOTP setup explicit while the QR payload is visible', () => {

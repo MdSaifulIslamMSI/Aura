@@ -11,6 +11,7 @@ const ORIGINAL_ENV = {
     ADMIN_REQUIRE_PASSKEY: process.env.ADMIN_REQUIRE_PASSKEY,
     AUTH_WEBAUTHN_RP_ID: process.env.AUTH_WEBAUTHN_RP_ID,
     AUTH_WEBAUTHN_ORIGIN: process.env.AUTH_WEBAUTHN_ORIGIN,
+    AUTH_WEBAUTHN_LEGACY_ORIGINS: process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS,
     AUTH_WEBAUTHN_USER_VERIFICATION: process.env.AUTH_WEBAUTHN_USER_VERIFICATION,
     AUTH_WEBAUTHN_AUTHENTICATOR_ATTACHMENT: process.env.AUTH_WEBAUTHN_AUTHENTICATOR_ATTACHMENT,
 };
@@ -69,6 +70,33 @@ describe('authTrustedDeviceFlags', () => {
         const { assertTrustedDeviceConfig } = loadFlags();
 
         expect(() => assertTrustedDeviceConfig()).not.toThrow();
+    });
+
+    test('validates production legacy WebAuthn origins for exact HTTPS host bindings', () => {
+        process.env.NODE_ENV = 'production';
+        process.env.AUTH_DEVICE_CHALLENGE_MODE = 'admin';
+        process.env.AUTH_DEVICE_CHALLENGE_SECRET = 'trusted-device-challenge-value-not-a-credential-2026';
+        process.env.ADMIN_REQUIRE_PASSKEY = 'true';
+        process.env.AUTH_WEBAUTHN_RP_ID = 'store.example.com';
+        process.env.AUTH_WEBAUTHN_ORIGIN = 'https://store.example.com';
+        process.env.AUTH_WEBAUTHN_USER_VERIFICATION = 'required';
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = 'https://legacy.example.com';
+
+        let flags = loadFlags();
+        expect(() => flags.assertTrustedDeviceConfig()).not.toThrow();
+        expect(flags.flags.authWebAuthnLegacyOrigins).toEqual(['https://legacy.example.com']);
+
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = 'http://legacy.example.com';
+        flags = loadFlags();
+        expect(() => flags.assertTrustedDeviceConfig()).toThrow(/exact HTTPS origins/);
+
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = 'https://store.example.com';
+        flags = loadFlags();
+        expect(() => flags.assertTrustedDeviceConfig()).toThrow(/distinct host-bound HTTPS origins/);
+
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = 'https://legacy.example.com,https://legacy.example.com';
+        flags = loadFlags();
+        expect(() => flags.assertTrustedDeviceConfig()).toThrow(/must not contain duplicate origins/);
     });
 
     test('allows an explicit vault fallback when challenge mode is enabled', () => {

@@ -57,7 +57,7 @@ AWS_S3_REVIEW_PREFIX=review-media
 # fallback (see server/config/corsFlags.js), so every production storefront lane
 # must be listed here. Keep in sync when adding a new multihost lane.
 CORS_ORIGIN=https://aurapilot.vercel.app,https://aurapilot.netlify.app,https://dip82eloip5zb.cloudfront.net,https://aura-storefront.onrender.com,https://aurapilot.aws.app,https://aura-storefront.pages.dev,https://mdsaifulislammsi.github.io,https://aura-mdsaifulislammsiss-projects.vercel.app
-APP_PUBLIC_URL=https://aurapilot.vercel.app
+APP_PUBLIC_URL=https://dip82eloip5zb.cloudfront.net
 AURA_BACKEND_PUBLIC_HOST=api.aurapilot.example.com
 AUTH_SESSION_COOKIE_SECURE=true
 # SameSite=None is granted per-request by the cross-site cookie allowlist
@@ -69,8 +69,12 @@ AUTH_SESSION_SAME_SITE=lax
 AUTH_CROSS_SITE_COOKIE_ORIGINS=aurapilot.vercel.app,aurapilot.netlify.app,aura-storefront.onrender.com,aurapilot.aws.app,aura-storefront.pages.dev,mdsaifulislammsi.github.io,aura-mdsaifulislammsiss-projects.vercel.app
 AUTH_SESSION_ALLOW_MEMORY_FALLBACK=false
 AUTH_DEVICE_CHALLENGE_ALLOW_VAULT_FALLBACK=true
-AUTH_WEBAUTHN_RP_ID=aurapilot.vercel.app
-AUTH_WEBAUTHN_ORIGIN=https://aurapilot.vercel.app
+AUTH_WEBAUTHN_RP_ID=dip82eloip5zb.cloudfront.net
+AUTH_WEBAUTHN_ORIGIN=https://dip82eloip5zb.cloudfront.net
+# Existing passkeys were enrolled on the legacy storefront origin. Keep that
+# exact origin verifiable during the continuity window; new passkeys enroll
+# only on the canonical CloudFront origin.
+AUTH_WEBAUTHN_LEGACY_ORIGINS=https://aurapilot.vercel.app
 AUTH_WEBAUTHN_USER_VERIFICATION=required
 MFA_ENABLED=true
 MFA_PASSKEY_ENABLED=true

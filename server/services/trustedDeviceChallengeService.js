@@ -12,7 +12,12 @@ const {
     PASSKEY_METHOD,
     buildAssertionOptions,
     buildRegistrationOptions,
+    hasConfiguredWebAuthnBoundary,
+    isRecognizedWebAuthnContext,
     normalizeTransports,
+    normalizeWebAuthnOrigin,
+    normalizeWebAuthnRpId,
+    resolveConfiguredEnrollmentOrigin,
     resolveWebAuthnRequestContext,
     verifyWebAuthnAssertion,
     verifyWebAuthnRegistration,
@@ -408,6 +413,30 @@ const resolveHigherAdminEligibility = (left = 'none', right = 'none') => {
         : normalizedLeft;
 };
 
+const getStoredWebAuthnBinding = (device = null) => ({
+    origin: String(device?.webauthnOrigin || '').trim(),
+    rpId: String(device?.webauthnRpId || '').trim(),
+});
+
+const canReenrollExistingDevice = ({
+    existingDevice,
+    credentialScope = 'recognition',
+    adminEligibility = 'none',
+}) => {
+    if (!existingDevice) return false;
+    const scopeRank = { recognition: 0, mfa: 1, admin: 2 };
+    const existingScope = normalizeCredentialScope(existingDevice.credentialScope);
+    const requestedScope = normalizeCredentialScope(credentialScope);
+    if (scopeRank[requestedScope] < scopeRank[existingScope]) return false;
+    if (
+        normalizeAdminEligibility(existingDevice.adminEligibility) === 'verified'
+        && !(requestedScope === 'admin' && normalizeAdminEligibility(adminEligibility) === 'verified')
+    ) {
+        return false;
+    }
+    return true;
+};
+
 const resolveHigherEnrollmentContext = (left = 'device_recognition', right = 'device_recognition') => {
     const contextRank = {
         device_recognition: 0,
@@ -776,6 +805,8 @@ const sanitizeTrustedDevice = (device = {}) => ({
         ? new Date(device.webauthnUserVerifiedAt).toISOString()
         : null,
     webauthnAaguid: String(device.webauthnAaguid || ''),
+    webauthnRpId: String(device.webauthnRpId || ''),
+    webauthnOrigin: String(device.webauthnOrigin || ''),
     webauthnBackupEligible: Boolean(device.webauthnBackupEligible),
     webauthnBackedUp: Boolean(device.webauthnBackedUp),
     webauthnBackupStateObservedAt: device.webauthnBackupStateObservedAt
@@ -835,6 +866,8 @@ const upsertTrustedDevice = async ({
     webauthnUserVerified = false,
     webauthnUserVerifiedAt = null,
     webauthnAaguid = '',
+    webauthnRpId = '',
+    webauthnOrigin = '',
     webauthnBackupEligible = false,
     webauthnBackedUp = false,
     webauthnBackupStateObservedAt = null,
@@ -961,6 +994,12 @@ const upsertTrustedDevice = async ({
             : null,
         webauthnAaguid: normalizedMethod === PASSKEY_METHOD
             ? String(webauthnAaguid || existingDevice?.webauthnAaguid || '')
+            : '',
+        webauthnRpId: normalizedMethod === PASSKEY_METHOD
+            ? String(webauthnRpId || existingDevice?.webauthnRpId || '')
+            : '',
+        webauthnOrigin: normalizedMethod === PASSKEY_METHOD
+            ? String(webauthnOrigin || existingDevice?.webauthnOrigin || '')
             : '',
         webauthnBackupEligible: normalizedMethod === PASSKEY_METHOD
             ? (webauthnBackupStateObservedAt
@@ -1128,24 +1167,72 @@ const issueTrustedDeviceChallenge = async ({
             );
         }
     }
-    const webauthnContext = resolveWebAuthnRequestContext(req);
-    const mode = existingDevice ? 'assert' : 'enroll';
+    const hasExistingPasskey = registeredMethod === PASSKEY_METHOD;
+    let mode = existingDevice ? 'assert' : 'enroll';
+    let webauthnContext;
+    let reEnrollmentRequired = false;
+    if (mode === 'assert' && hasExistingPasskey) {
+        const assertionContext = resolveWebAuthnRequestContext(req, {
+            purpose: 'assert',
+            storedBinding: getStoredWebAuthnBinding(existingDevice),
+        });
+        const enrollmentContext = !assertionContext.isAssertionEligible
+            ? resolveWebAuthnRequestContext(req, { purpose: 'enroll' })
+            : null;
+        const canReenroll = Boolean(
+            enrollmentContext
+            && enrollmentContext.isEnrollmentEligible
+            && allowEnrollment
+            && !isDesktopHandoffTarget
+            && canReenrollExistingDevice({ existingDevice, credentialScope, adminEligibility })
+        );
+        if (canReenroll) {
+            mode = 'enroll';
+            webauthnContext = enrollmentContext;
+            reEnrollmentRequired = true;
+        } else {
+            webauthnContext = assertionContext;
+        }
+    } else {
+        webauthnContext = resolveWebAuthnRequestContext(req, { purpose: mode });
+    }
+    if (
+        mode === 'assert'
+        && hasExistingPasskey
+        && !webauthnContext.isAssertionEligible
+    ) {
+        throw createTrustedDeviceError(
+            webauthnContext.assertionIneligibilityReason
+                || 'This passkey cannot be verified on this origin. Enroll a new passkey on the primary storefront origin to continue.',
+            'WEBAUTHN_REENROLLMENT_REQUIRED',
+            409
+        );
+    }
     const canOfferWebAuthnEnrollment = !isDesktopHandoffTarget
         && (mode !== 'enroll' || webauthnContext.isEnrollmentEligible);
+    const isPasskeyReEnrollment = Boolean(
+        mode === 'enroll'
+        && hasExistingPasskey
+        && existingDevice
+    );
     const preferredMethod = mode === 'enroll'
         ? (
-            trustedDeviceFlags.authTrustedDevicePreferWebAuthn && canOfferWebAuthnEnrollment
+            isPasskeyReEnrollment || (
+                trustedDeviceFlags.authTrustedDevicePreferWebAuthn && canOfferWebAuthnEnrollment
+            )
                 ? PASSKEY_METHOD
                 : BROWSER_KEY_METHOD
         )
         : registeredMethod || BROWSER_KEY_METHOD;
     const availableMethods = mode === 'enroll'
         ? (
-            canOfferWebAuthnEnrollment
-                ? (trustedDeviceFlags.authTrustedDevicePreferWebAuthn
-                    ? [PASSKEY_METHOD, BROWSER_KEY_METHOD]
-                    : [BROWSER_KEY_METHOD, PASSKEY_METHOD])
-                : [BROWSER_KEY_METHOD]
+            isPasskeyReEnrollment
+                ? [PASSKEY_METHOD]
+                : canOfferWebAuthnEnrollment
+                    ? (trustedDeviceFlags.authTrustedDevicePreferWebAuthn
+                        ? [PASSKEY_METHOD, BROWSER_KEY_METHOD]
+                        : [BROWSER_KEY_METHOD, PASSKEY_METHOD])
+                    : [BROWSER_KEY_METHOD]
         )
         : [preferredMethod];
 
@@ -1207,6 +1294,7 @@ const issueTrustedDeviceChallenge = async ({
         preferredMethod,
         availableMethods,
         registeredMethod,
+        ...(reEnrollmentRequired ? { reEnrollmentRequired: true } : {}),
         ...(normalizedScope ? { scope: normalizedScope } : {}),
         webauthn,
     };
@@ -1313,12 +1401,38 @@ const verifyTrustedDeviceChallenge = async ({
                 if (!registeredDevice?.publicKeySpkiBase64 || getTrustedDeviceMethod(registeredDevice) !== PASSKEY_METHOD) {
                     return { success: false, reason: 'Trusted passkey registration missing' };
                 }
+                const sealedOrigin = normalizeWebAuthnOrigin(payload.webauthnContext.origin);
+                const sealedRpId = normalizeWebAuthnRpId(payload.webauthnContext.rpId);
+                if (!sealedOrigin || !sealedRpId) {
+                    return { success: false, reason: 'Trusted device challenge has an invalid WebAuthn context' };
+                }
+                const storedOrigin = normalizeWebAuthnOrigin(registeredDevice.webauthnOrigin);
+                const storedRpId = normalizeWebAuthnRpId(registeredDevice.webauthnRpId);
+                if (storedOrigin || storedRpId) {
+                    if (
+                        !storedOrigin
+                        || !storedRpId
+                        || storedOrigin !== sealedOrigin
+                        || storedRpId !== sealedRpId
+                    ) {
+                        return {
+                            success: false,
+                            reason: 'Passkey storefront binding mismatch; enroll a new passkey on this storefront origin',
+                        };
+                    }
+                }
+                if (
+                    hasConfiguredWebAuthnBoundary()
+                    && !isRecognizedWebAuthnContext({ origin: sealedOrigin, rpId: sealedRpId })
+                ) {
+                    return { success: false, reason: 'Passkey storefront origin is no longer recognized' };
+                }
 
                 const assertion = verifyWebAuthnAssertion({
                     credential,
                     expectedChallenge: payload.challenge,
-                    expectedOrigin: payload.webauthnContext.origin,
-                    expectedRpId: payload.webauthnContext.rpId,
+                    expectedOrigin: sealedOrigin,
+                    expectedRpId: sealedRpId,
                     userVerification: payload.webauthnContext.userVerification,
                     storedPublicKeySpkiBase64: registeredDevice.publicKeySpkiBase64,
                     storedCredentialIdBase64Url: registeredDevice.webauthnCredentialIdBase64Url,
@@ -1358,6 +1472,8 @@ const verifyTrustedDeviceChallenge = async ({
                     webauthnUserVerified: assertion.userVerified,
                     webauthnUserVerifiedAt: assertion.userVerified ? new Date() : null,
                     webauthnAaguid: registeredDevice.webauthnAaguid || '',
+                    webauthnRpId: storedRpId || sealedRpId,
+                    webauthnOrigin: storedOrigin || sealedOrigin,
                     webauthnBackupEligible: assertion.backupEligible,
                     webauthnBackedUp: assertion.backedUp,
                     webauthnBackupStateObservedAt: new Date(),
@@ -1398,11 +1514,26 @@ const verifyTrustedDeviceChallenge = async ({
                 };
             }
 
+            const enrollmentOrigin = normalizeWebAuthnOrigin(payload.webauthnContext.origin);
+            const enrollmentRpId = normalizeWebAuthnRpId(payload.webauthnContext.rpId);
+            const configuredEnrollmentOrigin = resolveConfiguredEnrollmentOrigin();
+            if (
+                !enrollmentOrigin
+                || !enrollmentRpId
+                || payload.webauthnContext.isEnrollmentEligible === false
+                || (configuredEnrollmentOrigin && enrollmentOrigin !== configuredEnrollmentOrigin)
+            ) {
+                return {
+                    success: false,
+                    reason: 'Passkey enrollment must use the configured primary storefront origin',
+                };
+            }
+
             const registration = verifyWebAuthnRegistration({
                 credential,
                 expectedChallenge: payload.challenge,
-                expectedOrigin: payload.webauthnContext.origin,
-                expectedRpId: payload.webauthnContext.rpId,
+                expectedOrigin: enrollmentOrigin,
+                expectedRpId: enrollmentRpId,
                 userVerification: payload.webauthnContext.userVerification,
             });
 
@@ -1433,6 +1564,8 @@ const verifyTrustedDeviceChallenge = async ({
                 webauthnUserVerified: registration.userVerified,
                 webauthnUserVerifiedAt: registration.userVerified ? new Date() : null,
                 webauthnAaguid: registration.aaguid,
+                webauthnRpId: enrollmentRpId,
+                webauthnOrigin: enrollmentOrigin,
                 webauthnBackupEligible: registration.backupEligible,
                 webauthnBackedUp: registration.backedUp,
                 webauthnBackupStateObservedAt: new Date(),

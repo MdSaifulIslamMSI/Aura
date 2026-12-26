@@ -157,6 +157,7 @@ describe('trustedDeviceChallengeService', () => {
         AUTH_WEBAUTHN_AUTHENTICATOR_ATTACHMENT: process.env.AUTH_WEBAUTHN_AUTHENTICATOR_ATTACHMENT,
         AUTH_WEBAUTHN_RP_ID: process.env.AUTH_WEBAUTHN_RP_ID,
         AUTH_WEBAUTHN_ORIGIN: process.env.AUTH_WEBAUTHN_ORIGIN,
+        AUTH_WEBAUTHN_LEGACY_ORIGINS: process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS,
         AUTH_WEBAUTHN_USER_VERIFICATION: process.env.AUTH_WEBAUTHN_USER_VERIFICATION,
         AUTH_TRUSTED_DEVICE_LIMIT: process.env.AUTH_TRUSTED_DEVICE_LIMIT,
     };
@@ -1753,5 +1754,208 @@ describe('trustedDeviceChallengeService', () => {
             deviceSessionToken: adminUpgradeResult.deviceSessionToken,
             ...authContext,
         })).toEqual({ success: true });
+    });
+
+    test('preserves legacy passkey assertions while migrating admin re-enrollment to the canonical origin', async () => {
+        const canonicalOrigin = 'https://dip82eloip5zb.cloudfront.net';
+        const canonicalRpId = 'dip82eloip5zb.cloudfront.net';
+        const legacyOrigin = 'https://aurapilot.vercel.app';
+        const legacyRpId = 'aurapilot.vercel.app';
+        process.env.NODE_ENV = 'test';
+        process.env.AUTH_DEVICE_CHALLENGE_SECRET = 'trusted-device-test-secret-0123456789abcdef';
+        process.env.AUTH_TRUSTED_DEVICE_PREFER_WEBAUTHN = 'true';
+        process.env.AUTH_WEBAUTHN_ORIGIN = canonicalOrigin;
+        process.env.AUTH_WEBAUTHN_RP_ID = canonicalRpId;
+        process.env.AUTH_WEBAUTHN_LEGACY_ORIGINS = legacyOrigin;
+        process.env.AUTH_WEBAUTHN_USER_VERIFICATION = 'required';
+
+        const userId = '507f1f77bcf86cd799439131';
+        const deviceId = 'legacy_admin_passkey_origin_123456';
+        const authContext = {
+            authUid: 'firebase-uid-canonical-auth',
+            authToken: { iat: 1710009000 },
+        };
+        const legacyKeyPair = createWebAuthnKeyPair();
+        const legacyCredentialId = crypto.randomBytes(32);
+        const observedAt = new Date();
+        const existingDevice = {
+            deviceId,
+            label: 'Legacy admin passkey',
+            method: 'webauthn',
+            algorithm: 'WEBAUTHN-ES256',
+            publicKeySpkiBase64: legacyKeyPair.publicKeySpkiBase64,
+            webauthnCredentialIdBase64Url: toBase64Url(legacyCredentialId),
+            webauthnTransports: ['internal'],
+            webauthnCounter: 3,
+            webauthnUserVerification: 'required',
+            webauthnUserVerified: true,
+            webauthnUserVerifiedAt: observedAt,
+            webauthnAaguid: '',
+            authenticatorAttachment: 'platform',
+            webauthnBackupEligible: false,
+            webauthnBackedUp: false,
+            webauthnBackupStateObservedAt: observedAt,
+            credentialScope: 'admin',
+            enrollmentContext: 'admin_step_up',
+            adminEligibility: 'verified',
+            adminEligibleAt: observedAt,
+            createdAt: observedAt,
+            lastSeenAt: observedAt,
+            lastVerifiedAt: observedAt,
+            revokedAt: null,
+        };
+        const dbState = { trustedDevices: [existingDevice] };
+        const service = loadServiceWithDbState({ dbState, userId });
+        const baseUser = {
+            _id: userId,
+            isAdmin: true,
+            email: 'admin@example.com',
+            name: 'Admin User',
+        };
+
+        const legacyEnrollmentChallenge = await service.issueTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: [] },
+            deviceId: 'legacy_new_device_123456',
+            deviceLabel: 'Legacy origin browser',
+            req: { headers: { origin: legacyOrigin } },
+            allowEnrollment: true,
+            ...authContext,
+        });
+        expect(legacyEnrollmentChallenge).toMatchObject({
+            mode: 'enroll',
+            preferredMethod: 'browser_key',
+            availableMethods: ['browser_key'],
+            webauthn: null,
+        });
+
+        const legacyChallenge = await service.issueTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            deviceId,
+            deviceLabel: 'Legacy admin passkey',
+            req: { headers: { origin: legacyOrigin } },
+            allowEnrollment: true,
+            challengeScope: 'admin-passkey-challenge',
+            ...authContext,
+        });
+        expect(legacyChallenge).toMatchObject({
+            mode: 'assert',
+            preferredMethod: 'webauthn',
+            availableMethods: ['webauthn'],
+            registeredMethod: 'webauthn',
+        });
+        expect(legacyChallenge.webauthn?.assertionOptions?.rpId).toBe(legacyRpId);
+
+        const legacyAssertion = buildWebAuthnAssertionCredential({
+            challenge: legacyChallenge.challenge,
+            origin: legacyOrigin,
+            rpId: legacyRpId,
+            credentialIdBuffer: legacyCredentialId,
+            privateKey: legacyKeyPair.privateKey,
+            signCount: 5,
+        });
+        const legacyResult = await service.verifyTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            token: legacyChallenge.token,
+            method: 'webauthn',
+            credential: legacyAssertion,
+            deviceId,
+            deviceLabel: 'Legacy admin passkey',
+            expectedScope: 'admin-passkey-challenge',
+            ...authContext,
+        });
+        expect(legacyResult).toMatchObject({
+            success: true,
+            mode: 'assert',
+            method: 'webauthn',
+        });
+        expect(dbState.trustedDevices).toHaveLength(1);
+        expect(dbState.trustedDevices[0]).toMatchObject({
+            webauthnCounter: 5,
+            webauthnOrigin: legacyOrigin,
+            webauthnRpId: legacyRpId,
+            credentialScope: 'admin',
+            adminEligibility: 'verified',
+        });
+
+        const canonicalChallenge = await service.issueTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            deviceId,
+            deviceLabel: 'Legacy admin passkey',
+            req: { headers: { origin: canonicalOrigin } },
+            allowEnrollment: true,
+            challengeScope: 'mfa-passkey-register',
+            credentialScope: 'admin',
+            enrollmentContext: 'admin_step_up',
+            adminEligibility: 'verified',
+            ...authContext,
+        });
+        expect(canonicalChallenge).toMatchObject({
+            mode: 'enroll',
+            preferredMethod: 'webauthn',
+            availableMethods: ['webauthn'],
+            registered: true,
+            registeredMethod: 'webauthn',
+            reEnrollmentRequired: true,
+        });
+        expect(canonicalChallenge.webauthn?.registrationOptions?.rp).toMatchObject({
+            id: canonicalRpId,
+        });
+
+        const disallowedBrowserKey = await service.verifyTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            token: canonicalChallenge.token,
+            method: 'browser_key',
+            proof: 'ignored',
+            deviceId,
+            expectedScope: 'mfa-passkey-register',
+            ...authContext,
+        });
+        expect(disallowedBrowserKey).toEqual({
+            success: false,
+            reason: 'Trusted device challenge method not allowed',
+        });
+        expect(dbState.trustedDevices[0].method).toBe('webauthn');
+
+        const canonicalKeyPair = createWebAuthnKeyPair();
+        const canonicalCredentialId = crypto.randomBytes(32);
+        const canonicalRegistration = buildWebAuthnRegistrationCredential({
+            challenge: canonicalChallenge.challenge,
+            origin: canonicalOrigin,
+            rpId: canonicalRpId,
+            credentialIdBuffer: canonicalCredentialId,
+            publicJwk: canonicalKeyPair.publicJwk,
+        });
+        const reEnrollResult = await service.verifyTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            token: canonicalChallenge.token,
+            method: 'webauthn',
+            credential: canonicalRegistration,
+            deviceId,
+            deviceLabel: 'Canonical admin passkey',
+            expectedScope: 'mfa-passkey-register',
+            ...authContext,
+        });
+        expect(reEnrollResult).toMatchObject({
+            success: true,
+            mode: 'enroll',
+            method: 'webauthn',
+            trustedDevice: {
+                deviceId,
+                method: 'webauthn',
+                webauthnOrigin: canonicalOrigin,
+                webauthnRpId: canonicalRpId,
+                webauthnCredentialIdBase64Url: toBase64Url(canonicalCredentialId),
+                credentialScope: 'admin',
+                adminEligibility: 'verified',
+            },
+        });
+        expect(dbState.trustedDevices).toHaveLength(1);
+        expect(dbState.trustedDevices[0]).toMatchObject({
+            webauthnOrigin: canonicalOrigin,
+            webauthnRpId: canonicalRpId,
+            webauthnCredentialIdBase64Url: toBase64Url(canonicalCredentialId),
+            credentialScope: 'admin',
+            adminEligibility: 'verified',
+        });
     });
 });

@@ -875,8 +875,10 @@ configured_compose_profiles="$(resolve_env_value "COMPOSE_PROFILES" "${staged_ba
 compose_profiles="$(sanitize_compose_profiles "${configured_compose_profiles}")"
 
 upsert_env_value "${staged_base_env}" "AUTH_SESSION_ALLOW_MEMORY_FALLBACK" "false"
-upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_RP_ID" "aurapilot.vercel.app"
-upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_ORIGIN" "https://aurapilot.vercel.app"
+upsert_env_value "${staged_base_env}" "APP_PUBLIC_URL" "https://dip82eloip5zb.cloudfront.net"
+upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_RP_ID" "dip82eloip5zb.cloudfront.net"
+upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_ORIGIN" "https://dip82eloip5zb.cloudfront.net"
+upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_LEGACY_ORIGINS" "https://aurapilot.vercel.app"
 upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_USER_VERIFICATION" "required"
 upsert_env_value "${staged_base_env}" "MFA_ENABLED" "true"
 upsert_env_value "${staged_base_env}" "MFA_PASSKEY_ENABLED" "true"

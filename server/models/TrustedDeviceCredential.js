@@ -109,6 +109,8 @@ const trustedDeviceCredentialSchema = new mongoose.Schema({
     webauthnUserVerified: { type: Boolean, default: false },
     webauthnUserVerifiedAt: { type: Date, default: null },
     webauthnAaguid: { type: String, default: '', trim: true, maxlength: 64 },
+    webauthnRpId: { type: String, default: '', trim: true, maxlength: 253 },
+    webauthnOrigin: { type: String, default: '', trim: true, maxlength: 512 },
     authenticatorAttachment: {
         type: String,
         enum: ['platform', 'cross-platform', ''],
@@ -253,6 +255,9 @@ trustedDeviceCredentialSchema.pre('validate', function validateCredentialShape()
     }
     if (isBrowserKey && (this.webauthnUserVerified || this.webauthnUserVerifiedAt)) {
         this.invalidate('webauthnUserVerified', 'browser_key credentials cannot record WebAuthn user verification');
+    }
+    if (isBrowserKey && (this.webauthnRpId || this.webauthnOrigin)) {
+        this.invalidate('webauthnRpId', 'browser_key credentials cannot record WebAuthn origin binding');
     }
 
     if (isWebAuthn && !this.webauthnCredentialIdHash) {

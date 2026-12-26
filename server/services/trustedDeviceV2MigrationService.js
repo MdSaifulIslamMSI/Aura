@@ -302,6 +302,12 @@ const transformLegacyTrustedDevice = ({
         webauthnAaguid: credentialKind === 'webauthn'
             ? normalizeText(device?.webauthnAaguid).slice(0, 64)
             : '',
+        webauthnRpId: credentialKind === 'webauthn'
+            ? normalizeText(device?.webauthnRpId).slice(0, 253)
+            : '',
+        webauthnOrigin: credentialKind === 'webauthn'
+            ? normalizeText(device?.webauthnOrigin).slice(0, 512)
+            : '',
         authenticatorAttachment: credentialKind === 'webauthn'
             && ALLOWED_AUTHENTICATOR_ATTACHMENTS.has(normalizedAttachment)
             ? normalizedAttachment

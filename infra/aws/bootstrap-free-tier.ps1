@@ -3,7 +3,7 @@ param(
     [string]$AwsRegion = "ap-south-1",
     [string]$InstanceType = "t4g.xlarge",
     [string]$ParameterStorePathPrefix = "/aura/prod",
-    [string]$FrontendOrigin = "https://aurapilot.vercel.app",
+    [string]$FrontendOrigin = "https://dip82eloip5zb.cloudfront.net",
     [string]$SecondaryFrontendOrigin = "https://aurapilot.netlify.app",
     [string]$AwsFrontendOrigin = "",
     [string]$DeployBucketName = "aura-backend-deployments",
@@ -475,7 +475,15 @@ $frontendOrigins = @(
 ) | ForEach-Object { $_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
 $frontendOriginList = [string]::Join(',', $frontendOrigins)
 $userData = $userData -replace '(?m)^CORS_ORIGIN=.+$', "CORS_ORIGIN=$frontendOriginList"
-$userData = $userData.Replace("APP_PUBLIC_URL=https://your-vercel-project.vercel.app", "APP_PUBLIC_URL=$FrontendOrigin")
+$frontendOriginUri = [uri]$FrontendOrigin
+if ($frontendOriginUri.Scheme -ne 'https' -or $frontendOriginUri.AbsolutePath -ne '/') {
+    throw "FrontendOrigin must be an https origin without a path: $FrontendOrigin"
+}
+$frontendOriginValue = $frontendOriginUri.GetLeftPart([System.UriPartial]::Authority)
+$userData = $userData -replace '(?m)^APP_PUBLIC_URL=.+$', "APP_PUBLIC_URL=$frontendOriginValue"
+# Production passkeys bind to the canonical storefront origin/RP ID.
+$userData = $userData -replace '(?m)^AUTH_WEBAUTHN_ORIGIN=.+$', "AUTH_WEBAUTHN_ORIGIN=$frontendOriginValue"
+$userData = $userData -replace '(?m)^AUTH_WEBAUTHN_RP_ID=.+$', "AUTH_WEBAUTHN_RP_ID=$($frontendOriginUri.Host.ToLowerInvariant())"
 $userDataFile = Join-Path $env:TEMP "$StackPrefix-backend-user-data.sh"
 $userData | Set-Content -LiteralPath $userDataFile -Encoding ascii
 

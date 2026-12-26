@@ -263,6 +263,38 @@ if (webAuthnOrigin !== publicUrl) {
 if (!publicUrlHost || webAuthnRpId !== publicUrlHost) {
     addFailure('AWS base.env AUTH_WEBAUTHN_RP_ID must match the APP_PUBLIC_URL hostname');
 }
+const webAuthnLegacyOrigins = parseList(baseEnv.get('AUTH_WEBAUTHN_LEGACY_ORIGINS'));
+if (webAuthnLegacyOrigins.length === 0) {
+    addFailure('AWS base.env must set AUTH_WEBAUTHN_LEGACY_ORIGINS so existing passkeys remain verifiable during origin migration');
+}
+const seenLegacyWebAuthnOrigins = new Set();
+for (const legacyOriginValue of webAuthnLegacyOrigins) {
+    let parsedLegacyOrigin;
+    try {
+        parsedLegacyOrigin = new URL(legacyOriginValue);
+    } catch {
+        addFailure(`AWS base.env AUTH_WEBAUTHN_LEGACY_ORIGINS must contain exact HTTPS origins; found ${legacyOriginValue}`);
+        continue;
+    }
+    const legacyHost = parsedLegacyOrigin.hostname.toLowerCase();
+    if (
+        parsedLegacyOrigin.protocol !== 'https:'
+        || parsedLegacyOrigin.origin !== legacyOriginValue
+        || parsedLegacyOrigin.username
+        || parsedLegacyOrigin.password
+        || !/^[a-z0-9.-]+$/i.test(legacyHost)
+    ) {
+        addFailure(`AWS base.env AUTH_WEBAUTHN_LEGACY_ORIGINS must contain exact HTTPS origins; found ${legacyOriginValue}`);
+        continue;
+    }
+    if (publicUrlHost && legacyHost === publicUrlHost) {
+        addFailure('AWS base.env AUTH_WEBAUTHN_LEGACY_ORIGINS must not include the canonical APP_PUBLIC_URL host');
+    }
+    if (seenLegacyWebAuthnOrigins.has(legacyOriginValue)) {
+        addFailure(`AWS base.env AUTH_WEBAUTHN_LEGACY_ORIGINS must not contain duplicates; found ${legacyOriginValue}`);
+    }
+    seenLegacyWebAuthnOrigins.add(legacyOriginValue);
+}
 requireEnvValue(baseEnv, 'AUTH_WEBAUTHN_USER_VERIFICATION', 'required', 'AWS base.env');
 requireTruthyEnv(baseEnv, 'MFA_ENABLED', 'AWS base.env');
 requireTruthyEnv(baseEnv, 'MFA_PASSKEY_ENABLED', 'AWS base.env');
@@ -351,6 +383,10 @@ requireIncludes(deployRelease, 'AURA_BACKEND_PUBLIC_HOST', 'AWS deploy must vali
 requireIncludes(deployRelease, '--resolve "${backend_public_host}:443:127.0.0.1"', 'AWS deploy must validate HTTPS through the local TLS edge.');
 requireIncludes(deployRelease, 'AURA_INFRA_BUNDLE_SHA256', 'AWS deploy must require an expected infra bundle SHA-256.');
 requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "MFA_ENABLED" "true"', 'AWS deploy must persist MFA_ENABLED=true.');
+requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "APP_PUBLIC_URL" "https://dip82eloip5zb.cloudfront.net"', 'AWS deploy must persist the canonical CloudFront APP_PUBLIC_URL.');
+requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_RP_ID" "dip82eloip5zb.cloudfront.net"', 'AWS deploy must persist the canonical WebAuthn RP ID.');
+requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_ORIGIN" "https://dip82eloip5zb.cloudfront.net"', 'AWS deploy must persist the canonical WebAuthn origin.');
+requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "AUTH_WEBAUTHN_LEGACY_ORIGINS" "https://aurapilot.vercel.app"', 'AWS deploy must preserve the legacy passkey origin during the continuity window.');
 requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "MFA_PASSKEY_ENABLED" "true"', 'AWS deploy must persist MFA_PASSKEY_ENABLED=true.');
 requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "MFA_TOTP_ENABLED" "true"', 'AWS deploy must persist MFA_TOTP_ENABLED=true.');
 requireIncludes(deployRelease, 'upsert_env_value "${staged_base_env}" "MFA_REQUIRED_FOR_ADMINS" "true"', 'AWS deploy must persist MFA_REQUIRED_FOR_ADMINS=true.');
