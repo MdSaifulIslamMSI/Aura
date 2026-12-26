@@ -30,6 +30,7 @@ const {
     AMAZON_REVIEWS_SOURCE_URL,
     CATALOG_BASE_CURRENCY,
     LAPTOP_DATASET_SOURCE_URL,
+    MIN_SOURCE_PRICE_USD,
 } = require('./lib/amazonCatalogCuration');
 
 const INPUT_PATH = process.env.CATALOG_IMPORT_INPUT ? path.resolve(process.env.CATALOG_IMPORT_INPUT) : '';
@@ -89,6 +90,10 @@ const main = async () => {
     const invalidCurrencyRow = rows.find((row) => row.priceCurrency !== CATALOG_BASE_CURRENCY);
     if (invalidCurrencyRow) {
         throw new Error(`Catalog row ${invalidCurrencyRow.externalId || '(unknown)'} must store price in ${CATALOG_BASE_CURRENCY}; refusing to import mixed-currency prices.`);
+    }
+    const implausiblePriceRow = rows.find((row) => Number(row.sourcePriceUsd) < MIN_SOURCE_PRICE_USD);
+    if (implausiblePriceRow) {
+        throw new Error(`Catalog row ${implausiblePriceRow.externalId || '(unknown)'} has implausible source price $${implausiblePriceRow.sourcePriceUsd}; refusing to import placeholder prices.`);
     }
 
     await mongoose.connect(process.env.MONGO_URI, {

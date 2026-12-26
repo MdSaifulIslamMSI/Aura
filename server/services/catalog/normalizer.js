@@ -10,6 +10,7 @@
 
 const { resolveCategory } = require('../../config/categories');
 const { resolveProductImage } = require('../productImageResolver');
+const { resolveRelevanceTier } = require('../../utils/catalogRelevance');
 const { analyzeCatalogRecord } = require('../catalogSourceIntegrityService');
 const {
     safeString, safeLower, safeNumber, toInt, hashValue,
@@ -370,6 +371,10 @@ const normalizeProductRecord = ({
         brand,
         category,
         subCategory: safeString(raw.subCategory || ''),
+        relevanceTier: resolveRelevanceTier({
+            category,
+            subCategory: raw.subCategory || '',
+        }),
         price: Number(price.toFixed(2)),
         originalPrice: Number(safeNumber(raw.originalPrice, price).toFixed(2)),
         discountPercentage: Number(safeNumber(raw.discountPercentage, 0).toFixed(2)),

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 const { canonicalizeProductImageUrl } = require('../services/productImageResolver');
+const { resolveRelevanceTier } = require('../utils/catalogRelevance');
 
 const normalizeTitleKey = (value) => String(value || '')
     .normalize('NFKC')
@@ -178,6 +179,9 @@ const productSchema = new mongoose.Schema({
     category: { type: String, required: true },
     categoryPaths: [{ type: String, trim: true }],
     subCategory: { type: String },
+    // Default browse order ranks higher tiers first (e.g. real phones ahead of
+    // phone accessories in Mobiles), then ratingCount desc, then _id desc.
+    relevanceTier: { type: Number, default: 0, min: 0 },
     tags: [{ type: String, trim: true, lowercase: true }],
     price: { type: Number, required: true },
     originalPrice: { type: Number },
@@ -239,6 +243,9 @@ productSchema.pre('validate', function productUniqueKeyPreValidate() {
         this.displayTitle = this.title;
     }
     this.categoryPaths = normalizeCategoryPathList(this.categoryPaths, this.category);
+    if (this.isModified('category') || this.isModified('subCategory') || this.relevanceTier === undefined || this.relevanceTier === null) {
+        this.relevanceTier = resolveRelevanceTier({ category: this.category, subCategory: this.subCategory });
+    }
     if (
         !Array.isArray(this.tags)
         || this.tags.length === 0
@@ -304,6 +311,12 @@ const hydrateUniqueKeysInUpdate = (update = {}) => {
             nextCategoryPaths !== null ? nextCategoryPaths : setBlock.categoryPaths,
             nextCategory !== null ? nextCategory : setBlock.category
         );
+    }
+    if (nextCategory !== null || nextSubCategory !== null) {
+        setBlock.relevanceTier = resolveRelevanceTier({
+            category: nextCategory !== null ? nextCategory : setBlock.category,
+            subCategory: nextSubCategory !== null ? nextSubCategory : setBlock.subCategory,
+        });
     }
     if (
         nextTags !== null
@@ -462,7 +475,7 @@ productSchema.index({
 // matches resolveSort()'s tiebreaker exactly (and reverse-walks to serve
 // {price:1,_id:1} for price-asc). Kept out of boot-time sync: builds run via
 // scripts/ensure_atlas_search_index.cjs or the Atlas UI, one at a time.
-productSchema.index({ isPublished: 1, catalogVersion: 1, ratingCount: -1, _id: -1 });
+productSchema.index({ isPublished: 1, catalogVersion: 1, relevanceTier: -1, ratingCount: -1, _id: -1 });
 productSchema.index({ isPublished: 1, catalogVersion: 1, rating: -1, _id: -1 });
 productSchema.index({ isPublished: 1, catalogVersion: 1, discountPercentage: -1, _id: -1 });
 productSchema.index({ isPublished: 1, catalogVersion: 1, price: -1, _id: -1 });

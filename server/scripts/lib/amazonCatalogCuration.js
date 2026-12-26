@@ -14,6 +14,11 @@ const LAPTOP_DATASET_SOURCE_URL = `https://huggingface.co/datasets/${LAPTOP_DATA
 const CATALOG_SOURCE_CURRENCY = 'USD';
 const CATALOG_BASE_CURRENCY = 'INR';
 const DEFAULT_USD_TO_INR_RATE = 92.88405;
+// Real Amazon listings never sell for under a dollar; $0.01-$0.99 rows are
+// placeholder/credit metadata that convert to implausible INR prices (e.g.
+// 0.93 rupees). Reject them at curation, hosting, and import boundaries.
+const MIN_SOURCE_PRICE_USD = 1;
+const { isMobileDeviceSubcategory } = require('../../utils/catalogRelevance');
 
 const DEFAULT_FINAL_TARGETS = Object.freeze({
     'Mobiles': 750,
@@ -371,10 +376,6 @@ const classifyAmazonCategory = ({ source, record }) => {
     return null;
 };
 
-const MOBILE_DEVICE_SUBCATEGORY_PATTERN = /^(cell phones|smartwatches|wearable technology)( >|$)/i;
-
-const isMobileDeviceSubcategory = (subCategory) => MOBILE_DEVICE_SUBCATEGORY_PATTERN.test(cleanText(subCategory));
-
 const stableStockFor = (externalId) => {
     let hash = 0;
     for (let index = 0; index < externalId.length; index += 1) {
@@ -416,6 +417,7 @@ const buildCuratedCandidate = ({ source, record, usdToInrRate = DEFAULT_USD_TO_I
     const sourcePriceUsd = parsePrice(record.price);
     const price = convertUsdPriceToInr(sourcePriceUsd, usdToInrRate);
     if (!sourcePriceUsd || !price) return { error: 'INVALID_PRICE' };
+    if (sourcePriceUsd < MIN_SOURCE_PRICE_USD) return { error: 'IMPLAUSIBLE_PRICE' };
 
     const rating = toFiniteNumber(record.average_rating, 0);
     if (rating < 4 || rating > 5) return { error: 'LOW_RATING' };
@@ -458,6 +460,7 @@ module.exports = {
     CATALOG_SOURCE_CURRENCY,
     CATALOG_BASE_CURRENCY,
     DEFAULT_USD_TO_INR_RATE,
+    MIN_SOURCE_PRICE_USD,
     buildCuratedCandidate,
     classifyAmazonCategory,
     cleanText,
