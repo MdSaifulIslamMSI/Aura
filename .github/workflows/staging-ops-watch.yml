@@ -10,8 +10,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: staging-ops-watch
-  cancel-in-progress: true
+  # The staging promotion gate dispatches this workflow and fails when its run
+  # is cancelled. Give every workflow_dispatch run its own group so a second
+  # gate caller (e.g. a push gate racing a manual deploy) can never supersede
+  # an in-flight validation; only scheduled runs cancel older scheduled runs.
+  group: staging-ops-watch-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'scheduled' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   watch-staging:
