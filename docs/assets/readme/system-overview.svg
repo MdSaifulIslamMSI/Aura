@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1420" viewBox="0 0 1040 1420" role="img" aria-labelledby="title desc">
   <title id="title">Aura Marketplace production runtime map</title>
-  <desc id="desc">Layered production map. Clients load one static storefront release from six public hosts. Vercel, Netlify, and Render proxy same-origin API paths to the CloudFront edge; the AWS CloudFront host is that edge. Cloudflare Pages and GitHub Pages call it directly with CORS. The edge verifies its origin secret and forwards to Caddy on one EC2 host, which runs the API and worker from one immutable image with Redis on a private Compose network. The API and worker use MongoDB, S3 uploads, Parameter Store secrets, and external providers. The production assistant is deterministic and runs without an LLM. A separate static gateway only links to storefronts and verified downloads. The release path runs pull-request gates, main gates, a manual production confirmation, an immutable image build, an OIDC and SSM deploy, and a health probe with automatic restore.</desc>
+  <desc id="desc">Layered production map. Clients load one static storefront release from one authoritative AWS S3 and CloudFront lane at dip82eloip5zb.cloudfront.net, which serves the app shell and proxies /api, /health, /socket.io, and /uploads to the backend edge. Vercel and Netlify remain ephemeral preview surfaces only, and a separate static gateway only links to the storefront and verified downloads. The edge verifies its origin secret and forwards to Caddy on one EC2 host, which runs the API and worker from one immutable image with Redis on a private Compose network. The API and worker use MongoDB, S3 uploads, Parameter Store secrets, and external providers. The production assistant is deterministic and runs without an LLM. The release path runs pull-request gates, main gates, a manual production confirmation, an immutable image build, an OIDC and SSM deploy, and a health probe with automatic restore.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#060e19"/>
@@ -85,7 +85,7 @@
   <!-- Header -->
   <text x="32" y="30" class="top-tag">PRODUCTION TOPOLOGY</text>
   <text x="32" y="58" class="title">Aura Marketplace · production runtime map</text>
-  <text x="32" y="82" class="subtitle">One storefront release · six public hosts · one shared API + worker runtime</text>
+  <text x="32" y="82" class="subtitle">One storefront release · one authoritative AWS lane · one shared API + worker runtime</text>
   <g>
     <line x1="800" y1="46" x2="822" y2="46" stroke="#22d3ee" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
     <text x="830" y="50" class="legend">request / data</text>
@@ -114,30 +114,24 @@
   <text x="52" y="232" class="band-label"><tspan class="band-number">02</tspan> · STATIC DELIVERY</text>
 
   <text x="52" y="259" class="group-title">Storefront artifact · <tspan class="mono" font-size="17">app/dist</tspan></text>
-  <text x="52" y="280" class="group-sub">one release → six public hosts · Netlify, Vercel, and AWS release IDs compared</text>
-  <text x="52" y="306" class="lane-label lane-cyan">SAME-ORIGIN LANES · PROXIED RUNTIME</text>
+  <text x="52" y="280" class="group-sub">one release → one authoritative AWS lane · previews stay ephemeral</text>
+  <text x="52" y="306" class="lane-label lane-cyan">AUTHORITATIVE PRODUCTION LANE</text>
 
-  <rect x="52" y="316" width="300" height="54" rx="10" class="card"/>
-  <text x="70" y="337" class="card-title">Vercel</text>
-  <text x="70" y="356" class="card-body mono">aurapilot.vercel.app</text>
-  <rect x="368" y="316" width="300" height="54" rx="10" class="card"/>
-  <text x="386" y="337" class="card-title">Netlify</text>
-  <text x="386" y="356" class="card-body mono">aurapilot.netlify.app</text>
-  <rect x="52" y="378" width="300" height="54" rx="10" class="card"/>
-  <text x="70" y="399" class="card-title">AWS CloudFront</text>
-  <text x="70" y="418" class="card-body">S3 app + /api on this edge</text>
-  <rect x="368" y="378" width="300" height="54" rx="10" class="card"/>
-  <text x="386" y="399" class="card-title">Render</text>
-  <text x="386" y="418" class="card-body mono">aura-storefront.onrender.com</text>
+  <rect x="52" y="316" width="600" height="60" rx="10" class="card" stroke="#155e75"/>
+  <text x="70" y="339" class="card-title">AWS S3 + CloudFront</text>
+  <text x="70" y="360" class="card-body mono">dip82eloip5zb.cloudfront.net</text>
+  <text x="632" y="352" class="card-body-small accent-cyan" text-anchor="end">S3 app + runtime behaviors</text>
 
-  <text x="52" y="458" class="lane-label lane-amber">STATIC-ONLY LANES · DIRECT EDGE CALLS</text>
-  <rect x="52" y="468" width="300" height="54" rx="10" class="card"/>
-  <text x="70" y="489" class="card-title">Cloudflare Pages</text>
-  <text x="70" y="508" class="card-body mono">aura-storefront.pages.dev</text>
-  <rect x="368" y="468" width="300" height="54" rx="10" class="card"/>
-  <text x="386" y="489" class="card-title">GitHub Pages</text>
-  <text x="386" y="508" class="card-body mono">mdsaifulislammsi.github.io</text>
-  <text x="52" y="548" class="card-body-small faint">Static-only hosts ship the same bundle; only API base resolution and CORS differ.</text>
+  <text x="52" y="410" class="lane-label lane-amber">EPHEMERAL PREVIEWS · NOT PRODUCTION</text>
+  <rect x="52" y="420" width="292" height="54" rx="10" class="card"/>
+  <text x="70" y="441" class="card-title">Vercel preview</text>
+  <text x="70" y="460" class="card-body">pull-request builds</text>
+  <rect x="360" y="420" width="292" height="54" rx="10" class="card"/>
+  <text x="378" y="441" class="card-title">Netlify preview</text>
+  <text x="378" y="460" class="card-body">deploy previews</text>
+
+  <text x="52" y="510" class="card-body-small faint">CloudFront serves HTML, JS, and /catalog/ images (cross-origin embeddable).</text>
+  <text x="52" y="530" class="card-body-small faint">Render, Cloudflare Pages, and GitHub Pages production lanes are retired.</text>
 
   <rect x="684" y="248" width="300" height="286" rx="14" fill="url(#gateway)" stroke="#2a4a63"/>
   <text x="704" y="276" class="group-title">Gateway</text>
@@ -150,22 +144,22 @@
   <text x="704" y="432" class="card-body">A directory, not a proxy. It never</text>
   <text x="704" y="450" class="card-body">carries API, health, or socket</text>
   <text x="704" y="468" class="card-body">traffic.</text>
-  <line x1="684" y1="340" x2="672" y2="340" class="wire-amber" marker-end="url(#arrow-amber)"/>
+  <line x1="684" y1="340" x2="658" y2="340" class="wire-amber" marker-end="url(#arrow-amber)"/>
 
   <!-- 03 Request contract -->
   <rect x="32" y="584" width="976" height="240" rx="16" class="band" stroke="#6b5320"/>
   <text x="52" y="608" class="band-label"><tspan class="band-number">03</tspan> · REQUEST CONTRACT</text>
 
   <rect x="52" y="620" width="460" height="190" rx="12" class="panel" stroke="#155e75"/>
-  <text x="72" y="646" class="card-title" font-size="17">Two lanes, one backend</text>
-  <text x="72" y="670" class="lane-label lane-cyan">SAME-ORIGIN LANES</text>
-  <text x="72" y="690" class="card-body">Vercel · Netlify · AWS CloudFront · Render</text>
+  <text x="72" y="646" class="card-title" font-size="17">One production lane, one backend</text>
+  <text x="72" y="670" class="lane-label lane-cyan">AUTHORITATIVE LANE · SAME ORIGIN</text>
+  <text x="72" y="690" class="card-body">AWS CloudFront · dip82eloip5zb.cloudfront.net</text>
   <text x="72" y="712" class="mono" font-size="12">/api · /health · /socket.io · /uploads</text>
-  <text x="72" y="732" class="card-body-small">rewritten same-origin; AWS lane is the edge</text>
+  <text x="72" y="732" class="card-body-small">rewritten same-origin; CloudFront is the edge</text>
   <line x1="72" y1="745" x2="492" y2="745" stroke="#24455f" stroke-width="1"/>
-  <text x="72" y="768" class="lane-label lane-amber">STATIC-ONLY LANES</text>
-  <text x="72" y="788" class="card-body">Cloudflare Pages · GitHub Pages</text>
-  <text x="72" y="806" class="card-body-small">absolute edge URL + CORS allowlist</text>
+  <text x="72" y="768" class="lane-label lane-amber">PREVIEWS ONLY</text>
+  <text x="72" y="788" class="card-body">Vercel · Netlify · ephemeral previews</text>
+  <text x="72" y="806" class="card-body-small">non-production; never carry production traffic</text>
 
   <rect x="532" y="620" width="240" height="190" rx="14" fill="#0b2130" stroke="#22d3ee"/>
   <text x="552" y="648" class="group-title">CloudFront edge</text>
@@ -181,7 +175,7 @@
   <text x="810" y="646" class="card-title-small">Edge enforces</text>
   <text x="810" y="674" class="card-body-small"><tspan class="accent-cyan">•</tspan> TLS + WebSocket upgrade</text>
   <text x="810" y="696" class="card-body-small"><tspan class="accent-cyan">•</tspan> origin-secret check</text>
-  <text x="810" y="718" class="card-body-small"><tspan class="accent-cyan">•</tspan> CORS for direct lanes</text>
+  <text x="810" y="718" class="card-body-small"><tspan class="accent-cyan">•</tspan> CORS for preview builds</text>
   <text x="810" y="740" class="card-body-small"><tspan class="accent-cyan">•</tspan> health + webhooks exempt</text>
   <text x="810" y="772" class="card-body-small faint">Health and signed provider</text>
   <text x="810" y="788" class="card-body-small faint">webhooks bypass origin check.</text>
@@ -304,5 +298,5 @@
   <text x="856" y="1353" class="card-title" font-size="12.5">probe + restore</text>
   <text x="856" y="1369" class="card-body-small" font-size="9.5">health → rollback</text>
 
-  <text x="520" y="1410" class="footer" text-anchor="middle">Source of truth: infra/aws · vercel.json · netlify.toml · app/config/vercelRoutingContract.mjs</text>
+  <text x="520" y="1410" class="footer" text-anchor="middle">Source of truth: infra/aws · deploy-frontend-aws.yml · docs/system-architecture.md</text>
 </svg>
