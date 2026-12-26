@@ -1,16 +1,16 @@
 # System Architecture
 
-Aura runs one static storefront release on six public hosts, a separate static
-gateway, and one split backend runtime on AWS. The storefront release is identical
-across hosts; only the API routing differs.
+Aura runs one static storefront release on one authoritative AWS lane, a
+separate static gateway, and one split backend runtime on AWS. The CloudFront
+distribution at `dip82eloip5zb.cloudfront.net` is both the storefront host and
+the backend edge: S3 serves the build behind origin access control, and the
+runtime behaviors forward `/api`, `/socket.io`, `/health`, and `/uploads` to
+Caddy on one EC2 host.
 
-Vercel, Netlify, and Render proxy runtime paths same-origin to the shared
-CloudFront edge. The AWS CloudFront host is that edge: S3 serves the build and
-the runtime behaviors forward to Caddy on one EC2 host. Cloudflare Pages and
-GitHub Pages have no proxy layer and call the same edge directly. All runtime
-entrypoints converge there; Caddy proxies the API container, and the worker runs
-beside it from the same immutable image. MongoDB, S3, Parameter Store, and
-provider APIs sit outside the host.
+Caddy proxies the API container, and the worker runs beside it from the same
+immutable image. MongoDB, S3, Parameter Store, and provider APIs sit outside the
+host. Netlify and Vercel previews are pull-request artifacts only; they are not
+production lanes.
 
 Production runs the commerce assistant without an LLM.
 
@@ -23,12 +23,11 @@ If the two disagree, treat the code and deployment configuration linked under
 
 | Layer | Production reality |
 |---|---|
-| Storefront artifact | `app/` builds to `app/dist`. Five hosts receive that artifact; Render rebuilds from the same commit and inputs. A byte-coherence gate compares all six results. |
-| Proxy lanes | Vercel, Netlify, and Render rewrite `/api`, `/health`, `/socket.io`, and `/uploads` to the shared CloudFront edge. |
-| AWS CloudFront host | The same distribution as the backend edge. Its S3 default behavior serves the build; its runtime behaviors forward to Caddy. |
-| Static-only lanes | Cloudflare Pages and GitHub Pages call the backend edge with an absolute URL; the backend CORS allowlist admits them. |
-| Gateway | A separate static Vercel project at `aura-gateway.vercel.app`. It links to storefronts and verified release downloads and carries no API traffic. |
-| Backend entrypoint | CloudFront at `dip82eloip5zb.cloudfront.net`, also the AWS storefront host, with TLS, WebSocket support, and origin-secret verification. |
+| Storefront artifact | `app/` builds to `app/dist` once. `deploy-frontend-aws.yml` snapshots the live S3 origin, publishes the build, invalidates CloudFront, and verifies the served app shell. |
+| AWS CloudFront host | The same distribution as the backend edge. Its S3 default behavior serves the build with a viewer-request SPA rewrite and a viewer-response security headers function; its runtime behaviors forward to Caddy. |
+| Preview lanes | `deploy-netlify.yml` publishes ephemeral Netlify and Vercel previews only. They point at the production backend edge and are never promoted to production. |
+| Gateway | A separate static Vercel project at `aura-gateway.vercel.app`. It links to the storefront and verified release downloads and carries no API traffic. |
+| Backend entrypoint | CloudFront at `dip82eloip5zb.cloudfront.net`, also the storefront host, with TLS, WebSocket support, and origin-secret verification. |
 | Compute | One EC2 host running Docker Compose: Caddy, one API container, one worker container, and Redis 7. API and worker use the same immutable image. |
 | Transactional store | MongoDB replica set, reached through `MONGO_URI` from Parameter Store. |
 | Uploads | S3 when `UPLOAD_STORAGE_DRIVER=s3`. |
@@ -45,14 +44,12 @@ flowchart TB
     Desktop["Electron desktop"]
     Mobile["Capacitor mobile"]
 
-    subgraph Hosts["One storefront release · six public hosts"]
-        Proxy["Proxy lanes<br/>Vercel · Netlify · Render"]
-        Aws["AWS CloudFront<br/>served by the edge below"]
-        Direct["Static-only lanes<br/>Cloudflare Pages · GitHub Pages"]
+    subgraph EdgeHost["AWS CloudFront · dip82eloip5zb.cloudfront.net"]
+        Default["Default behavior<br/>S3 app/dist + SPA rewrite + security headers"]
+        Runtime["Runtime behaviors<br/>/api · /health · /socket.io · /uploads"]
     end
 
-    Contract["Same-origin routes<br/>/api · /health · /socket.io · /uploads"]
-    Edge["CloudFront backend edge<br/>dip82eloip5zb.cloudfront.net"]
+    S3Web[("S3 storefront origin<br/>OAC only")]
     Caddy["Caddy<br/>TLS and WebSocket"]
     API["API container<br/>port 5000"]
     Worker["Worker container"]
@@ -63,16 +60,12 @@ flowchart TB
     Providers["Firebase Admin · Razorpay / Stripe<br/>Resend / Gmail · LiveKit"]
     Webhooks["Courier and provider webhooks<br/>signed inbound"]
 
-    Browser --> Proxy
-    Browser --> Aws
-    Browser --> Direct
-    Desktop --> Proxy
-    Mobile --> Proxy
+    Browser --> EdgeHost
+    Desktop --> EdgeHost
+    Mobile --> EdgeHost
 
-    Proxy --> Contract --> Edge
-    Aws -.->|same distribution| Edge
-    Direct -->|absolute URL + CORS| Edge
-    Edge --> Caddy --> API
+    Default --> S3Web
+    Runtime --> Caddy --> API
     API -->|worker readiness| Worker
     API <--> Mongo
     Worker <--> Mongo
@@ -87,25 +80,19 @@ flowchart TB
 ```
 
 The gateway is a separate static Vercel project and is not part of this request
-path; it only links to storefronts and verified downloads.
+path; it only links to the storefront and verified downloads.
 
 The same-origin paths are a hosting contract, not a runtime service. They are
-implemented in [`vercel.json`](../vercel.json), [`netlify.toml`](../netlify.toml),
-[`render.yaml`](../render.yaml), and the CloudFront cache behaviors created by
-[`infra/aws/bootstrap-frontend-cloudfront.ps1`](../infra/aws/bootstrap-frontend-cloudfront.ps1).
+implemented by the CloudFront cache behaviors and functions created by
+[`infra/aws/bootstrap-frontend-cloudfront.ps1`](../infra/aws/bootstrap-frontend-cloudfront.ps1)
+and configured by [`deploy-frontend-aws.yml`](../.github/workflows/deploy-frontend-aws.yml).
 
-The AWS lane is that edge, not a separate proxy tier: its S3 default behavior
-serves `app/dist`, and its `/api`, `/health`, `/socket.io`, and `/uploads`
-behaviors forward to Caddy. Vercel, Netlify, and Render rewrite to the same
-edge hostname.
-
-Cloudflare Pages and GitHub Pages have no same-origin proxy in this repository.
-The bundle detects the runtime host and calls the backend edge directly. That
-path depends on the backend CORS allowlist, so a new direct-call host is not live
-until the runtime config includes it. The detection rules live in
-[`app/config/hostedFrontendHosts.mjs`](../app/config/hostedFrontendHosts.mjs) and
-[`app/src/services/runtimeApiConfig.js`](../app/src/services/runtimeApiConfig.js).
-Keep those lists narrow: a shared hosting suffix trusts every tenant on it.
+The S3 default behavior serves `app/dist`; the viewer-request function rewrites
+extensionless routes such as `/assistant` to `/index.html`, and the
+viewer-response function injects the canonical `Content-Security-Policy`. The
+`/api`, `/health`, `/socket.io`, and `/uploads` behaviors forward to Caddy.
+[`deploy-netlify.yml`](../.github/workflows/deploy-netlify.yml) only builds
+ephemeral Netlify and Vercel previews and never mutates production.
 
 The CloudFront edge is the supported backend entrypoint. Protected routes require
 the `X-Aura-Origin-Verify` secret; a missing secret fails closed with `503
@@ -127,7 +114,7 @@ flowchart LR
     Providers["Runtime providers<br/>auth · commerce · socket · market<br/>motion · notifications · video · assistant"]
     Routes["Route layer<br/>home · catalog · product · cart<br/>checkout · orders · admin"]
     Services["Client services<br/>API modules · socket client<br/>CSRF · device trust · observability"]
-    Resolve["API base resolution<br/>same-origin on proxy lanes<br/>absolute edge on static-only lanes"]
+    Resolve["API base resolution<br/>same-origin on the CloudFront storefront<br/>absolute edge on local/desktop shells"]
     Firebase["Firebase Web Auth"]
     State["Browser state<br/>session cookie · CSRF pair<br/>trusted-device material"]
 
@@ -143,12 +130,11 @@ The same `app/dist` artifact serves the browser, the installable PWA, the Electr
 desktop shell, and the Capacitor mobile shells. The hosts differ, not the product
 code.
 
-- The Vercel, Netlify, AWS CloudFront, Render, Cloudflare Pages, and GitHub Pages
-  lanes are release lanes for one storefront release.
-- Netlify, Vercel, and AWS release metadata is compared after production deploys.
-  The comparison catches a host serving a different release ID.
-- Preview deployments point at the production backend edge. They are frontend
-  previews, not backend staging.
+- AWS S3 behind CloudFront is the single authoritative production storefront
+  lane. `deploy-frontend-aws.yml` publishes one artifact and
+  `rollback-frontend-aws.yml` is the only frontend production rollback workflow.
+- Netlify and Vercel previews point at the production backend edge. They are
+  frontend pull-request previews, not production lanes or backend staging.
 - The Electron shell keeps credentials in the OS keychain and uses a loopback
   auth handoff. The Capacitor shells use a concrete navigation allowlist, never
   a wildcard.
@@ -266,7 +252,7 @@ flowchart TD
     Main --> Gate{"manual production gate<br/>confirm PRODUCTION"}
     Gate --> Build["build once"]
     Build --> Image["backend image<br/>one SHA + digests"]
-    Build --> Artifact["app/dist<br/>five hosts + Render rebuild"]
+    Build --> Artifact["app/dist<br/>published to S3 + CloudFront"]
     Image --> Deploy["OIDC → SSM<br/>deploy by SHA"]
     Deploy --> Probe{"health and TLS probe"}
     Probe -->|pass| Live["live"]
@@ -297,11 +283,11 @@ The production backend deploy uses the `swap` strategy: recreate, brief downtime
 no blue-green claim. `blue-green` remains disabled until an explicit staging drill
 sets `AURA_BLUE_GREEN_ENABLED`; it is not a production toggle.
 
-The frontend workflow builds `app/dist` once and publishes that artifact to
-Netlify, Vercel, AWS CloudFront, Cloudflare Pages, and GitHub Pages. Render
-rebuilds from the same commit and build inputs. A post-deploy coherence gate
-hashes what every host serves, compares release metadata on Netlify, Vercel, and
-AWS, and rolls back a lane that fails its check.
+The frontend workflow builds `app/dist` once, captures a manifest-backed
+snapshot of the live S3 origin under `_aura-rollback/<sha>/`, publishes the new
+artifact, invalidates CloudFront, and probes the served app shell. Publication
+is refused if the served headers or shell do not match the release, and rollback
+restores the captured snapshot through `rollback-frontend-aws.yml`.
 
 The dependency lane is separate from production release. Policy classifies the
 PR, a 7-day release cooldown applies to new versions, and an optional fine-grained
@@ -319,8 +305,8 @@ protection.
   split runtime.
 - **The gateway is not in the request path.** It is a static directory and cannot
   proxy API traffic.
-- **Direct-call hosts depend on CORS.** A host missing from the backend allowlist
-  will fail even though the frontend build is correct.
+- **Preview hosts depend on CORS.** A preview host missing from the backend
+  allowlist fails even though the frontend build is correct.
 - **Production has no LLM assistant.** Hosted AI providers are optional,
   non-production surfaces.
 - **This page is a runtime map, not a network diagram.** VPC layout, WAF planning,
@@ -335,8 +321,9 @@ protection.
 - [Environment contract](environment-contract.md)
 - [Threat model](security/threat-model.md)
 - [`infra/aws/docker-compose.ec2.yml`](../infra/aws/docker-compose.ec2.yml)
-- [`vercel.json`](../vercel.json), [`netlify.toml`](../netlify.toml),
-  [`render.yaml`](../render.yaml)
+- [`infra/aws/bootstrap-frontend-cloudfront.ps1`](../infra/aws/bootstrap-frontend-cloudfront.ps1)
+- [`deploy-frontend-aws.yml`](../.github/workflows/deploy-frontend-aws.yml),
+  [`rollback-frontend-aws.yml`](../.github/workflows/rollback-frontend-aws.yml)
 - [`app/config/vercelRoutingContract.mjs`](../app/config/vercelRoutingContract.mjs)
 - [`app/config/hostedFrontendHosts.mjs`](../app/config/hostedFrontendHosts.mjs)
 - [`app/src/services/runtimeApiConfig.js`](../app/src/services/runtimeApiConfig.js)
