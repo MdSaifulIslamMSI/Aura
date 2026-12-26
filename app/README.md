@@ -4,7 +4,7 @@
 
 **The React storefront for Aura Marketplace.**
 
-28 page groups · 20 locales + `en-XA` · 11 currencies · 6 byte-identical production hosts
+28 page groups · 20 locales + `en-XA` · 11 currencies · one authoritative AWS CloudFront lane
 
 [![Quality](https://img.shields.io/github/actions/workflow/status/MdSaifulIslamMSI/Aura/quality.yml?branch=main&label=quality&style=for-the-badge)](https://github.com/MdSaifulIslamMSI/Aura/actions/workflows/quality.yml)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/MdSaifulIslamMSI/Aura/codeql.yml?branch=main&label=codeql&style=for-the-badge)](https://github.com/MdSaifulIslamMSI/Aura/actions/workflows/codeql.yml)
@@ -12,7 +12,7 @@
 [![Vite 8](https://img.shields.io/badge/Vite-8.3-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
 [![Tailwind 4](https://img.shields.io/badge/Tailwind-4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-[Live storefront](https://aurapilot.vercel.app) &middot; [Gateway](https://aura-gateway.vercel.app) &middot; [All hosts](#one-artifact-six-hosts) &middot; [Root README](../README.md) &middot; [Architecture](../docs/system-architecture.md) &middot; [CI/CD](../docs/ci-cd.md)
+[Live storefront](https://dip82eloip5zb.cloudfront.net) &middot; [Gateway](https://aura-gateway.vercel.app) &middot; [Release integrity](#release-integrity) &middot; [Root README](../README.md) &middot; [Architecture](../docs/system-architecture.md) &middot; [CI/CD](../docs/ci-cd.md)
 
 </div>
 
@@ -26,7 +26,7 @@
 
 `app/` is the customer-facing React application for Aura Marketplace. It owns everything a shopper or seller touches: catalog discovery, product detail, cart and checkout, orders and returns, the AI shopping assistant, the C2C marketplace, account security, and the admin console.
 
-It is a static single-page application. `vite build` emits one `dist/` artifact; five hosts receive it directly and Render rebuilds it from the same commit and inputs. Runtime calls use same-origin paths — `/api`, `/health`, `/socket.io`, `/uploads` — so the storefront and backend can live on different origins without CORS drift.
+It is a static single-page application. `vite build` emits one `dist/` artifact; the authoritative AWS S3/CloudFront lane serves it directly and proxies runtime calls on the same origin. Vercel and Netlify build the same app for ephemeral previews only. Runtime calls use same-origin paths — `/api`, `/health`, `/socket.io`, `/uploads` — so the storefront and backend need no cross-origin API path.
 
 The client is deliberately thin on trust. Prices, totals, coupon validity, payment capture, inventory, and authorization are decided by the backend. The storefront renders what the API returns and never treats its own state as authoritative for money.
 
@@ -43,7 +43,7 @@ The client is deliberately thin on trust. Prices, totals, coupon validity, payme
 | Identity | Firebase 12 web SDK, Turnstile, WebAuthn, device trust, Duo step-up |
 | Telemetry | Sentry 10 and Datadog RUM, both opt-in and env-gated |
 | Tests | 239 Vitest files, 17 Playwright specs |
-| Ships to | Vercel, Netlify, CloudFront, Render, Cloudflare Pages, GitHub Pages |
+| Ships to | AWS S3 + CloudFront (authoritative); Vercel and Netlify previews only |
 
 ## Feature map
 
@@ -212,40 +212,33 @@ Every build injects five tags into `<head>` and exposes the same object as `__AU
 
 These tags are the live source of truth for what a host is serving.
 
-### One release, six hosts
+### One authoritative lane
 
-| Host | URL |
-|---|---|
-| Vercel | <https://aurapilot.vercel.app> |
-| Netlify | <https://aurapilot.netlify.app> |
-| AWS CloudFront | <https://dip82eloip5zb.cloudfront.net> |
-| Render | <https://aura-storefront.onrender.com> |
-| Cloudflare Pages | <https://aura-storefront.pages.dev> |
-| GitHub Pages | <https://mdsaifulislammsi.github.io> |
+Production serves one release from one authoritative host:
 
-The deploy workflow publishes one artifact to five hosts and rebuilds on Render from the same commit and build inputs, then re-fetches each host's shell HTML and every referenced asset, hashes them with SHA-256, and fails closed on any mismatch. A successful release records a last-known-good pointer in AWS Parameter Store.
+| Surface | URL | Role |
+|---|---|---|
+| AWS CloudFront | <https://dip82eloip5zb.cloudfront.net> | Authoritative storefront: S3 `app/dist` plus same-origin `/api`, `/health`, `/socket.io`, and `/uploads` |
+| Gateway | <https://aura-gateway.vercel.app> | Separate static directory for storefront links and verified downloads; no API traffic |
+
+`deploy-frontend-aws.yml` snapshots the current S3 origin for rollback, publishes the shared `app/dist` artifact, invalidates CloudFront, and verifies the app shell. Vercel and Netlify remain ephemeral pull-request previews only; the Netlify, Vercel storefront, Render, Cloudflare Pages, and GitHub Pages production lanes are retired. A successful release records a last-known-good pointer in AWS Parameter Store.
 
 ### Verify what is live
 
 ```bash
-# One host: what commit does it claim?
-curl -s https://aurapilot.vercel.app/ | grep -o 'aura-release-commit" content="[^"]*"'
+# Production: what commit does the authoritative host claim?
+curl -s https://dip82eloip5zb.cloudfront.net/ | grep -o 'aura-release-commit" content="[^"]*"'
 ```
 
-All six hosts, byte for byte:
+Verify the release metadata and every referenced asset byte on the authoritative host:
 
 ```bash
 node app/scripts/verify_deployed_release_coherence.mjs \
   --release-id="$SHA" --commit="$SHA" --target=multi-host \
-  --urls='[
-    {"name":"vercel","url":"https://aurapilot.vercel.app/"},
-    {"name":"netlify","url":"https://aurapilot.netlify.app/"},
-    {"name":"cloudfront","url":"https://dip82eloip5zb.cloudfront.net/"},
-    {"name":"render","url":"https://aura-storefront.onrender.com/"},
-    {"name":"cloudflare","url":"https://aura-storefront.pages.dev/"},
-    {"name":"github-pages","url":"https://mdsaifulislammsi.github.io/"}
-  ]'
+  --urls='[{"name":"cloudfront","url":"https://dip82eloip5zb.cloudfront.net/"}]'
 ```
+
+The AWS build still stamps `aura-release-target=multi-host`; `multi-host` is the release-metadata target name, not a claim that multiple production hosts are authoritative.
 
 ## Testing
 

@@ -9,7 +9,7 @@
 [![Nightly tests](https://img.shields.io/github/actions/workflow/status/MdSaifulIslamMSI/Aura/nightly-tests.yml?branch=main&label=nightly&style=flat-square)](https://github.com/MdSaifulIslamMSI/Aura/actions/workflows/nightly-tests.yml)
 [![License](https://img.shields.io/github/license/MdSaifulIslamMSI/Aura?style=flat-square)](LICENSE)
 
-[Storefront](https://aurapilot.vercel.app) &middot; [Gateway](https://aura-gateway.vercel.app) &middot; [Status](https://aurapilot.vercel.app/status) &middot; [Architecture](docs/system-architecture.md) &middot; [Security](SECURITY.md) &middot; [Documentation](docs/)
+[Storefront](https://dip82eloip5zb.cloudfront.net) &middot; [Gateway](https://aura-gateway.vercel.app) &middot; [Status](https://dip82eloip5zb.cloudfront.net/status) &middot; [Architecture](docs/system-architecture.md) &middot; [Security](SECURITY.md) &middot; [Documentation](docs/)
 
 </div>
 
@@ -21,7 +21,7 @@
 
 ## What Aura is
 
-Aura is a working marketplace, not a UI demo. It runs at [aurapilot.vercel.app](https://aurapilot.vercel.app): browse a faceted catalog, add to cart, check out with a server-validated quote, pay, track an order, request a return, sell an item, or ask the shopping assistant to do it for you.
+Aura is a working marketplace, not a UI demo. It runs at [dip82eloip5zb.cloudfront.net](https://dip82eloip5zb.cloudfront.net): browse a faceted catalog, add to cart, check out with a server-validated quote, pay, track an order, request a return, sell an item, or ask the shopping assistant to do it for you.
 
 The repository is the whole system: a React single-page storefront, an Express/MongoDB commerce API and worker, an Electron desktop app, Capacitor mobile shells, a public gateway, infrastructure automation, and the CI that gates all of it. Money, inventory, coupon validity, and authorization are server decisions. The client renders what the API returns.
 
@@ -36,7 +36,7 @@ It is built and operated by one developer working with AI agents. That is why th
 | Test surface | 759 unit/integration test files (239 app, 509 server, 11 desktop) plus 17 Playwright specs |
 | Server suites | 509 suites tiered across regression, nightly, targeted lanes, and quarantine; 233 run on every PR, 258 nightly, 0 quarantined |
 | CI | 56 GitHub Actions workflows, including 8 rollback lanes |
-| Delivery | One storefront release on 6 hosts; SHA-pinned backend releases with a health probe and automatic restore |
+| Delivery | One storefront release on AWS S3/CloudFront; SHA-pinned backend releases with a health probe and automatic restore |
 | Reach | 20 languages including RTL, 13 markets, 11 currencies |
 | Packages | `@aurasec/supply-chain-gates` and `@aurasec/route-security-matrix`, published to npm |
 
@@ -199,7 +199,7 @@ flowchart LR
 
 **After any deploy, probe the running system.** A green workflow proves the workflow was green, not that the change is serving. Check the live endpoint, diff the response shape against the pre-deploy state, and establish liveness before reading logs if a later step failed.
 
-**Observability.** The API exposes `/health`, `/health/live`, and `/health/ready`; the worker has its own readiness probe. `/metrics` is token-protected. The repo ships an OpenTelemetry, Prometheus, Grafana, Loki, Promtail, and Alertmanager stack under [`infra/observability/`](infra/observability/); host activation is an explicit workflow. Sentry and Datadog browser monitoring are opt-in from the storefront. A status service polls dependencies every five minutes, accepts Alertmanager and GitHub Actions webhooks, and publishes the public [status page](https://aurapilot.vercel.app/status); a workflow watcher reports CI health.
+**Observability.** The API exposes `/health`, `/health/live`, and `/health/ready`; the worker has its own readiness probe. `/metrics` is token-protected. The repo ships an OpenTelemetry, Prometheus, Grafana, Loki, Promtail, and Alertmanager stack under [`infra/observability/`](infra/observability/); host activation is an explicit workflow. Sentry and Datadog browser monitoring are opt-in from the storefront. A status service polls dependencies every five minutes, accepts Alertmanager and GitHub Actions webhooks, and publishes the public [status page](https://dip82eloip5zb.cloudfront.net/status); a workflow watcher reports CI health.
 
 Runbooks: [rollback](docs/rollback-runbook.md) · [incident](docs/incident-runbook.md) · [payments](docs/payment-runbook.md) · [performance](docs/performance-runbook.md)
 
