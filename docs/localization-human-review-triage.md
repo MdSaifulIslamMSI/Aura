@@ -6,9 +6,9 @@ This report proves the large human-review queue is compressed without dropping a
 
 - Stable UI candidates discovered: 398
 - Uncovered stable UI candidates: 0
-- Locale key coverage: 100% (104265/104265 required locale/message pairs)
+- Locale key coverage: 100% (104391/104391 required locale/message pairs)
 - Required locales: 21
-- Source message keys: 4965
+- Source message keys: 4971
 - Missing locale/message pairs: 0
 - Empty locale/message pairs: 0
 - Duplicate review locale/id pairs: 0
@@ -16,12 +16,12 @@ This report proves the large human-review queue is compressed without dropping a
 
 ## Breakthrough Result
 
-- Total tracked review pairs preserved: 89379
-- Unique review locale/id pairs: 89379
+- Total tracked review pairs preserved: 89469
+- Unique review locale/id pairs: 89469
 - Actionable grouped queue entries: 129
 - Actionable affected locale/message pairs: 1030
-- Native-review audit grouped entries: 4397
-- Native-review audit affected locale/message pairs: 88349
+- Native-review audit grouped entries: 4403
+- Native-review audit affected locale/message pairs: 88439
 
 Actionable queue entries are unresolved English fallback or safety-review items. Native-review audit entries are structurally valid promotions kept visible for locale signoff without blocking machine QA.
 
@@ -77,23 +77,23 @@ Actionable queue entries are unresolved English fallback or safety-review items.
 | --- | ---: |
 | bn | 3681 |
 | hi | 3681 |
-| te | 4914 |
-| mr | 4918 |
+| te | 4920 |
+| mr | 4924 |
 | ur | 3676 |
-| gu | 4916 |
-| pa | 4917 |
-| ml | 4919 |
-| kn | 4915 |
-| or | 4916 |
-| as | 4920 |
-| sa | 4917 |
-| es | 4892 |
-| fr | 4883 |
-| de | 4870 |
+| gu | 4922 |
+| pa | 4923 |
+| ml | 4925 |
+| kn | 4921 |
+| or | 4922 |
+| as | 4926 |
+| sa | 4923 |
+| es | 4898 |
+| fr | 4889 |
+| de | 4876 |
 | ar | 3682 |
-| ja | 4914 |
-| pt | 4901 |
-| zh | 4917 |
+| ja | 4920 |
+| pt | 4907 |
+| zh | 4923 |
 
 ## Files
 
