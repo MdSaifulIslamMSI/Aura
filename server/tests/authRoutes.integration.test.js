@@ -501,10 +501,16 @@ describe('Auth sync verified-email gating', () => {
 
         const res = await request(isolatedApp)
             .post('/api/auth/sync')
-            .send({ email: 'x-social@example.com', name: 'X Social User' });
+            .send({
+                email: 'x-social@example.com',
+                name: 'X Social User',
+                avatar: 'https://cdn.example.com/body-avatar.jpg',
+                providerIds: ['github.com'],
+            });
 
         expect(res.statusCode).toBe(200);
         expect(syncAuthenticatedUserMock).toHaveBeenCalledWith(expect.objectContaining({
+            avatar: 'https://cdn.example.com/body-avatar.jpg',
             authUser: expect.objectContaining({
                 uid: 'uid-x-social',
                 email: 'x-social@example.com',
@@ -513,6 +519,10 @@ describe('Auth sync verified-email gating', () => {
                 providerIds: ['twitter.com'],
             }),
         }));
+        const syncArgs = syncAuthenticatedUserMock.mock.calls[0][0];
+        expect(syncArgs.authUser.providerIds).toEqual(['twitter.com']);
+        expect(syncArgs.authUser.providerIds).not.toContain('github.com');
+        expect(syncArgs.providerIds).toBeUndefined();
     });
 });
 
@@ -1103,6 +1113,7 @@ describe('Auth sync lattice challenge policy', () => {
 
         const res = await request(isolatedApp)
             .post('/api/auth/sync')
+            .set('x-aura-device-id', 'device-admin-passkey-1')
             .send({ email: 'verified@example.com', name: 'Verified User' });
 
         expect(res.statusCode).toBe(200);
@@ -1121,6 +1132,51 @@ describe('Auth sync lattice challenge policy', () => {
         });
         expect(res.body.mfaChallenge).not.toHaveProperty('nextAssurance');
         expect(res.body.mfaPolicy).not.toHaveProperty('nextAssurance');
+        expect(refreshBrowserSession).not.toHaveBeenCalled();
+        expect(res.body.session.sessionId).toBeUndefined();
+    });
+
+    test('POST /api/auth/sync blocks a passkey-only admin login on a different device', async () => {
+        const credentialId = 'admin-passkey-credential-2';
+        const { isolatedApp, refreshBrowserSession } = buildIsolatedSyncApp({
+            isAdmin: true,
+            mfaEnabled: true,
+            userMfa: {
+                enabled: true,
+                defaultMethod: 'passkey',
+                passkeys: [{ credentialId }],
+            },
+            trustedDevices: [{
+                deviceId: 'device-admin-passkey-2',
+                method: 'webauthn',
+                webauthnCredentialIdBase64Url: credentialId,
+                webauthnUserVerified: true,
+                credentialScope: 'admin',
+                adminEligibility: 'verified',
+            }],
+        });
+
+        const res = await request(isolatedApp)
+            .post('/api/auth/sync')
+            .set('x-aura-device-id', 'device-recognition-browser-2')
+            .send({ email: 'verified@example.com', name: 'Verified User' });
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toMatchObject({
+            status: 'mfa_challenge_required',
+            mfaChallenge: null,
+            mfaBlocked: true,
+            mfaError: {
+                code: 'MFA_METHOD_REQUIRED',
+            },
+            mfaPolicy: {
+                mfaRequired: true,
+                allowedMethods: [],
+                preferredMethod: null,
+                block: true,
+                nextAssurance: 'admin_passkey',
+            },
+        });
         expect(refreshBrowserSession).not.toHaveBeenCalled();
         expect(res.body.session.sessionId).toBeUndefined();
     });

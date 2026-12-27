@@ -261,6 +261,36 @@ describe('MfaChallengePanel', () => {
     }
   });
 
+  it.each([
+    ['PASSKEY_MFA_NOT_ELIGIBLE', 403, /not approved for verification in this browser/i],
+    ['PASSKEY_MFA_ASSURANCE_INSUFFICIENT', 403, /did not provide the admin verification/i],
+    ['ADMIN_PASSKEY_NOT_AVAILABLE_ON_DEVICE', 403, /no approved admin passkey is registered for this browser/i],
+    ['ADMIN_RECOVERY_AUTHORITY_REQUIRED', 403, /recovery grant is missing or has expired/i],
+    ['ADMIN_RECOVERY_SESSION_REQUIRED', 401, /browser session is required for admin recovery/i],
+    ['MFA_CHALLENGE_INVALID', 401, /verification request is invalid or has expired/i],
+  ])('shows specific guidance for %s', async (code, status, expected) => {
+    const rejection = Object.assign(new Error('verification failed'), {
+      status,
+      code,
+      data: { code },
+    });
+    const onVerifyPasskey = vi.fn().mockRejectedValue(rejection);
+
+    renderPanel(
+      <MfaChallengePanel
+        challenge={buildChallenge({ allowedMethods: ['passkey'], preferredMethod: 'passkey' })}
+        isAdmin
+        onVerifyPasskey={onVerifyPasskey}
+        onVerifyTotp={vi.fn()}
+        onVerifyRecoveryCode={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /continue with passkey/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+  });
+
   it('shows a recoverable session error instead of an indefinite completion state', async () => {
     const onVerifyTotp = vi.fn().mockResolvedValue({
       success: true,

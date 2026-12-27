@@ -655,4 +655,116 @@ describe('authSessionService social identity fallback', () => {
         expect(session.payload.profile.email).toBe('');
         expect(session.payload.roles.isAdmin).toBe(false);
     });
+
+    test('persists provider-verified name, avatar and provider ids into profile and session', async () => {
+        const email = uniqueEmail('google_profile');
+        const avatar = 'https://lh3.googleusercontent.com/a/provider-avatar';
+
+        const synced = await syncAuthenticatedUser({
+            authUser: {
+                uid: 'uid-google-profile',
+                email,
+                emailVerified: true,
+                displayName: 'Google Display',
+                avatar,
+                signInProvider: 'google.com',
+                providerIds: ['google.com'],
+            },
+            email,
+            name: 'Google Display',
+            phone: '',
+            awardLoginPoints: false,
+        });
+
+        expect(synced.name).toBe('Google Display');
+        expect(synced.avatar).toBe(avatar);
+        expect(synced.providerIds).toEqual(['google.com']);
+
+        const session = await resolveAuthenticatedSession({
+            authUser: {
+                uid: 'uid-google-profile',
+                email,
+                displayName: 'Google Display',
+                providerIds: ['google.com'],
+            },
+            authUid: 'uid-google-profile',
+            authToken: {
+                uid: 'uid-google-profile',
+                email,
+                email_verified: true,
+                name: 'Google Display',
+                firebase: { sign_in_provider: 'google.com' },
+            },
+        });
+
+        expect(session.payload.profile).toMatchObject({
+            name: 'Google Display',
+            email,
+            avatar,
+            providerIds: ['google.com'],
+        });
+        expect(session.payload.session).toMatchObject({
+            email,
+            displayName: 'Google Display',
+            providerIds: ['google.com'],
+        });
+    });
+
+    test('keeps an existing avatar while merging verified provider ids and ignoring body provider ids', async () => {
+        const email = uniqueEmail('github_custom_avatar');
+        const existing = await User.create({
+            name: 'Existing Custom',
+            email,
+            avatar: 'https://cdn.example.com/custom-upload.jpg',
+            providerIds: ['password'],
+            isVerified: true,
+        });
+
+        const synced = await syncAuthenticatedUser({
+            authUser: {
+                uid: 'uid-github-custom',
+                email,
+                emailVerified: true,
+                displayName: 'GitHub Display',
+                avatar: 'https://avatars.githubusercontent.com/u/456',
+                signInProvider: 'github.com',
+                providerIds: ['github.com'],
+            },
+            email,
+            name: 'GitHub Display',
+            phone: '',
+            avatar: 'https://cdn.example.com/body-spoof.jpg',
+            providerIds: ['evil.example'],
+            awardLoginPoints: false,
+        });
+
+        expect(synced._id.toString()).toBe(existing._id.toString());
+        expect(synced.avatar).toBe('https://cdn.example.com/custom-upload.jpg');
+        expect(synced.providerIds).toEqual(['github.com', 'password']);
+        const stored = await User.findById(existing._id).lean();
+        expect(stored.providerIds).toEqual(['github.com', 'password']);
+    });
+
+    test('uses a body avatar only as a fallback when the verified identity has no photo', async () => {
+        const email = uniqueEmail('x_avatar_fallback');
+
+        const synced = await syncAuthenticatedUser({
+            authUser: {
+                uid: 'uid-x-avatar-fallback',
+                email,
+                emailVerified: true,
+                displayName: 'X Fallback',
+                signInProvider: 'twitter.com',
+                providerIds: ['twitter.com'],
+            },
+            email,
+            name: 'X Fallback',
+            phone: '',
+            avatar: 'https://cdn.example.com/fallback-avatar.jpg',
+            awardLoginPoints: false,
+        });
+
+        expect(synced.avatar).toBe('https://cdn.example.com/fallback-avatar.jpg');
+        expect(synced.providerIds).toEqual(['twitter.com']);
+    });
 });

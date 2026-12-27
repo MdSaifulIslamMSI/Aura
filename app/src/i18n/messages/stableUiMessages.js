@@ -2820,7 +2820,7 @@ export const stableUiMessages = defineMessages({
     },
     "admin.security.challenge.body": {
         id: "admin.security.challenge.body",
-        defaultMessage: "Use the passkey registered for this browser, or complete Duo when it is available. Verification creates only a short-lived server session assurance.",
+        defaultMessage: "Use the admin passkey registered for this browser, or complete Duo when it is available. If no approved admin passkey is registered for this browser, ask an operator for a recovery grant below to enroll one. Verification creates only a short-lived server session assurance.",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
     "admin.security.challenge.title": {
@@ -2990,7 +2990,7 @@ export const stableUiMessages = defineMessages({
     },
     "admin.security.recovery.body": {
         id: "admin.security.recovery.body",
-        defaultMessage: "Ask an authorized operator for a short-lived, one-time recovery grant. The grant can enroll a factor; it cannot open the admin console.",
+        defaultMessage: "No approved admin factor is usable on this browser. Ask an authorized operator for a short-lived, one-time recovery grant, then paste it below to enroll a new admin passkey for this browser. The grant cannot open the admin console by itself.",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
     "admin.security.recovery.title": {
@@ -3010,7 +3010,7 @@ export const stableUiMessages = defineMessages({
     },
     "admin.security.recoveryGrant.help": {
         id: "admin.security.recoveryGrant.help",
-        defaultMessage: "Paste the operator-issued grant. It stays only in this field until exchange and is never saved in browser storage.",
+        defaultMessage: "Paste the operator-issued grant to enroll an approved admin passkey for this browser. It stays only in this field until exchange and is never saved in browser storage.",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
     "admin.security.recoveryGrant.label": {

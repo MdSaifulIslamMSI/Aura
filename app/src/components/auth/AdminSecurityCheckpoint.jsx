@@ -59,12 +59,12 @@ const buildStateCopy = (t) => ({
     ADMIN_CHALLENGE_REQUIRED: {
         badge: t('admin.security.challenge.badge', {}, 'Admin verification'),
         title: t('admin.security.challenge.title', {}, 'Verify an approved admin factor.'),
-        body: t('admin.security.challenge.body', {}, 'Use the passkey registered for this browser, or complete Duo when it is available. Verification creates only a short-lived server session assurance.'),
+        body: t('admin.security.challenge.body', {}, 'Use the admin passkey registered for this browser, or complete Duo when it is available. If no approved admin passkey is registered for this browser, ask an operator for a recovery grant below to enroll one. Verification creates only a short-lived server session assurance.'),
     },
     ADMIN_RECOVERY_REQUIRED: {
         badge: t('admin.security.recovery.badge', {}, 'Supervised recovery'),
         title: t('admin.security.recovery.title', {}, 'An approved admin factor must be enrolled.'),
-        body: t('admin.security.recovery.body', {}, 'Ask an authorized operator for a short-lived, one-time recovery grant. The grant can enroll a factor; it cannot open the admin console.'),
+        body: t('admin.security.recovery.body', {}, 'No approved admin factor is usable on this browser. Ask an authorized operator for a short-lived, one-time recovery grant, then paste it below to enroll a new admin passkey for this browser. The grant cannot open the admin console by itself.'),
     },
     ADMIN_ENROLLMENT_REQUIRED: {
         badge: t('admin.security.enrollment.badge', {}, 'Enroll admin passkey'),
@@ -210,7 +210,7 @@ export const AdminSecurityCheckpoint = ({ auth, children }) => {
                             {t('admin.security.recoveryGrant.label', {}, 'One-time recovery grant')}
                         </label>
                         <p id="admin-recovery-help" className="mt-2 text-xs leading-5 text-slate-400">
-                            {t('admin.security.recoveryGrant.help', {}, 'Paste the operator-issued grant. It stays only in this field until exchange and is never saved in browser storage.')}
+                            {t('admin.security.recoveryGrant.help', {}, 'Paste the operator-issued grant to enroll an approved admin passkey for this browser. It stays only in this field until exchange and is never saved in browser storage.')}
                         </p>
                         <input
                             id="admin-recovery-grant"

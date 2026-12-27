@@ -661,6 +661,51 @@ describe('browserSessionService', () => {
         expect(session.amr).not.toContain('webauthn');
     });
 
+    test('uses persisted user provider ids for session identity and social AMR', async () => {
+        let browserSessionService;
+
+        jest.isolateModules(() => {
+            jest.doMock('../config/redis', () => ({
+                getRedisClient: () => null,
+                flags: { redisPrefix: 'test' },
+            }));
+            jest.doMock('../services/trustedDeviceChallengeService', () => ({
+                extractTrustedDeviceContext: jest.fn().mockReturnValue({
+                    deviceId: 'device-social-google',
+                    deviceLabel: 'Google Browser',
+                }),
+            }));
+            browserSessionService = require('../services/browserSessionService');
+        });
+
+        const nowSeconds = Math.floor(Date.now() / 1000);
+        const session = await browserSessionService.createBrowserSession({
+            req: { headers: { host: 'app.aura.local' } },
+            res: createResponseStub(),
+            user: {
+                _id: '507f1f77bcf86cd799439013',
+                email: 'social@example.com',
+                name: 'Social User',
+                avatar: 'https://cdn.example.com/social-avatar.jpg',
+                providerIds: ['google.com'],
+                authAssurance: 'none',
+            },
+            authUid: 'firebase-social-google',
+            authToken: {
+                email: 'social@example.com',
+                email_verified: true,
+                auth_time: nowSeconds,
+                iat: nowSeconds,
+                exp: nowSeconds + 3600,
+            },
+        });
+
+        expect(session.providerIds).toEqual(['google.com']);
+        expect(session.amr).toContain('social_google');
+        expect(session.email).toBe('social@example.com');
+        expect(session.displayName).toBe('Social User');
+    });
+
     test('rotates and revokes opaque browser sessions', async () => {
         let browserSessionService;
 

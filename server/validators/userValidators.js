@@ -18,6 +18,12 @@ const loginSchema = z.object({
             .optional()
             .refine((value) => !value || z.string().email().safeParse(value).success, 'Invalid email address'),
         name: z.string().trim().max(100, 'Name is too long').optional(),
+        avatar: z.string()
+            .trim()
+            .max(2048, 'Avatar URL is too long')
+            .optional()
+            .refine((value) => !value || z.string().url().safeParse(value).success, 'Invalid avatar URL'),
+        providerIds: z.array(z.string().trim().min(1).max(64)).max(16, 'Too many provider identities').optional(),
         phone: z.string()
             .trim()
             .optional()

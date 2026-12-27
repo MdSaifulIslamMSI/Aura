@@ -277,7 +277,11 @@ const resolveSyntheticAssurance = ({
     additionalAmr = [],
     sameSessionRefresh = false,
 } = {}) => {
-    const providerIds = resolveProviderIds({ previousSession, authToken });
+    const providerIds = resolveProviderIds({
+        authSession: previousSession,
+        authUser: user,
+        authToken,
+    });
     const inheritedAmr = resolveInheritedAmr({
         previousSession,
         sameSessionRefresh,
@@ -889,6 +893,7 @@ const buildSessionIdentitySnapshot = ({
 } = {}) => {
     const providerIds = resolveProviderIds({
         authSession: previousSession,
+        authUser: user,
         authToken,
     });
     const emailVerified = resolveEmailVerifiedState({
@@ -898,9 +903,9 @@ const buildSessionIdentitySnapshot = ({
         user,
     });
     const email = emailVerified
-        ? normalizeEmail(previousSession?.email || authToken?.email || user?.email || '')
+        ? normalizeEmail(authToken?.email || user?.email || previousSession?.email || '')
         : '';
-    const displayName = normalizeText(previousSession?.displayName || authToken?.name || user?.name || '');
+    const displayName = normalizeText(user?.name || authToken?.name || previousSession?.displayName || '');
     const phoneNumber = normalizeText(previousSession?.phoneNumber || authToken?.phone_number || user?.phone || '');
 
     return {

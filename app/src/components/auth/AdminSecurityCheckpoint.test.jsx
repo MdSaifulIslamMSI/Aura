@@ -177,6 +177,26 @@ describe('AdminSecurityCheckpoint', () => {
         expect(screen.queryByText('Admin console content')).not.toBeInTheDocument();
     });
 
+    it('hides the passkey prompt and explains recovery enrollment when this browser has no approved passkey', async () => {
+        getAdminSecurityStatus.mockResolvedValue({
+            enabled: true,
+            state: 'ADMIN_CHALLENGE_REQUIRED',
+            actions: {
+                canChallengePasskey: false,
+                canUseDuo: false,
+                canExchangeRecoveryGrant: true,
+            },
+            requestId: 'request-5',
+        });
+
+        renderCheckpoint();
+
+        expect(await screen.findByText(/no approved admin passkey is registered for this browser/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/one-time recovery grant/i)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /verify with passkey/i })).not.toBeInTheDocument();
+        expect(screen.queryByText('Admin console content')).not.toBeInTheDocument();
+    });
+
     it('renders admin content only after the backend reports ADMIN_VERIFIED', async () => {
         getAdminSecurityStatus.mockResolvedValue({
             enabled: true,

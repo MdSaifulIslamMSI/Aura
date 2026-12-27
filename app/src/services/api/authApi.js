@@ -399,10 +399,16 @@ export const authApi = {
         }
     },
     syncSession: async (email, name, phone, options = {}) => {
+        const avatar = typeof options.avatar === 'string' ? options.avatar.trim() : '';
+        const providerIds = Array.isArray(options.providerIds)
+            ? options.providerIds.map((entry) => String(entry || '').trim()).filter(Boolean)
+            : [];
         return postAuthBootstrap('/auth/sync', {
             email,
             name,
             phone,
+            ...(avatar ? { avatar } : {}),
+            ...(providerIds.length > 0 ? { providerIds } : {}),
             ...(options.flowToken ? { flowToken: options.flowToken } : {}),
             ...(options.desktopHandoffRequestId
                 ? { desktopHandoffRequestId: options.desktopHandoffRequestId }

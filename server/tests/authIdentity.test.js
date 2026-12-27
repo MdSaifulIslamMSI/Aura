@@ -1,5 +1,9 @@
 const {
     isTrustedSocialProvider,
+    normalizeAvatarUrl,
+    normalizeProviderIds,
+    mergeProviderIds,
+    resolveProviderIds,
     resolveEmailVerifiedState,
 } = require('../utils/authIdentity');
 const { selectPreferredIdentityUser } = require('../services/authIdentityResolutionService');
@@ -11,6 +15,35 @@ describe('auth identity trust boundaries', () => {
         expect(isTrustedSocialProvider('notgoogle.example')).toBe(false);
         expect(isTrustedSocialProvider('github.com.attacker.example')).toBe(false);
         expect(isTrustedSocialProvider('attacker-twitter.com')).toBe(false);
+    });
+
+    test('normalizes bounded https avatars and provider identity lists', () => {
+        expect(normalizeAvatarUrl('https://cdn.example.com/avatar.jpg')).toBe('https://cdn.example.com/avatar.jpg');
+        expect(normalizeAvatarUrl('http://cdn.example.com/avatar.jpg')).toBe('');
+        expect(normalizeAvatarUrl('javascript:alert(1)')).toBe('');
+        expect(normalizeAvatarUrl(`https://cdn.example.com/${'a'.repeat(2048)}`)).toBe('');
+        expect(normalizeProviderIds(['google.com', 'google.com', '', ' github.com ', 'x'.repeat(65)]))
+            .toEqual(['google.com', 'github.com']);
+        expect(normalizeProviderIds(Array.from({ length: 20 }, (_, index) => `provider-${index}.example`)))
+            .toHaveLength(16);
+        expect(mergeProviderIds(['github.com'], ['google.com'], ['github.com', 'password']))
+            .toEqual(['github.com', 'google.com', 'password']);
+    });
+
+    test('resolves linked provider ids from Firebase token identities without email or phone keys', () => {
+        expect(resolveProviderIds({
+            authToken: {
+                firebase: {
+                    sign_in_provider: 'google.com',
+                    identities: {
+                        'google.com': ['google-uid'],
+                        'github.com': ['github-uid'],
+                        email: ['user@example.com'],
+                        phone: ['+919876543210'],
+                    },
+                },
+            },
+        })).toEqual(['google.com', 'github.com']);
     });
 
     test('never overrides an explicit unverified-email claim', () => {

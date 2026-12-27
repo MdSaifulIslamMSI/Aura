@@ -52,6 +52,7 @@ const request = (overrides = {}) => ({
     authSession: {
         sessionId: 'session-1',
         authTimeSeconds: Math.floor(now / 1000),
+        deviceId: passkey.deviceId,
         amr: [],
     },
     ...overrides,
@@ -97,6 +98,45 @@ describe('admin security state engine', () => {
         const factorUser = { ...user, trustedDevices: [passkey] };
         const result = resolveAdminSecurityState({ req: request({ user: factorUser }), user: factorUser, env, now });
         expect(result.state).toBe(ADMIN_SECURITY_STATES.ADMIN_CHALLENGE_REQUIRED);
+        expect(result.actions.canChallengePasskey).toBe(true);
+    });
+
+    test('only offers the passkey challenge when the current browser holds an approved passkey', () => {
+        const factorUser = { ...user, trustedDevices: [passkey] };
+        const mismatch = resolveAdminSecurityState({
+            req: request({
+                user: factorUser,
+                authSession: {
+                    sessionId: 'session-1',
+                    authTimeSeconds: Math.floor(now / 1000),
+                    deviceId: 'device-other-browser-1',
+                    amr: [],
+                },
+            }),
+            user: factorUser,
+            env,
+            now,
+        });
+        expect(mismatch.state).toBe(ADMIN_SECURITY_STATES.ADMIN_CHALLENGE_REQUIRED);
+        expect(mismatch.actions.canChallengePasskey).toBe(false);
+        expect(mismatch.actions.canExchangeRecoveryGrant).toBe(true);
+
+        const headerMatch = resolveAdminSecurityState({
+            req: request({
+                user: factorUser,
+                headers: { 'x-aura-device-id': passkey.deviceId },
+                authSession: {
+                    sessionId: 'session-1',
+                    authTimeSeconds: Math.floor(now / 1000),
+                    deviceId: 'device-other-browser-1',
+                    amr: [],
+                },
+            }),
+            user: factorUser,
+            env,
+            now,
+        });
+        expect(headerMatch.actions.canChallengePasskey).toBe(true);
     });
 
     test('accepts only a current session-bound approved passkey assurance', () => {

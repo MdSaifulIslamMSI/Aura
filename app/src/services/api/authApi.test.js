@@ -385,6 +385,35 @@ describe('authApi', () => {
     });
   });
 
+  it('forwards social avatar and provider identity hints in auth sync payloads', async () => {
+    const firebaseUser = {
+      getIdToken: vi.fn().mockResolvedValue('fresh-token'),
+    };
+
+    mocks.getAuthHeaderMock.mockResolvedValueOnce({ Authorization: 'Bearer fresh-token' });
+    global.fetch.mockResolvedValueOnce(
+      new Response(JSON.stringify({ status: 'authenticated' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    await authApi.syncSession('user@example.com', 'Aura User', '', {
+      firebaseUser,
+      avatar: ' https://cdn.example.com/avatar.jpg ',
+      providerIds: ['google.com', ' github.com ', ''],
+    });
+
+    const [, requestOptions] = global.fetch.mock.calls[0];
+    expect(JSON.parse(requestOptions.body)).toEqual({
+      email: 'user@example.com',
+      name: 'Aura User',
+      phone: '',
+      avatar: 'https://cdn.example.com/avatar.jpg',
+      providerIds: ['google.com', 'github.com'],
+    });
+  });
+
   it('binds desktop auth sync to the pending native broker request', async () => {
     const firebaseUser = {
       getIdToken: vi.fn().mockResolvedValue('desktop-token'),

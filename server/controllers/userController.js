@@ -31,9 +31,14 @@ const {
 const { normalizePhoneE164 } = require('../services/sms');
 const { computePhoneBlindIndexV2 } = require('../services/blindIndexService');
 const { recordAuthSecurityEvent } = require('../services/authSecurityTelemetryService');
+const {
+    normalizeAvatarUrl,
+    mergeProviderIds,
+    resolveProviderIds,
+} = require('../utils/authIdentity');
 
-const PROFILE_PROJECTION = 'name email phone avatar avatarMedia gender dob bio isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation addresses wishlist wishlistRevision wishlistSyncedAt loyalty createdAt updatedAt __v';
-const AUTH_ONLY_PROJECTION = 'name email phone isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation loyalty';
+const PROFILE_PROJECTION = 'name email phone avatar avatarMedia providerIds gender dob bio isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation addresses wishlist wishlistRevision wishlistSyncedAt loyalty createdAt updatedAt __v';
+const AUTH_ONLY_PROJECTION = 'name email phone avatar providerIds isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation loyalty';
 
 const PHONE_REGEX = /^\+?\d{10,15}$/;
 const PHONE_FACTOR_PROOF_FRESH_SECONDS = 10 * 60;
@@ -424,6 +429,8 @@ const getDuplicateField = (error) => {
 const buildUserBootstrapPayload = ({ email, authUser = {} }) => {
     const safeEmail = normalizeEmail(email || authUser.email);
     const safeName = normalizeText(authUser.name) || safeEmail.split('@')[0] || 'Aura User';
+    const safeAvatar = normalizeAvatarUrl(authUser.avatar || authUser.picture || '');
+    const providerIds = resolveProviderIds({ authUser });
     const rawPhone = normalizePhone(authUser.phone || '');
     const safePhone = PHONE_REGEX.test(rawPhone) ? rawPhone : '';
 
@@ -432,6 +439,14 @@ const buildUserBootstrapPayload = ({ email, authUser = {} }) => {
         name: safeName,
         isVerified: Boolean(authUser.isVerified),
     };
+
+    if (safeAvatar) {
+        setOnInsert.avatar = safeAvatar;
+    }
+
+    if (providerIds.length > 0) {
+        setOnInsert.providerIds = providerIds;
+    }
 
     if (safePhone) {
         setOnInsert.phone = safePhone;
@@ -585,10 +600,26 @@ const loginUser = asyncHandler(async (req, res, next) => {
     let user;
     try {
         const fallbackName = normalizedName || normalizeText(req.user?.name) || tokenEmail.split('@')[0] || 'Aura User';
+        const resolvedProviderIds = resolveProviderIds({
+            authUser: {
+                ...(req.authIdentity || {}),
+                providerIds: mergeProviderIds(req.authIdentity?.providerIds, req.user?.providerIds),
+            },
+            authToken: req.authToken || null,
+        });
+        const resolvedAvatar = normalizeAvatarUrl(
+            req.authIdentity?.avatar || req.authToken?.picture || req.user?.avatar || req.body?.avatar || ''
+        );
         const setPayload = {
             name: fallbackName,
             isVerified: emailVerified,
         };
+        if (resolvedProviderIds.length > 0) {
+            setPayload.providerIds = resolvedProviderIds;
+        }
+        if (resolvedAvatar && !normalizeText(req.user?.avatar)) {
+            setPayload.avatar = resolvedAvatar;
+        }
         if (hasPhoneInput) {
             setPayload.phone = normalizedPhone;
         }
@@ -649,6 +680,8 @@ const loginUser = asyncHandler(async (req, res, next) => {
         name: user.name,
         email: user.email,
         phone: decryptValue(user.phone),
+        avatar: user.avatar || '',
+        providerIds: Array.isArray(user.providerIds) ? user.providerIds : [],
         isAdmin: user.isAdmin,
         adminRoles: Array.isArray(user.adminRoles) ? user.adminRoles : [],
         isVerified: user.isVerified,

@@ -252,6 +252,73 @@ describe('mfaPolicyService', () => {
         })).toMatchObject({ mfaRequired: false, satisfied: true, reason: 'satisfied' });
     });
 
+    test('does not offer an admin passkey registered on a different login device', () => {
+        const env = {
+            MFA_ENABLED: 'true',
+            MFA_PASSKEY_ENABLED: 'true',
+            MFA_TOTP_ENABLED: 'true',
+            MFA_REQUIRED_FOR_ADMINS: 'true',
+        };
+        const user = {
+            isAdmin: true,
+            mfa: { enabled: true, defaultMethod: 'passkey' },
+            trustedDevices: [{
+                deviceId: 'admin-passkey-device-a',
+                method: 'webauthn',
+                webauthnCredentialIdBase64Url: 'admin-credential-a',
+                webauthnUserVerified: true,
+                credentialScope: 'admin',
+                adminEligibility: 'verified',
+            }, {
+                deviceId: 'recognition-device-b',
+                method: 'webauthn',
+                webauthnCredentialIdBase64Url: 'recognition-credential-b',
+                webauthnUserVerified: true,
+                credentialScope: 'recognition',
+                adminEligibility: 'none',
+            }],
+        };
+
+        expect(evaluateLogin({
+            env,
+            user,
+            context: { session: { deviceId: 'recognition-device-b', amr: [] } },
+        })).toMatchObject({
+            mfaRequired: true,
+            allowedMethods: [],
+            preferredMethod: null,
+            block: true,
+        });
+
+        expect(evaluateLogin({
+            env,
+            user: {
+                ...user,
+                mfa: {
+                    ...user.mfa,
+                    totp: { enabled: true, confirmedAt: new Date() },
+                },
+            },
+            context: { deviceId: 'recognition-device-b' },
+        })).toMatchObject({
+            mfaRequired: true,
+            allowedMethods: [MFA_METHODS.TOTP],
+            preferredMethod: MFA_METHODS.TOTP,
+            block: false,
+        });
+
+        expect(evaluateLogin({
+            env,
+            user,
+            context: { deviceId: 'admin-passkey-device-a' },
+        })).toMatchObject({
+            mfaRequired: true,
+            allowedMethods: [MFA_METHODS.PASSKEY],
+            preferredMethod: MFA_METHODS.PASSKEY,
+            block: false,
+        });
+    });
+
     test('offers legacy admin passkey restoration only on the exact current device', () => {
         const env = {
             MFA_ENABLED: 'true',

@@ -1,4 +1,5 @@
 const INTERNAL_AUTH_EMAIL_DOMAIN = 'auth.aura.invalid';
+const AVATAR_URL_MAX_LENGTH = 2048;
 const TRUSTED_SOCIAL_PROVIDER_IDS = new Set([
     'apple.com',
     'facebook.com',
@@ -26,6 +27,17 @@ const normalizePhone = (value) => (
     typeof value === 'string' ? value.trim().replace(/[\s\-()]/g, '') : ''
 );
 
+const normalizeAvatarUrl = (value) => {
+    const raw = normalizeText(value);
+    if (!raw || raw.length > AVATAR_URL_MAX_LENGTH) return '';
+    try {
+        const parsed = new URL(raw);
+        return parsed.protocol === 'https:' ? raw : '';
+    } catch {
+        return '';
+    }
+};
+
 const encodeUidForEmail = (uid) => {
     const safeUid = normalizeUid(uid);
     if (!safeUid) return '';
@@ -46,6 +58,22 @@ const resolvePublicEmail = (value) => (
     isInternalAuthEmail(value) ? '' : normalizeEmail(value)
 );
 
+const normalizeProviderIds = (value) => {
+    if (!Array.isArray(value)) return [];
+    const providerIds = [];
+    for (const entry of value) {
+        const normalized = normalizeText(entry);
+        if (!normalized || normalized.length > 64 || providerIds.includes(normalized)) continue;
+        providerIds.push(normalized);
+        if (providerIds.length >= 16) break;
+    }
+    return providerIds;
+};
+
+const mergeProviderIds = (...lists) => normalizeProviderIds(
+    lists.flatMap((list) => (Array.isArray(list) ? list : []))
+);
+
 const resolveProviderIds = ({
     authUser = {},
     authToken = null,
@@ -55,7 +83,7 @@ const resolveProviderIds = ({
 
     const appendProviderId = (value) => {
         const normalized = normalizeText(value);
-        if (normalized && !providerIds.includes(normalized)) {
+        if (normalized && normalized.length <= 64 && !providerIds.includes(normalized) && providerIds.length < 16) {
             providerIds.push(normalized);
         }
     };
@@ -66,8 +94,18 @@ const resolveProviderIds = ({
 
     if (Array.isArray(authUser?.providerIds)) {
         authUser.providerIds.forEach(appendProviderId);
-    } else if (Array.isArray(authUser?.providerData)) {
+    }
+    if (Array.isArray(authUser?.providerData)) {
         authUser.providerData.forEach((entry) => appendProviderId(entry?.providerId));
+    }
+
+    const firebaseIdentities = authToken?.firebase?.identities;
+    if (firebaseIdentities && typeof firebaseIdentities === 'object' && !Array.isArray(firebaseIdentities)) {
+        Object.keys(firebaseIdentities).forEach((providerId) => {
+            const normalized = normalizeText(providerId).toLowerCase();
+            if (normalized === 'email' || normalized === 'phone') return;
+            appendProviderId(providerId);
+        });
     }
 
     appendProviderId(authSession?.signInProvider);
@@ -163,10 +201,13 @@ module.exports = {
     normalizeUid,
     normalizeText,
     normalizePhone,
+    normalizeAvatarUrl,
     PHONE_REGEX,
     buildInternalAuthEmail,
     isInternalAuthEmail,
     resolvePublicEmail,
+    normalizeProviderIds,
+    mergeProviderIds,
     resolveProviderIds,
     isTrustedSocialProvider,
     shouldTrustProviderVerification,
