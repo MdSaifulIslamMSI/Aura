@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/security/invisible-route-exposure.mjs",
   "schemaVersion": 1,
-  "routeCount": 314,
-  "hash": "4f0326777b87b4c86f5ea45b00d7bc68e8f56365821cdc569fcfb1c9e1cff865",
+  "routeCount": 315,
+  "hash": "4ed3fba45632f06a72a520f290ee4c6ab442caad4b6a58c4127d7658608e3b96",
   "routes": [
     {
       "method": "DELETE",
@@ -503,6 +503,22 @@
     {
       "method": "GET",
       "route": "/api/admin/ops/client-diagnostics",
+      "file": "server/routes/adminOpsRoutes.js",
+      "classification": "admin",
+      "authRequired": true,
+      "adminRequired": true,
+      "mfaRequired": true,
+      "csrfRequired": false,
+      "replayGuardRequired": false,
+      "rateLimitRequired": true,
+      "resourceAuthorizationRequired": true,
+      "publiclyDiscoverable": false,
+      "signatureVerificationRequired": false,
+      "notes": "Admin control-plane route protected by protect/admin and sensitive action policies."
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/ops/health",
       "file": "server/routes/adminOpsRoutes.js",
       "classification": "admin",
       "authRequired": true,

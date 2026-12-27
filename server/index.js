@@ -118,8 +118,8 @@ const intelligenceRoutes = require('./routes/intelligenceRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const userNotificationRoutes = require('./routes/userNotificationRoutes');
 const { serveAvatarMediaAsset, serveReviewMediaAsset } = require('./controllers/uploadAssetController');
-const { assertProductionPaymentConfig, assertWebhookConfig, flags: paymentFlags } = require('./config/paymentFlags');
-const { assertProductionEmailConfig, flags: emailFlags } = require('./config/emailFlags');
+const { assertProductionPaymentConfig, assertWebhookConfig } = require('./config/paymentFlags');
+const { assertProductionEmailConfig } = require('./config/emailFlags');
 const { assertProductionOtpSmsConfig } = require('./config/otpSmsFlags');
 const { assertAuthVaultConfig } = require('./config/authVaultFlags');
 const {
@@ -168,7 +168,6 @@ const {
     getCatalogHealth,
     ensureSystemState,
 } = require('./services/catalogService');
-const { flags: catalogFlags } = require('./config/catalogFlags');
 const {
     assertProductionCorsConfig,
     isOriginAllowed,
@@ -205,8 +204,10 @@ const { applyHttpServerTimeouts } = require('./utils/httpServerTimeouts');
 const {
     isSplitRuntimeEnabled,
     shouldRunBackgroundWorkers,
+    getSplitRuntimeWorkerGaps,
     checkSplitRuntimeWorkerHealth,
 } = require('./config/runtimeRoles');
+const { runtimeStartupState } = require('./config/runtimeStartupState');
 const { syncCriticalIndexes } = require('./services/indexIntegrityService');
 const { registry } = require('./migrations');
 const { runMigrations } = require('./migrations/runner');
@@ -346,12 +347,6 @@ logger.info('config.split_runtime_env_check', {
 const requirePublishedCatalog = String(
     process.env.CATALOG_READINESS_REQUIRE_PUBLISHED || (runtimeNodeEnv === 'production' ? 'true' : 'false')
 ).trim().toLowerCase() !== 'false';
-const runtimeStartupState = {
-    asyncStartupComplete: false,
-    asyncStartupError: '',
-    asyncStartupCompletedAt: null,
-    asyncStartupFailedAt: null,
-};
 const HEALTH_READY_TOKEN = String(process.env.HEALTH_READY_TOKEN || '').trim();
 
 const safeTimingEqual = (candidate = '', expected = '') => {
@@ -388,24 +383,6 @@ const requireHealthReadyAccess = (req, res, next) => {
     }
 
     return next();
-};
-
-const getSplitRuntimeWorkerGaps = ({
-    paymentQueue = {},
-    emailQueue = {},
-    catalog = {},
-    reconciliation = {},
-}) => {
-    const gaps = [];
-    if (paymentFlags.paymentsEnabled && !paymentQueue?.workerRunning) gaps.push('payment_outbox_worker');
-    if (emailFlags.orderEmailsEnabled && !emailQueue?.workerRunning) gaps.push('order_email_worker');
-    if (catalogFlags.catalogImportsEnabled && !catalog?.workers?.importWorkerRunning) gaps.push('catalog_import_worker');
-    if (catalogFlags.catalogSyncEnabled && !catalog?.workers?.syncWorkerRunning) gaps.push('catalog_sync_worker');
-    if (String(process.env.COMMERCE_RECONCILIATION_ENABLED || 'true').trim().toLowerCase() !== 'false'
-        && !reconciliation?.workerRunning) {
-        gaps.push('commerce_reconciliation_worker');
-    }
-    return gaps;
 };
 
 app.disable('x-powered-by');

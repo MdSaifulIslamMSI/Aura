@@ -1,4 +1,4 @@
-import { apiFetch, buildServiceUrl } from '../apiBase';
+import { apiFetch } from '../apiBase';
 import { createIdempotencyKey, getAuthHeader } from './apiUtils';
 
 /**
@@ -147,18 +147,11 @@ export const adminApi = {
     },
     getSystemHealth: async () => {
         const headers = await getAuthHeader();
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
         try {
-            const response = await fetch(buildServiceUrl('/health'), {
-                headers: { ...headers, Accept: 'application/json' },
-                credentials: 'include',
-                signal: controller.signal,
-            });
-            if (!response.ok) return { status: 'down' }; // Graceful fallback
-            return response.json();
-        } finally {
-            clearTimeout(timeout);
+            const { data } = await apiFetch('/admin/ops/health', { headers, timeoutMs: 10000 });
+            return data;
+        } catch {
+            return { status: 'down' };
         }
     },
     getOpsReadiness: async () => {

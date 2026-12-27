@@ -278,6 +278,7 @@
       "tests/activityEmailService.test.js",
       "tests/admin.privilege.security.test.js",
       "tests/adminOpsClientDiagnostics.integration.test.js",
+      "tests/adminOpsHealth.integration.test.js",
       "tests/adminOpsRoutes.test.js",
       "tests/adminRecoveryGrant.test.js",
       "tests/adminRouteSurfaceSecurity.test.js",

@@ -5,6 +5,8 @@ const {
     mergeProviderIds,
     resolveProviderIds,
     resolveEmailVerifiedState,
+    markSessionDerivedAuth,
+    isSessionDerivedAuth,
 } = require('../utils/authIdentity');
 const { selectPreferredIdentityUser } = require('../services/authIdentityResolutionService');
 
@@ -68,6 +70,46 @@ describe('auth identity trust boundaries', () => {
                 providerIds: ['twitter.com'],
             },
         })).toBe(false);
+    });
+
+    test('lets fresh verified claims win over a stale unverified session snapshot', () => {
+        expect(resolveEmailVerifiedState({
+            authUser: { emailVerified: true },
+            authToken: { email_verified: true },
+            authSession: { emailVerified: false },
+            user: { isVerified: false },
+        })).toBe(true);
+    });
+
+    test('keeps a fresh explicit unverified claim authoritative over stored flags', () => {
+        expect(resolveEmailVerifiedState({
+            authUser: { emailVerified: true },
+            authToken: { email_verified: false },
+            authSession: { emailVerified: true },
+            user: { isVerified: true },
+        })).toBe(false);
+    });
+
+    test('treats marked synthetic session auth as evidence, not fresh provider claims', () => {
+        const syntheticToken = markSessionDerivedAuth({ email_verified: false });
+        const syntheticIdentity = markSessionDerivedAuth({ emailVerified: false });
+        expect(isSessionDerivedAuth(syntheticToken)).toBe(true);
+        expect(isSessionDerivedAuth(syntheticIdentity)).toBe(true);
+        expect(Object.keys(syntheticToken)).toEqual(['email_verified']);
+        expect(isSessionDerivedAuth({ email_verified: false })).toBe(false);
+
+        expect(resolveEmailVerifiedState({
+            authUser: markSessionDerivedAuth({ emailVerified: true }),
+            authToken: markSessionDerivedAuth({ email_verified: true }),
+            authSession: { emailVerified: false },
+            user: { isVerified: true },
+        })).toBe(false);
+        expect(resolveEmailVerifiedState({
+            authUser: markSessionDerivedAuth({ emailVerified: false, isVerified: true }),
+            authToken: markSessionDerivedAuth({ email_verified: false }),
+            authSession: { emailVerified: true },
+            user: { isVerified: false },
+        })).toBe(true);
     });
 
     test('never selects an account already bound to another live identity by email alone', () => {

@@ -1,5 +1,6 @@
 const { resolveAdminSecurityConfig, validateAdminSecurityConfig } = require('../config/adminSecurityConfig');
 const { getDuoFlags } = require('../config/duoFlags');
+const { resolveEmailVerifiedState } = require('../utils/authIdentity');
 const { isDesktopHandoffAdminMfaSatisfied } = require('./mfaPolicyService');
 const { hasObservedWebAuthnUserVerification } = require('./trustedDeviceAssuranceService');
 
@@ -175,11 +176,12 @@ const resolveAdminSecurityState = ({
             && config.duo.configured
         )
     );
-    const emailVerified = Boolean(
-        req.authIdentity?.emailVerified
-        ?? req.authToken?.email_verified
-        ?? user?.isVerified
-    );
+    const emailVerified = resolveEmailVerifiedState({
+        authUser: req.authIdentity || null,
+        authToken: req.authToken || null,
+        authSession: req.authSession || null,
+        fallback: user?.isVerified === true,
+    });
     const authAgeSeconds = getAuthAgeSeconds(req, now);
 
     let state;

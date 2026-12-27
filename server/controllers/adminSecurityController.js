@@ -4,6 +4,7 @@ const firebaseAdmin = require('../config/firebase');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
+const { resolveEmailVerifiedState } = require('../utils/authIdentity');
 const { resolveAdminSecurityConfig } = require('../config/adminSecurityConfig');
 const {
     clearBrowserSessionCookie,
@@ -101,11 +102,11 @@ const assertFeature = (flag, code) => {
 };
 
 const assertRecoverySubject = ({ req, user, config }) => {
-    const identityEmailVerified = Boolean(
-        req.authIdentity?.emailVerified
-        ?? req.authToken?.email_verified
-        ?? false
-    );
+    const identityEmailVerified = resolveEmailVerifiedState({
+        authUser: req.authIdentity || null,
+        authToken: req.authToken || null,
+        authSession: req.authSession || null,
+    });
     if (!user?._id || !user.isVerified || !identityEmailVerified || !isAllowlistedAdmin(user)) {
         throw securityError('Recovery authority is not available for this account.', 'ADMIN_RECOVERY_NOT_AUTHORIZED');
     }

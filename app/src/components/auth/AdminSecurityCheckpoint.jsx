@@ -113,14 +113,22 @@ export const AdminSecurityCheckpoint = ({ auth, children }) => {
         setLoading(true);
         setError('');
         try {
-            const next = await authApi.getAdminSecurityStatus();
+            // Always prove the current Firebase identity on the status check.
+            // A cookie-only call would resolve whichever browser session is
+            // still on disk (possibly a different account) instead of the
+            // admin who just signed in. The server replaces that cookie with
+            // a session minted from this bearer proof.
+            const next = await authApi.getAdminSecurityStatus({
+                firebaseUser: auth?.currentUser,
+                useFirebaseBearer: true,
+            });
             if (mountedRef.current) setStatus(next);
         } catch (requestError) {
             if (mountedRef.current) setError(normalizeError(requestError, t));
         } finally {
             if (mountedRef.current) setLoading(false);
         }
-    }, [t]);
+    }, [auth?.currentUser, t]);
 
     useEffect(() => {
         mountedRef.current = true;

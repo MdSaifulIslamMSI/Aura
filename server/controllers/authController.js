@@ -64,6 +64,8 @@ const {
     mergeProviderIds,
     resolveProviderIds,
     resolveEmailVerifiedState,
+    markSessionDerivedAuth,
+    isSessionDerivedAuth,
 } = require('../utils/authIdentity');
 const { shouldRequireTrustedDevice } = require('../config/authTrustedDeviceFlags');
 const { getLoginRuntimeEnforcementPolicy } = require('../config/loginRuntimeEnforcementPolicy');
@@ -407,7 +409,12 @@ const resolveLoginRiskInputs = ({ req = {}, user = null } = {}) => {
         recentFailureCount: runtimeSignals.recentFailureCount,
         ipReputation: runtimeSignals.ipReputation,
         impossibleTravel: runtimeSignals.impossibleTravel,
-        emailVerified: Boolean(user?.isVerified || req.authToken?.email_verified),
+        emailVerified: resolveEmailVerifiedState({
+            authUser: req.authIdentity || null,
+            authToken: req.authToken || null,
+            authSession: req.authSession || null,
+            fallback: user?.isVerified === true,
+        }),
         trustedDeviceRequired: shouldRequireTrustedDevice({ user }),
         riskSignal,
     };
@@ -760,7 +767,7 @@ const resolveDeviceChallengeState = async ({
 
 const buildRequestAuthUser = (req) => {
     const identity = req.authIdentity || {};
-    return {
+    const authUser = {
         ...req.user,
         uid: req.authUid || identity.uid || '',
         email: identity.email || req.authToken?.email || req.user?.email || '',
@@ -786,6 +793,7 @@ const buildRequestAuthUser = (req) => {
             authSession: req.authSession || null,
         }),
     };
+    return isSessionDerivedAuth(req.authIdentity) ? markSessionDerivedAuth(authUser) : authUser;
 };
 
 const isEstablishedDesktopHandoffSession = (req = {}) => {

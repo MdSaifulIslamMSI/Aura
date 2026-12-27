@@ -2,6 +2,7 @@ const {
     isSensitive,
     normalizeText,
 } = require('./types');
+const { resolveEmailVerifiedState } = require('../../utils/authIdentity');
 
 const normalizeId = (value = '') => String(value || '').trim();
 
@@ -61,15 +62,12 @@ const resolveAccountStatus = (user = {}) => {
     return normalizeText(user?.accountState || user?.status || 'active');
 };
 
-const resolveEmailVerified = (req = {}) => {
-    if (typeof req.authIdentity?.emailVerified === 'boolean') {
-        return req.authIdentity.emailVerified;
-    }
-    if (typeof req.authToken?.email_verified === 'boolean') {
-        return req.authToken.email_verified;
-    }
-    return req.user?.isVerified === true;
-};
+const resolveEmailVerified = (req = {}) => resolveEmailVerifiedState({
+    authUser: req.authIdentity && typeof req.authIdentity === 'object' ? req.authIdentity : null,
+    authToken: req.authToken || null,
+    authSession: req.authSession || null,
+    fallback: req.user?.isVerified === true,
+});
 
 const verifyIdentity = (req = {}, { sensitivity = 'medium' } = {}) => {
     const userId = normalizeId(req.user?._id || req.user?.id || req.authSession?.userId || req.authUid || '');
