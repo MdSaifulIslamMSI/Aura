@@ -16,6 +16,11 @@ describe('Admin Ops API Security Tests', () => {
         }
     });
 
+    test('GET /api/admin/ops/health should fail without token', async () => {
+        const res = await request(app).get('/api/admin/ops/health');
+        expect(res.statusCode).toBe(401);
+    });
+
     test('GET /api/admin/ops/readiness should fail without token', async () => {
         const res = await request(app).get('/api/admin/ops/readiness');
         expect(res.statusCode).toBe(401);

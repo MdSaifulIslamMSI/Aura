@@ -26,8 +26,75 @@ const {
     getAwsControlStatus,
     runAwsControlAction,
 } = require('../services/awsControlService');
+const { getCachedHealthSnapshot } = require('../services/healthService');
+const { buildHealthMetadata } = require('../services/healthDisclosureService');
+const {
+    isSplitRuntimeEnabled,
+    shouldRunBackgroundWorkers,
+    getSplitRuntimeWorkerGaps,
+    checkSplitRuntimeWorkerHealth,
+} = require('../config/runtimeRoles');
+const { runtimeStartupState } = require('../config/runtimeStartupState');
 
 const isHealthyStatus = (value) => ['healthy', 'ok'].includes(String(value || '').trim().toLowerCase());
+
+const buildAdminOpsHealth = async () => {
+    const snapshot = await getCachedHealthSnapshot();
+    const { core = {}, services = {} } = snapshot || {};
+    const status = core.dbConnected && core.redisConnected ? 'ok' : 'degraded';
+    const splitRuntimeEnabled = isSplitRuntimeEnabled();
+    let workerGaps = [];
+    if (splitRuntimeEnabled) {
+        workerGaps = shouldRunBackgroundWorkers()
+            ? getSplitRuntimeWorkerGaps({
+                paymentQueue: services.paymentQueue,
+                emailQueue: services.emailQueue,
+                catalog: services.catalog,
+                reconciliation: services.reconciliation,
+            })
+            : await checkSplitRuntimeWorkerHealth();
+    }
+
+    return {
+        status,
+        ...buildHealthMetadata(),
+        db: core.dbConnected ? 'connected' : 'disconnected',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString(),
+        redis: {
+            connected: Boolean(core.redisConnected),
+        },
+        topology: {
+            splitRuntimeEnabled,
+            splitRuntimeReady: splitRuntimeEnabled ? workerGaps.length === 0 : true,
+            workerGaps,
+            mongo: core.mongoDeployment,
+        },
+        startup: {
+            asyncStartupComplete: runtimeStartupState.asyncStartupComplete,
+            asyncStartupHealthy: !runtimeStartupState.asyncStartupError,
+            asyncStartupCompletedAt: runtimeStartupState.asyncStartupCompletedAt,
+            asyncStartupFailedAt: runtimeStartupState.asyncStartupFailedAt,
+        },
+        queues: {
+            paymentOutbox: services.paymentQueue || { status: 'unknown' },
+            orderEmail: services.emailQueue || { status: 'unknown' },
+        },
+        ai: services.ai || {
+            chatQuota: {
+                mode: 'local',
+                distributed: false,
+            },
+        },
+        catalog: services.catalog || { status: 'unknown' },
+        reconciliation: services.reconciliation || { status: 'unknown' },
+        fx: services.fx || { status: 'unknown' },
+        realtime: services.realtime || {
+            socket: {},
+            videoCalls: { activeRinging: 0, activeConnected: 0, endedRecently: 0 },
+        },
+    };
+};
 
 const buildReadiness = async () => {
     const dbConnected = mongoose.connection.readyState === 1;
@@ -160,6 +227,15 @@ const buildReadiness = async () => {
     };
 };
 
+// @desc    Get detailed system health for the authenticated admin dashboard
+// @route   GET /api/admin/ops/health
+// @access  Private/Admin
+const getAdminOpsHealth = asyncHandler(async (req, res) => {
+    const health = await buildAdminOpsHealth();
+    res.set('Cache-Control', 'no-store');
+    res.json(health);
+});
+
 // @desc    Get admin operational readiness score + module health
 // @route   GET /api/admin/ops/readiness
 // @access  Private/Admin
@@ -266,6 +342,7 @@ const getAdminClientDiagnostics = asyncHandler(async (req, res) => {
 module.exports = {
     getAdminClientDiagnostics,
     getAdminAwsControl,
+    getAdminOpsHealth,
     getAdminOpsReadiness,
     runAdminAwsControlAction,
     runAdminOpsSmoke,

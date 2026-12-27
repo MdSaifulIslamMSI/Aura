@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../apiBase', () => ({
     apiFetch: vi.fn(async () => ({ data: {} })),
-    buildServiceUrl: vi.fn((path) => `http://test.local${path}`),
 }));
 vi.mock('./apiUtils', () => ({
     getAuthHeader: vi.fn(async () => ({ Authorization: 'Bearer admin' })),
     createIdempotencyKey: vi.fn((prefix) => `${prefix}-fixed`),
 }));
 
-import { apiFetch, buildServiceUrl } from '../apiBase';
+import { apiFetch } from '../apiBase';
 import { createIdempotencyKey } from './apiUtils';
 import { adminApi } from './adminApi';
 
@@ -156,25 +155,20 @@ describe('adminApi payments', () => {
 });
 
 describe('adminApi.getSystemHealth', () => {
-    it('fetches the service health endpoint and returns its JSON', async () => {
-        const jsonResponse = {
-            ok: true,
-            json: async () => ({ status: 'healthy' }),
-        };
-        const fetchMock = vi.fn(async () => jsonResponse);
-        vi.stubGlobal('fetch', fetchMock);
+    it('fetches the authenticated admin ops health endpoint and returns its JSON', async () => {
+        const health = { status: 'ok', db: 'connected', redis: { connected: true } };
+        apiFetch.mockResolvedValueOnce({ data: health });
 
-        await expect(adminApi.getSystemHealth()).resolves.toEqual({ status: 'healthy' });
-        expect(buildServiceUrl).toHaveBeenCalledWith('/health');
-        expect(fetchMock.mock.calls[0][0]).toBe('http://test.local/health');
-
-        vi.unstubAllGlobals();
+        await expect(adminApi.getSystemHealth()).resolves.toEqual(health);
+        const [path, options] = lastCall();
+        expect(path).toBe('/admin/ops/health');
+        expect(options.headers.Authorization).toBe('Bearer admin');
+        expect(options.timeoutMs).toBe(10000);
     });
 
-    it('reports a down status when the health fetch fails', async () => {
-        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })));
+    it('reports a down status when the health request fails', async () => {
+        apiFetch.mockRejectedValueOnce(new Error('network unavailable'));
         await expect(adminApi.getSystemHealth()).resolves.toEqual({ status: 'down' });
-        vi.unstubAllGlobals();
     });
 });
 

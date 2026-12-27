@@ -15,6 +15,8 @@ const {
     buildInternalAuthEmail,
     buildIdentityQuery,
     isInternalAuthEmail,
+    markSessionDerivedAuth,
+    isSessionDerivedAuth,
     resolveEmailVerifiedState,
     resolveProviderIds,
 } = require('../utils/authIdentity');
@@ -1336,7 +1338,7 @@ const buildSyntheticAuthTokenFromSession = (session = {}) => {
         ? (String(session?.deviceMethod || '').trim() || 'trusted_device')
         : '';
 
-    return {
+    return markSessionDerivedAuth({
         uid: String(session?.firebaseUid || '').trim(),
         email: String(session?.email || '').trim(),
         email_verified: Boolean(session?.emailVerified),
@@ -1349,10 +1351,10 @@ const buildSyntheticAuthTokenFromSession = (session = {}) => {
             sign_in_provider: primaryProviderId,
             ...(signInSecondFactor ? { sign_in_second_factor: signInSecondFactor } : {}),
         },
-    };
+    });
 };
 
-const buildSyntheticAuthIdentityFromSession = (session = {}) => ({
+const buildSyntheticAuthIdentityFromSession = (session = {}) => markSessionDerivedAuth({
     uid: String(session?.firebaseUid || '').trim(),
     email: String(session?.email || '').trim(),
     displayName: String(session?.displayName || '').trim(),
@@ -1951,17 +1953,20 @@ const admin = asyncHandler(async (req, res, next) => {
     }
 
     const actorEmail = normalizeEmail(req.user?.email || req.authToken?.email || '');
+    const adminAuthIdentity = {
+        uid: normalizeText(req.authIdentity?.uid || req.authUid || ''),
+        email: normalizeEmail(req.authIdentity?.email || req.authToken?.email || req.user?.email || ''),
+        emailVerified: req.authIdentity?.emailVerified,
+        isVerified: req.user?.isVerified,
+        providerIds: Array.isArray(req.authSession?.providerIds)
+            ? req.authSession.providerIds
+            : [],
+        signInProvider: normalizeText(req.authToken?.firebase?.sign_in_provider || ''),
+    };
     const emailVerified = resolveEmailVerifiedState({
-        authUser: {
-            uid: normalizeText(req.authIdentity?.uid || req.authUid || ''),
-            email: normalizeEmail(req.authIdentity?.email || req.authToken?.email || req.user?.email || ''),
-            emailVerified: req.authIdentity?.emailVerified,
-            isVerified: req.user?.isVerified,
-            providerIds: Array.isArray(req.authSession?.providerIds)
-                ? req.authSession.providerIds
-                : [],
-            signInProvider: normalizeText(req.authToken?.firebase?.sign_in_provider || ''),
-        },
+        authUser: isSessionDerivedAuth(req.authIdentity)
+            ? markSessionDerivedAuth(adminAuthIdentity)
+            : adminAuthIdentity,
         authToken: req.authToken || null,
         authSession: req.authSession || null,
         authUid: req.authUid || '',

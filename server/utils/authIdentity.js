@@ -147,25 +147,53 @@ const shouldTrustProviderVerification = ({
     return resolveProviderIds({ authUser, authToken, authSession }).some(isTrustedSocialProvider);
 };
 
+// Synthetic auth objects rebuilt from a stored browser session replay the
+// session snapshot taken at login time. They are evidence, but not fresh
+// identity-provider claims: a stale session must never override a fresh
+// verified token, and a fresh explicit `false` must never be upgraded by a
+// stored account flag such as `user.isVerified`.
+const SESSION_DERIVED_AUTH_MARKER = Symbol('aura.sessionDerivedAuth');
+
+const markSessionDerivedAuth = (auth = null) => {
+    if (!auth || typeof auth !== 'object') return auth;
+    Object.defineProperty(auth, SESSION_DERIVED_AUTH_MARKER, {
+        value: true,
+        enumerable: false,
+        configurable: true,
+    });
+    return auth;
+};
+
+const isSessionDerivedAuth = (auth = null) => Boolean(
+    auth
+    && typeof auth === 'object'
+    && auth[SESSION_DERIVED_AUTH_MARKER] === true
+);
+
 const resolveEmailVerifiedState = ({
     authUser = {},
     authToken = null,
     authSession = null,
     fallback = false,
 } = {}) => {
-    const proofSignals = [
-        authSession?.emailVerified,
-        authToken?.email_verified,
-        authUser?.emailVerified,
-        authUser?.isVerified,
-    ].filter((value) => typeof value === 'boolean');
-
-    if (proofSignals.includes(false)) {
-        return false;
+    const freshClaims = [];
+    if (!isSessionDerivedAuth(authToken) && typeof authToken?.email_verified === 'boolean') {
+        freshClaims.push(authToken.email_verified);
+    }
+    if (!isSessionDerivedAuth(authUser) && typeof authUser?.emailVerified === 'boolean') {
+        freshClaims.push(authUser.emailVerified);
     }
 
-    if (proofSignals.includes(true)) {
-        return true;
+    if (freshClaims.length > 0) {
+        return !freshClaims.includes(false);
+    }
+
+    if (typeof authSession?.emailVerified === 'boolean') {
+        return authSession.emailVerified;
+    }
+
+    if (typeof authUser?.isVerified === 'boolean') {
+        return authUser.isVerified;
     }
 
     return Boolean(fallback);
@@ -211,6 +239,8 @@ module.exports = {
     resolveProviderIds,
     isTrustedSocialProvider,
     shouldTrustProviderVerification,
+    markSessionDerivedAuth,
+    isSessionDerivedAuth,
     resolveEmailVerifiedState,
     buildIdentityQuery,
 };

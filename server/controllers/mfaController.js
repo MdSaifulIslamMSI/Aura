@@ -1,6 +1,7 @@
 const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
+const { resolveEmailVerifiedState } = require('../utils/authIdentity');
 const { buildSessionPayload } = require('../services/authSessionService');
 const {
     SESSION_STEP_UP_TTL_MS,
@@ -338,7 +339,12 @@ const respondWithAuthenticatedSession = ({
             authUser: {
                 uid: req.authUid || req.authToken?.uid || '',
                 email: req.authToken?.email || user?.email || '',
-                emailVerified: Boolean(req.authToken?.email_verified ?? user?.isVerified),
+                emailVerified: resolveEmailVerifiedState({
+                    authUser: req.authIdentity || null,
+                    authToken: req.authToken || null,
+                    authSession: req.authSession || null,
+                    fallback: user?.isVerified === true,
+                }),
                 name: req.authToken?.name || user?.name || '',
             },
             authToken: req.authToken || null,

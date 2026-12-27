@@ -117,7 +117,10 @@ describe('AdminSecurityCheckpoint', () => {
 
         renderCheckpoint();
         const input = await screen.findByLabelText(/one-time recovery grant/i);
-        expect(getAdminSecurityStatus).toHaveBeenNthCalledWith(1);
+        expect(getAdminSecurityStatus).toHaveBeenNthCalledWith(1, {
+            firebaseUser: expect.objectContaining({ uid: 'admin-1' }),
+            useFirebaseBearer: true,
+        });
         const token = 'operator-issued-grant-value-abcdefghijklmnopqrstuvwxyz';
         fireEvent.change(input, { target: { value: token } });
         fireEvent.click(screen.getByRole('button', { name: /continue to passkey setup/i }));
@@ -127,6 +130,10 @@ describe('AdminSecurityCheckpoint', () => {
         });
         expect(window.localStorage.length).toBe(0);
         expect(await screen.findByRole('button', { name: /set up admin passkey/i })).toBeInTheDocument();
+        expect(getAdminSecurityStatus).toHaveBeenNthCalledWith(2, {
+            firebaseUser: expect.objectContaining({ uid: 'admin-1' }),
+            useFirebaseBearer: true,
+        });
     });
 
     it('keeps admin content hidden when the passkey prompt is cancelled', async () => {

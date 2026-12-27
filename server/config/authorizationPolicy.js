@@ -47,6 +47,7 @@ const ADMIN_ROUTE_POLICIES = [
     ['POST', '/api/admin/payments/:intentId/capture', 'admin.payments.capture'],
     ['POST', '/api/admin/payments/:intentId/retry-capture', 'admin.payments.capture'],
     ['POST', '/api/admin/payments/:intentId/refunds', 'admin.payments.refunds.write'],
+    ['GET', '/api/admin/ops/health', 'admin.ops.read'],
     ['GET', '/api/admin/ops/readiness', 'admin.ops.read'],
     ['GET', '/api/admin/ops/client-diagnostics', 'admin.ops.read'],
     ['GET', '/api/admin/ops/aws-control', 'admin.ops.read'],

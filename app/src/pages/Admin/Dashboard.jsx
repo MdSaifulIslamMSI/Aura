@@ -146,8 +146,10 @@ const formatDashboardTier = (t, value) => {
     const normalized = String(value || '').trim().toLowerCase();
     switch (normalized) {
         case 'stable':
+        case 'saturated':
             return t('admin.dashboard.tier.stable', {}, 'Stable');
         case 'warning':
+        case 'operational_with_risk':
             return t('admin.dashboard.tier.warning', {}, 'Warning');
         case 'critical':
             return t('admin.dashboard.tier.critical', {}, 'Critical');

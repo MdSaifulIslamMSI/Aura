@@ -8,6 +8,7 @@ const { buildRateLimitKey } = require('../services/adminRecoveryGrantService');
 const {
     getAdminClientDiagnostics,
     getAdminAwsControl,
+    getAdminOpsHealth,
     getAdminOpsReadiness,
     runAdminAwsControlAction,
     runAdminOpsSmoke,
@@ -37,6 +38,7 @@ const awsControlActionLimiter = createDistributedRateLimit({
     },
 });
 
+router.get('/health', protect, admin, getAdminOpsHealth);
 router.get('/readiness', protect, admin, validate(adminOpsReadinessSchema), getAdminOpsReadiness);
 router.get('/client-diagnostics', protect, admin, validate(adminClientDiagnosticsSchema), getAdminClientDiagnostics);
 router.get('/aws-control', protect, admin, validate(adminOpsAwsControlSchema), getAdminAwsControl);

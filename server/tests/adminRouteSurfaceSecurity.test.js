@@ -84,6 +84,7 @@ describe('Admin Route Surface Security Matrix', () => {
         ['POST', '/api/admin/privileged-access/grants/jit_1/deny'],
         ['POST', '/api/admin/privileged-access/grants/jit_1/revoke'],
 
+        ['GET', '/api/admin/ops/health'],
         ['GET', '/api/admin/ops/readiness'],
         ['GET', '/api/admin/ops/client-diagnostics'],
         ['GET', '/api/admin/ops/aws-control'],

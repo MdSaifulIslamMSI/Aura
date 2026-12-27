@@ -224,6 +224,15 @@ describe('adminApi route contract', () => {
         expect(options.headers && options.headers.Authorization).toBe('Bearer test');
     });
 
+    it("getSystemHealth calls GET /admin/ops/health", async () => {
+        await adminApi.getSystemHealth(anyArgs).catch(() => {});
+        expect(apiFetch).toHaveBeenCalled();
+        const [reqPath, options = {}] = apiFetch.mock.calls[apiFetch.mock.calls.length - 1];
+        expect(String(options.method || 'GET')).toBe('GET');
+        expect(String(reqPath)).toBe("/admin/ops/health");
+        expect(options.headers && options.headers.Authorization).toBe('Bearer test');
+    });
+
     it("getOpsReadiness calls GET /admin/ops/readiness", async () => {
         await adminApi.getOpsReadiness(anyArgs).catch(() => {});
         expect(apiFetch).toHaveBeenCalled();
