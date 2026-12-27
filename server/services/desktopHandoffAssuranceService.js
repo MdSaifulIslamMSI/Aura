@@ -363,7 +363,10 @@ const inspectDesktopHandoffAssurance = ({
     assertAdminAssurance({ user, registration, authSession, nowMs });
     const sourceMfaPolicy = evaluateLogin({
         user,
-        context: { session: authSession },
+        context: {
+            session: authSession,
+            deviceId: normalizedDeviceId,
+        },
     });
     if (sourceMfaPolicy.mfaRequired) {
         throw new DesktopHandoffAssuranceError(

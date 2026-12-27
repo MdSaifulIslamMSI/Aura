@@ -641,6 +641,8 @@ export const AuthProvider = ({ children }) => {
     email = '',
     name = '',
     phone = '',
+    avatar = '',
+    providerIds = [],
     flowToken = '',
     desktopHandoffRequestId = '',
     force = false,
@@ -702,6 +704,8 @@ export const AuthProvider = ({ children }) => {
       const payload = mode === 'sync'
         ? await authApi.syncSession(safeEmail, name, phone, {
           firebaseUser: activeUser,
+          avatar: normalizeText(avatar),
+          providerIds: Array.isArray(providerIds) ? providerIds : [],
           flowToken: normalizeText(flowToken),
           desktopHandoffRequestId: normalizeText(desktopHandoffRequestId),
         })
@@ -765,17 +769,30 @@ export const AuthProvider = ({ children }) => {
     }
   );
 
-  const syncUserWithBackend = async (email, name, phone, firebaseUser = null, options = {}) => runSessionRequest({
-    mode: 'sync',
-    firebaseUser,
-    email,
-    name,
-    phone,
-    flowToken: options?.flowToken || '',
-    desktopHandoffRequestId: options?.desktopHandoffRequestId || '',
-    force: options?.force === true,
-    silent: options?.silent === true,
-  });
+  const syncUserWithBackend = async (email, name, phone, firebaseUser = null, options = {}) => {
+    const linkedProviderEntries = Array.isArray(firebaseUser?.providerData)
+      ? firebaseUser.providerData.filter((entry) => entry && typeof entry === 'object')
+      : [];
+    const resolvedProviderIds = Array.isArray(options?.providerIds) && options.providerIds.length > 0
+      ? options.providerIds
+      : linkedProviderEntries.map((entry) => normalizeText(entry?.providerId)).filter(Boolean);
+    const resolvedAvatar = normalizeText(options?.avatar)
+      || normalizeText(firebaseUser?.photoURL)
+      || normalizeText(linkedProviderEntries.find((entry) => normalizeText(entry?.photoURL))?.photoURL);
+    return runSessionRequest({
+      mode: 'sync',
+      firebaseUser,
+      email,
+      name,
+      phone,
+      avatar: resolvedAvatar,
+      providerIds: resolvedProviderIds,
+      flowToken: options?.flowToken || '',
+      desktopHandoffRequestId: options?.desktopHandoffRequestId || '',
+      force: options?.force === true,
+      silent: options?.silent === true,
+    });
+  };
 
   const extractOAuthCredentialFromError = (error) => {
     for (const extractor of OAUTH_CREDENTIAL_EXTRACTORS) {
@@ -840,8 +857,26 @@ export const AuthProvider = ({ children }) => {
     if (!user) return null;
 
     try {
-      const email = user.email || user.providerData?.find((entry) => entry?.email)?.email || '';
-      const resolvedDisplayName = user.displayName || (email ? email.split('@')[0] : 'Aura User');
+      const linkedProviderEntries = Array.isArray(user.providerData)
+        ? user.providerData.filter((entry) => entry && typeof entry === 'object')
+        : [];
+      const providerEmail = linkedProviderEntries
+        .map((entry) => normalizeEmail(entry?.email))
+        .find(Boolean) || '';
+      const providerDisplayName = linkedProviderEntries
+        .map((entry) => normalizeText(entry?.displayName))
+        .find(Boolean) || '';
+      const providerAvatar = linkedProviderEntries
+        .map((entry) => normalizeText(entry?.photoURL))
+        .find(Boolean) || '';
+      const email = normalizeEmail(user.email) || providerEmail;
+      const resolvedDisplayName = normalizeText(user.displayName)
+        || providerDisplayName
+        || (email ? email.split('@')[0] : 'Aura User');
+      const resolvedAvatar = normalizeText(user.photoURL) || providerAvatar;
+      const resolvedProviderIds = linkedProviderEntries
+        .map((entry) => normalizeText(entry?.providerId))
+        .filter(Boolean);
 
       const resolvedProfile = await syncUserWithBackend(
         email,
@@ -852,6 +887,8 @@ export const AuthProvider = ({ children }) => {
           force: true,
           silent: options?.silent === true,
           desktopHandoffRequestId: options?.desktopHandoffRequestId || '',
+          avatar: resolvedAvatar,
+          providerIds: resolvedProviderIds,
         }
       );
 

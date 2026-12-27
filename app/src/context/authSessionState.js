@@ -83,15 +83,22 @@ export const buildRoleState = (profile = null, fallbackVerified = false) => ({
 export const buildFirebaseSessionFallback = (firebaseUser = null) => {
     if (!firebaseUser) return null;
 
-    const providerIds = Array.isArray(firebaseUser.providerData)
-        ? firebaseUser.providerData.map((entry) => normalizeText(entry?.providerId)).filter(Boolean)
+    const providerEntries = Array.isArray(firebaseUser.providerData)
+        ? firebaseUser.providerData
         : [];
+    const providerIds = providerEntries.map((entry) => normalizeText(entry?.providerId)).filter(Boolean);
+    const providerEmail = providerEntries
+        .map((entry) => normalizeEmail(entry?.email))
+        .find(Boolean) || '';
+    const providerDisplayName = providerEntries
+        .map((entry) => normalizeText(entry?.displayName))
+        .find(Boolean) || '';
 
     return {
         uid: normalizeText(firebaseUser.uid),
-        email: normalizeEmail(firebaseUser.email),
+        email: normalizeEmail(firebaseUser.email) || providerEmail,
         emailVerified: Boolean(firebaseUser.emailVerified),
-        displayName: normalizeText(firebaseUser.displayName),
+        displayName: normalizeText(firebaseUser.displayName) || providerDisplayName,
         phone: normalizePhone(firebaseUser.phoneNumber),
         providerIds,
         authTime: null,

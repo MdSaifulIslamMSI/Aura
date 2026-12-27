@@ -53,6 +53,32 @@ describe('authSessionState', () => {
         });
     });
 
+    test('falls back to linked provider profile fields when top-level Firebase fields are empty', () => {
+        const session = buildFirebaseSessionFallback({
+            uid: 'user-provider-fallback',
+            email: '',
+            emailVerified: false,
+            displayName: '',
+            phoneNumber: '',
+            providerData: [
+                { providerId: 'google.com' },
+                {
+                    providerId: 'twitter.com',
+                    email: 'Provider@Example.com',
+                    displayName: 'Provider User',
+                },
+            ],
+        });
+
+        expect(session).toMatchObject({
+            uid: 'user-provider-fallback',
+            email: 'provider@example.com',
+            emailVerified: false,
+            displayName: 'Provider User',
+            providerIds: ['google.com', 'twitter.com'],
+        });
+    });
+
     test('builds a complete fallback session state when only Firebase identity is available', () => {
         const sessionState = buildSessionStateFromPayload({}, {
             uid: 'user-2',

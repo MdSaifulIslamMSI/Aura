@@ -69,6 +69,30 @@ const messages = defineMessages({
     id: 'auth.mfaChallenge.error.rejected',
     defaultMessage: 'That verification was not accepted or has expired. Check it and try again.',
   },
+  errorPasskeyNotEligible: {
+    id: 'auth.mfaChallenge.error.passkeyNotEligible',
+    defaultMessage: 'This passkey is not approved for verification in this browser. Use a passkey registered for this browser, or choose another available method.',
+  },
+  errorPasskeyAssurance: {
+    id: 'auth.mfaChallenge.error.passkeyAssurance',
+    defaultMessage: 'That passkey did not provide the admin verification this session requires. Use an admin passkey registered for this browser, or ask an operator for a recovery grant.',
+  },
+  errorPasskeyUnavailableOnDevice: {
+    id: 'auth.mfaChallenge.error.passkeyUnavailableOnDevice',
+    defaultMessage: 'No approved admin passkey is registered for this browser. Use another available method or ask an operator for a recovery grant.',
+  },
+  errorRecoveryAuthority: {
+    id: 'auth.mfaChallenge.error.recoveryAuthority',
+    defaultMessage: 'The recovery grant is missing or has expired. Ask an operator for a fresh one-time grant and try again.',
+  },
+  errorRecoverySession: {
+    id: 'auth.mfaChallenge.error.recoverySession',
+    defaultMessage: 'A browser session is required for admin recovery. Sign in again in this browser, then retry the recovery grant.',
+  },
+  errorChallengeInvalid: {
+    id: 'auth.mfaChallenge.error.challengeInvalid',
+    defaultMessage: 'This verification request is invalid or has expired. Sign out and start again.',
+  },
   errorGeneric: {
     id: 'auth.mfaChallenge.error.generic',
     defaultMessage: 'We could not complete verification. Try again or choose another method.',
@@ -322,6 +346,8 @@ const buildVerificationError = (error, method, intl) => {
     ?? error?.data?.retryAfter
   );
   const errorName = String(error?.name || '');
+  const code = String(error?.code || error?.data?.code || '').trim().toUpperCase();
+  const errorMessage = String(error?.message || error?.data?.message || '').toLowerCase();
 
   if (status === 429) {
     return {
@@ -334,6 +360,28 @@ const buildVerificationError = (error, method, intl) => {
   if (method === 'passkey' && ['AbortError', 'NotAllowedError'].includes(errorName)) {
     return {
       message: intl.formatMessage(messages.errorPasskeyCancelled),
+      retryAfterSeconds: 0,
+    };
+  }
+  const codeMessages = {
+    PASSKEY_MFA_NOT_ELIGIBLE: messages.errorPasskeyNotEligible,
+    PASSKEY_MFA_ASSURANCE_INSUFFICIENT: messages.errorPasskeyAssurance,
+    ADMIN_PASSKEY_NOT_AVAILABLE_ON_DEVICE: messages.errorPasskeyUnavailableOnDevice,
+    ADMIN_RECOVERY_AUTHORITY_REQUIRED: messages.errorRecoveryAuthority,
+    ADMIN_RECOVERY_SESSION_REQUIRED: messages.errorRecoverySession,
+  };
+  if (codeMessages[code]) {
+    return {
+      message: intl.formatMessage(codeMessages[code]),
+      retryAfterSeconds: 0,
+    };
+  }
+  if (
+    ['MFA_CHALLENGE_INVALID', 'MFA_CHALLENGE_EXPIRED', 'MFA_CHALLENGE_NOT_FOUND'].includes(code)
+    || errorMessage.includes('mfa challenge is invalid or expired')
+  ) {
+    return {
+      message: intl.formatMessage(messages.errorChallengeInvalid),
       retryAfterSeconds: 0,
     };
   }
@@ -591,6 +639,7 @@ const MfaChallengePanel = ({
       if (response?.success === false) {
         const responseError = new Error('MFA_VERIFICATION_FAILED');
         responseError.status = response?.status;
+        responseError.code = response?.code;
         responseError.data = response;
         throw responseError;
       }

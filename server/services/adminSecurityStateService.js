@@ -19,6 +19,18 @@ const ADMIN_SECURITY_STATES = Object.freeze({
 
 const normalize = (value) => String(value || '').trim();
 const lower = (value) => normalize(value).toLowerCase();
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9:_-]{12,128}$/;
+
+const resolveCurrentDeviceId = (req = {}) => {
+    const candidate = normalize(
+        req.get?.('x-aura-device-id')
+        || req.headers?.['x-aura-device-id']
+        || req.body?.deviceId
+        || req.authSession?.deviceId
+        || ''
+    );
+    return DEVICE_ID_PATTERN.test(candidate) ? candidate : '';
+};
 
 const hasAdminRole = (user = null) => Boolean(
     user?.isAdmin
@@ -135,6 +147,12 @@ const resolveAdminSecurityState = ({
     const validation = validateAdminSecurityConfig({ env });
     const config = validation.config || resolveAdminSecurityConfig(env);
     const passkeys = getVerifiedAdminPasskeys(user, { legacyFactorRead: config.legacyFactorRead });
+    const currentDeviceId = resolveCurrentDeviceId(req);
+    const canChallengePasskey = Boolean(
+        config.passkeyChallenge
+        && currentDeviceId
+        && passkeys.some((device) => normalize(device.deviceId) === currentDeviceId)
+    );
     const passkeyAssurance = hasFreshPasskeyAssurance({ req, passkeys, now });
     const duoAssurance = hasFreshDuoAssurance({ req, duo: config.duo, now });
     const desktopHandoffAssurance = hasFreshDesktopHandoffAdminAssurance({
@@ -240,7 +258,7 @@ const resolveAdminSecurityState = ({
         },
         actions: {
             allowAdminAccess: state === ADMIN_SECURITY_STATES.ADMIN_VERIFIED,
-            canChallengePasskey: Boolean(config.passkeyChallenge && passkeys.length > 0),
+            canChallengePasskey,
             canUseDuo: Boolean(
                 !config.requirePasskey
                 && config.duoProvider

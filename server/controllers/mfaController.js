@@ -352,6 +352,12 @@ const respondWithAuthenticatedSession = ({
     });
 };
 
+const createInvalidMfaChallengeError = () => {
+    const error = new AppError('MFA challenge is invalid or expired.', 401);
+    error.code = 'MFA_CHALLENGE_INVALID';
+    return error;
+};
+
 const assertMfaFeature = ({ method = '' } = {}) => {
     const config = resolveMfaConfig();
     if (!config.enabled) throw new AppError('MFA is disabled.', 403);
@@ -369,7 +375,13 @@ const assertMfaFeature = ({ method = '' } = {}) => {
 const getMfaSecurityCenter = asyncHandler(async (req, res) => {
     const user = await getFreshUser(req.user?._id);
     if (!user?._id) throw new AppError('User not found.', 404);
-    const loginPolicy = evaluateLogin({ user });
+    const loginPolicy = evaluateLogin({
+        user,
+        context: {
+            session: req.authSession || null,
+            deviceId: extractTrustedDeviceContext(req)?.deviceId || '',
+        },
+    });
 
     res.json({
         success: true,
@@ -451,7 +463,7 @@ const verifyTotpLogin = asyncHandler(async (req, res) => {
         req,
     });
     if (!inspected.success) {
-        throw new AppError('MFA challenge is invalid or expired.', 401);
+        throw createInvalidMfaChallengeError();
     }
     if (!startTrafficBudgetCommit(req, res)) return undefined;
 
@@ -489,7 +501,7 @@ const verifyTotpLogin = asyncHandler(async (req, res) => {
         action: normalizeText(req.body?.action),
         req,
     });
-    if (!consumed.success) throw new AppError('MFA challenge is invalid or expired.', 401);
+    if (!consumed.success) throw createInvalidMfaChallengeError();
 
     await persistMfaSession({ req, res, user, method: MFA_METHODS.TOTP });
     await invalidateUserCache(req.authUid || '');
@@ -651,12 +663,24 @@ const verifyPasskeyChallenge = async ({ req, expectedScope = '', mongoSession = 
     return verification;
 };
 
-const assertPasskeyLoginDeviceEligible = ({ user = null, session = null, device = null } = {}) => {
+const assertPasskeyLoginDeviceEligible = ({
+    user = null,
+    session = null,
+    device = null,
+    deviceId = '',
+} = {}) => {
     const eligible = isEligiblePasskeyMfaDevice({ user, device });
+    const currentDeviceId = String(
+        session?.deviceId || deviceId || device?.deviceId || ''
+    ).trim();
     const legacyAdminCandidate = Boolean(
         isAdminSubject(user)
-        && isCurrentLegacyAdminPasskeyCandidate({ user, session })
-        && String(device?.deviceId || '').trim() === String(session?.deviceId || '').trim()
+        && isCurrentLegacyAdminPasskeyCandidate({
+            user,
+            session,
+            deviceId: currentDeviceId,
+        })
+        && String(device?.deviceId || '').trim() === currentDeviceId
     );
     if (eligible || legacyAdminCandidate) return;
 
@@ -755,7 +779,7 @@ const passkeyLoginOptions = asyncHandler(async (req, res) => {
         action,
         req,
     });
-    if (!inspected.success) throw new AppError('MFA challenge is invalid or expired.', 401);
+    if (!inspected.success) throw createInvalidMfaChallengeError();
 
     const { deviceId, deviceLabel } = extractTrustedDeviceContext(req);
     if (!deviceId) throw new AppError('Trusted device identity is missing.', 400);
@@ -767,6 +791,7 @@ const passkeyLoginOptions = asyncHandler(async (req, res) => {
         user: req.user,
         session: req.authSession || null,
         device: registeredDevice,
+        deviceId,
     });
     const challenge = await issueTrustedDeviceChallenge({
         user: req.user,
@@ -802,7 +827,7 @@ const passkeyLoginVerify = asyncHandler(async (req, res) => {
         action,
         req,
     });
-    if (!inspected.success) throw new AppError('MFA challenge is invalid or expired.', 401);
+    if (!inspected.success) throw createInvalidMfaChallengeError();
     const inspectedChallenge = inspected.challenge || null;
     if (!startTrafficBudgetCommit(req, res)) return undefined;
     const verification = await verifyPasskeyChallenge({ req, expectedScope: 'mfa-passkey-login' });
@@ -822,6 +847,7 @@ const passkeyLoginVerify = asyncHandler(async (req, res) => {
         user: verifiedPolicyUser,
         session: req.authSession || null,
         device: verification.trustedDevice,
+        deviceId: verification.trustedDevice?.deviceId || '',
     });
     const projectedSession = {
         ...(req.authSession || {}),
@@ -836,7 +862,10 @@ const passkeyLoginVerify = asyncHandler(async (req, res) => {
     };
     const postVerificationPolicy = evaluateLogin({
         user: verifiedPolicyUser,
-        context: { session: projectedSession },
+        context: {
+            session: projectedSession,
+            deviceId: projectedSession.deviceId,
+        },
     });
     if (postVerificationPolicy.mfaRequired) {
         const error = new AppError('Passkey proof did not satisfy the current MFA policy.', 403);
@@ -851,7 +880,7 @@ const passkeyLoginVerify = asyncHandler(async (req, res) => {
         action,
         req,
     });
-    if (!consumed.success) throw new AppError('MFA challenge is invalid or expired.', 401);
+    if (!consumed.success) throw createInvalidMfaChallengeError();
     const user = await syncPasskeyMfaState({
         userId: req.user?._id,
         trustedDevice: verification.trustedDevice,
@@ -1033,7 +1062,7 @@ const recoveryVerify = asyncHandler(async (req, res) => {
         action: normalizeText(req.body?.action),
         req,
     });
-    if (!inspected.success) throw new AppError('MFA challenge is invalid or expired.', 401);
+    if (!inspected.success) throw createInvalidMfaChallengeError();
     if (!startTrafficBudgetCommit(req, res)) return undefined;
 
     let result;
@@ -1062,7 +1091,7 @@ const recoveryVerify = asyncHandler(async (req, res) => {
         action: normalizeText(req.body?.action),
         req,
     });
-    if (!consumed.success) throw new AppError('MFA challenge is invalid or expired.', 401);
+    if (!consumed.success) throw createInvalidMfaChallengeError();
 
     const user = result.user;
     await persistMfaSession({ req, res, user, method: MFA_METHODS.RECOVERY_CODE });

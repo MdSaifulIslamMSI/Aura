@@ -60,6 +60,8 @@ const {
 } = require('../services/authRecoveryCodeService');
 const {
     normalizeEmail,
+    normalizeAvatarUrl,
+    mergeProviderIds,
     resolveProviderIds,
     resolveEmailVerifiedState,
 } = require('../utils/authIdentity');
@@ -756,26 +758,35 @@ const resolveDeviceChallengeState = async ({
     };
 };
 
-const buildRequestAuthUser = (req) => ({
-    ...req.user,
-    uid: req.authUid || req.authIdentity?.uid || '',
-    email: req.authIdentity?.email || req.authToken?.email || req.user?.email || '',
-    displayName: req.authIdentity?.displayName || req.authToken?.name || req.user?.name || '',
-    phoneNumber: req.authIdentity?.phoneNumber || req.authToken?.phone_number || req.user?.phone || '',
-    emailVerified: resolveEmailVerifiedState({
-        authUser: req.authIdentity || {},
-        authToken: req.authToken || null,
-        authSession: req.authSession || null,
-        authUid: req.authUid || '',
-        user: req.user || null,
-    }),
-    signInProvider: req.authToken?.firebase?.sign_in_provider || '',
-    providerIds: resolveProviderIds({
-        authUser: req.authIdentity || {},
-        authToken: req.authToken || null,
-        authSession: req.authSession || null,
-    }),
-});
+const buildRequestAuthUser = (req) => {
+    const identity = req.authIdentity || {};
+    return {
+        ...req.user,
+        uid: req.authUid || identity.uid || '',
+        email: identity.email || req.authToken?.email || req.user?.email || '',
+        displayName: identity.displayName || req.authToken?.name || req.user?.name || '',
+        phoneNumber: identity.phoneNumber || req.authToken?.phone_number || req.user?.phone || '',
+        avatar: normalizeAvatarUrl(
+            identity.avatar || req.authToken?.picture || req.user?.avatar || ''
+        ),
+        emailVerified: resolveEmailVerifiedState({
+            authUser: identity,
+            authToken: req.authToken || null,
+            authSession: req.authSession || null,
+            authUid: req.authUid || '',
+            user: req.user || null,
+        }),
+        signInProvider: req.authToken?.firebase?.sign_in_provider || '',
+        providerIds: resolveProviderIds({
+            authUser: {
+                ...identity,
+                providerIds: mergeProviderIds(identity.providerIds, req.user?.providerIds),
+            },
+            authToken: req.authToken || null,
+            authSession: req.authSession || null,
+        }),
+    };
+};
 
 const isEstablishedDesktopHandoffSession = (req = {}) => {
     const amr = Array.isArray(req.authSession?.amr)
@@ -812,6 +823,15 @@ const resolveLoginMfaState = async ({
     deviceBinding = null,
     session = req?.authSession || null,
 } = {}) => {
+    const deviceId = String(
+        deviceBinding?.deviceId
+        || session?.deviceId
+        || extractTrustedDeviceContext(req)?.deviceId
+        || ''
+    ).trim();
+    const effectiveSession = deviceId
+        ? { ...(session || {}), deviceId }
+        : session;
     const mfaPolicy = evaluateMfaLoginPolicy({
         user,
         context: {
@@ -819,7 +839,8 @@ const resolveLoginMfaState = async ({
             risk: loginRisk?.risk || null,
             riskState: loginRisk?.riskState || '',
             stepUpReason: loginRisk?.stepUpReason || '',
-            session,
+            session: effectiveSession,
+            deviceId,
         },
     });
 
@@ -902,6 +923,7 @@ const assertDesktopHandoffMfaReady = ({ req, user } = {}) => {
         user,
         context: {
             session: req?.authSession || null,
+            deviceId: extractTrustedDeviceContext(req)?.deviceId || '',
         },
     });
     if (!policy.mfaRequired) return;
@@ -1462,6 +1484,9 @@ const syncSession = asyncHandler(async (req, res) => {
         email: req.body?.email,
         name: req.body?.name,
         phone: req.body?.phone,
+        // Validated display hint only; providerIds in the body are intentionally
+        // ignored so client input can never grant provider-email trust.
+        avatar: req.body?.avatar,
         awardLoginPoints: true,
     });
 

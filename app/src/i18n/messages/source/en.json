@@ -2846,7 +2846,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "admin.security.challenge.body": {
-    "defaultMessage": "Use the passkey registered for this browser, or complete Duo when it is available. Verification creates only a short-lived server session assurance.",
+    "defaultMessage": "Use the admin passkey registered for this browser, or complete Duo when it is available. If no approved admin passkey is registered for this browser, ask an operator for a recovery grant below to enroll one. Verification creates only a short-lived server session assurance.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "admin.security.challenge.title": {
@@ -2982,7 +2982,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "admin.security.recovery.body": {
-    "defaultMessage": "Ask an authorized operator for a short-lived, one-time recovery grant. The grant can enroll a factor; it cannot open the admin console.",
+    "defaultMessage": "No approved admin factor is usable on this browser. Ask an authorized operator for a short-lived, one-time recovery grant, then paste it below to enroll a new admin passkey for this browser. The grant cannot open the admin console by itself.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "admin.security.recovery.title": {
@@ -2998,7 +2998,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "admin.security.recoveryGrant.help": {
-    "defaultMessage": "Paste the operator-issued grant. It stays only in this field until exchange and is never saved in browser storage.",
+    "defaultMessage": "Paste the operator-issued grant to enroll an approved admin passkey for this browser. It stays only in this field until exchange and is never saved in browser storage.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "admin.security.recoveryGrant.label": {
@@ -5605,6 +5605,9 @@
   "auth.mfaChallenge.countdown.second": {
     "defaultMessage": "{count, plural, one {# second} other {# seconds}}"
   },
+  "auth.mfaChallenge.error.challengeInvalid": {
+    "defaultMessage": "This verification request is invalid or has expired. Sign out and start again."
+  },
   "auth.mfaChallenge.error.expired": {
     "defaultMessage": "This verification request has expired. Sign out and start again."
   },
@@ -5623,14 +5626,29 @@
   "auth.mfaChallenge.error.noMethod": {
     "defaultMessage": "No supported verification method is available for this checkpoint. Sign out and try again."
   },
+  "auth.mfaChallenge.error.passkeyAssurance": {
+    "defaultMessage": "That passkey did not provide the admin verification this session requires. Use an admin passkey registered for this browser, or ask an operator for a recovery grant."
+  },
   "auth.mfaChallenge.error.passkeyCancelled": {
     "defaultMessage": "The passkey prompt was cancelled or timed out. Try again or use another method."
+  },
+  "auth.mfaChallenge.error.passkeyNotEligible": {
+    "defaultMessage": "This passkey is not approved for verification in this browser. Use a passkey registered for this browser, or choose another available method."
+  },
+  "auth.mfaChallenge.error.passkeyUnavailableOnDevice": {
+    "defaultMessage": "No approved admin passkey is registered for this browser. Use another available method or ask an operator for a recovery grant."
   },
   "auth.mfaChallenge.error.rateLimitPaused": {
     "defaultMessage": "Too many verification attempts. Verification is temporarily paused."
   },
   "auth.mfaChallenge.error.rateLimitWait": {
     "defaultMessage": "Too many attempts. Wait a moment, then try again."
+  },
+  "auth.mfaChallenge.error.recoveryAuthority": {
+    "defaultMessage": "The recovery grant is missing or has expired. Ask an operator for a fresh one-time grant and try again."
+  },
+  "auth.mfaChallenge.error.recoverySession": {
+    "defaultMessage": "A browser session is required for admin recovery. Sign in again in this browser, then retry the recovery grant."
   },
   "auth.mfaChallenge.error.rejected": {
     "defaultMessage": "That verification was not accepted or has expired. Check it and try again."

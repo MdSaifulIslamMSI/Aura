@@ -700,6 +700,121 @@ describe('AuthProvider', () => {
     expect(mocks.signOutMock).not.toHaveBeenCalled();
   });
 
+  it('forwards providerData name, email, avatar and providers for social sign-in', async () => {
+    mocks.onAuthStateChangedMock.mockImplementation(() => () => {});
+    const oauthUser = {
+      uid: 'oauth-provider-fallback-1',
+      email: '',
+      emailVerified: false,
+      displayName: '',
+      photoURL: '',
+      phoneNumber: '',
+      providerData: [
+        { providerId: 'twitter.com' },
+        {
+          providerId: 'google.com',
+          email: 'Provider.Google@Example.com',
+          displayName: 'Provider Google',
+          photoURL: 'https://cdn.example.com/google-avatar.jpg',
+        },
+      ],
+      getIdToken: vi.fn().mockResolvedValue('oauth-provider-token'),
+    };
+
+    mocks.authApiMock.syncSession.mockResolvedValue({
+      status: 'authenticated',
+      session: {
+        uid: oauthUser.uid,
+        email: 'provider.google@example.com',
+        emailVerified: false,
+        displayName: 'Provider Google',
+        phone: '',
+        providerIds: ['twitter.com', 'google.com'],
+      },
+      profile: {
+        _id: 'db-provider-user-1',
+        name: 'Provider Google',
+        email: 'provider.google@example.com',
+        phone: '',
+        avatar: 'https://cdn.example.com/google-avatar.jpg',
+        providerIds: ['twitter.com', 'google.com'],
+        isAdmin: false,
+        isVerified: true,
+        isSeller: false,
+        sellerActivatedAt: null,
+        accountState: 'active',
+        moderation: {},
+        loyalty: {},
+        createdAt: null,
+      },
+      roles: {
+        isAdmin: false,
+        isSeller: false,
+        isVerified: true,
+      },
+      intelligence: {
+        assurance: {
+          level: 'password',
+          label: 'Verified session',
+          verifiedAt: null,
+          expiresAt: null,
+          isRecent: false,
+        },
+        readiness: {
+          hasVerifiedEmail: true,
+          hasPhone: false,
+          accountState: 'active',
+          isPrivileged: false,
+        },
+        acceleration: {
+          suggestedRoute: 'social',
+          rememberedIdentifier: 'email',
+          suggestedProvider: 'twitter.com',
+          providerIds: ['twitter.com', 'google.com'],
+        },
+      },
+    });
+    mocks.signInWithPopupMock.mockResolvedValue({ user: oauthUser });
+
+    const Probe = () => {
+      const { signInWithGoogle, status } = useAuth();
+      const [error, setError] = React.useState('');
+
+      React.useEffect(() => {
+        signInWithGoogle().catch((err) => setError(err.message));
+      }, [signInWithGoogle]);
+
+      return (
+        <>
+          <div data-testid="provider-oauth-status">{status}</div>
+          <div data-testid="provider-oauth-error">{error || 'none'}</div>
+        </>
+      );
+    };
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('provider-oauth-status')).toHaveTextContent('authenticated');
+      expect(screen.getByTestId('provider-oauth-error')).toHaveTextContent('none');
+    });
+
+    expect(mocks.authApiMock.syncSession).toHaveBeenCalledWith(
+      'provider.google@example.com',
+      'Provider Google',
+      '',
+      expect.objectContaining({
+        avatar: 'https://cdn.example.com/google-avatar.jpg',
+        providerIds: ['twitter.com', 'google.com'],
+      })
+    );
+    expect(mocks.signOutMock).not.toHaveBeenCalled();
+  });
+
   it('uses desktop owner access custom tokens only through the Electron bridge', async () => {
     mocks.onAuthStateChangedMock.mockImplementation(() => () => {});
 

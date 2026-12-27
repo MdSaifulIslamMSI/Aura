@@ -11,11 +11,14 @@ const {
     normalizeUid,
     normalizeText,
     normalizePhone,
+    normalizeAvatarUrl,
     PHONE_REGEX,
     buildInternalAuthEmail,
     isInternalAuthEmail,
     buildIdentityQuery,
     resolvePublicEmail,
+    normalizeProviderIds,
+    mergeProviderIds,
     resolveProviderIds,
     shouldTrustProviderVerification,
     resolveEmailVerifiedState,
@@ -33,9 +36,9 @@ const {
 const { getRecoveryReadiness } = require('./authRecoveryCodeService');
 const { isAdminSubject } = require('./mfaPolicyService');
 
-const PROFILE_PROJECTION = 'name email phone avatar gender dob bio isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation authAssurance authAssuranceAt trustedDevices recoveryCodeState mfa +loginOtpAssuranceExpiresAt addresses cart wishlist loyalty createdAt';
-const AUTH_ONLY_PROJECTION = 'name email phone authUid isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation authAssurance authAssuranceAt trustedDevices recoveryCodeState mfa +loginOtpAssuranceExpiresAt +authAssuranceAuthTime +otpAssuranceSessionId loyalty createdAt';
-const SESSION_PROFILE_PROJECTION = 'name email phone avatar gender dob bio isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation authAssurance authAssuranceAt trustedDevices recoveryCodeState mfa +loginOtpAssuranceExpiresAt loyalty createdAt';
+const PROFILE_PROJECTION = 'name email phone avatar providerIds gender dob bio isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation authAssurance authAssuranceAt trustedDevices recoveryCodeState mfa +loginOtpAssuranceExpiresAt addresses cart wishlist loyalty createdAt';
+const AUTH_ONLY_PROJECTION = 'name email phone authUid avatar providerIds isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation authAssurance authAssuranceAt trustedDevices recoveryCodeState mfa +loginOtpAssuranceExpiresAt +authAssuranceAuthTime +otpAssuranceSessionId loyalty createdAt';
+const SESSION_PROFILE_PROJECTION = 'name email phone avatar providerIds gender dob bio isAdmin adminRoles isVerified isSeller sellerActivatedAt accountState moderation authAssurance authAssuranceAt trustedDevices recoveryCodeState mfa +loginOtpAssuranceExpiresAt loyalty createdAt';
 
 const LOGIN_ASSURANCE_TTL_MS = 10 * 60 * 1000;
 const LOGIN_ASSURANCE_FRESH_AUTH_SECONDS = Math.floor(LOGIN_ASSURANCE_TTL_MS / 1000);
@@ -166,6 +169,8 @@ const buildUserBootstrapPayload = ({ email, authUid = '', authUser = {} }) => {
         authUid: safeUid,
     });
     const safeName = normalizeText(authUser.name || authUser.displayName) || safeEmail.split('@')[0] || 'Aura User';
+    const safeAvatar = normalizeAvatarUrl(authUser.avatar || authUser.picture || '');
+    const providerIds = resolveProviderIds({ authUser });
     const safePhone = canonicalizePhone(authUser.phone || authUser.phoneNumber || authUser.phone_number || '');
 
     const setOnInsert = {
@@ -178,6 +183,14 @@ const buildUserBootstrapPayload = ({ email, authUid = '', authUser = {} }) => {
 
     if (safeUid) {
         setOnInsert.authUid = safeUid;
+    }
+
+    if (safeAvatar) {
+        setOnInsert.avatar = safeAvatar;
+    }
+
+    if (providerIds.length > 0) {
+        setOnInsert.providerIds = providerIds;
     }
 
     if (safePhone) {
@@ -315,6 +328,7 @@ const toProfilePayload = (user = null, options = {}) => {
         email: resolvePublicEmail(user.email),
         phone: decryptValue(user.phone),
         avatar: user.avatar || '',
+        providerIds: normalizeProviderIds(user.providerIds),
         gender: user.gender || '',
         dob: user.dob || null,
         bio: user.bio || '',
@@ -381,10 +395,13 @@ const buildSessionIdentity = ({
         user,
     });
     const email = emailVerified
-        ? resolvePublicEmail(authSession?.email || authToken?.email || authUser.email)
+        ? resolvePublicEmail(authUser.email || authToken?.email || authSession?.email || user?.email)
         : '';
     const phone = canonicalizePhone(authToken?.phone_number || authUser.phoneNumber || authUser.phone || '');
-    const providerIds = resolveProviderIds({ authUser, authToken, authSession });
+    const providerIds = mergeProviderIds(
+        resolveProviderIds({ authUser, authToken, authSession }),
+        user?.providerIds
+    );
 
     const toIso = (epochSeconds) => {
         const numeric = Number(epochSeconds || 0);
@@ -401,11 +418,9 @@ const buildSessionIdentity = ({
             uid: normalizeText(authSession.firebaseUid || authUid || authUser.uid),
             email,
             emailVerified,
-            displayName: normalizeText(authSession.displayName || authToken?.name || authUser.displayName || authUser.name),
+            displayName: normalizeText(user?.name || authUser.displayName || authUser.name || authToken?.name || authSession.displayName),
             phone: canonicalizePhone(authSession.phoneNumber || authToken?.phone_number || authUser.phoneNumber || authUser.phone || ''),
-            providerIds: Array.isArray(authSession.providerIds) && authSession.providerIds.length > 0
-                ? authSession.providerIds
-                : providerIds,
+            providerIds,
             authTime: toIsoOrNull(authSession.authTime) || toIso(authToken?.auth_time),
             issuedAt: toIsoOrNull(authSession.issuedAt) || toIso(authToken?.iat),
             expiresAt: toIsoOrNull(authSession.firebaseExpiresAt) || toIso(authToken?.exp),
@@ -424,7 +439,7 @@ const buildSessionIdentity = ({
         uid: normalizeText(authUid || authUser.uid),
         email,
         emailVerified,
-        displayName: normalizeText(authToken?.name || authUser.displayName || authUser.name),
+        displayName: normalizeText(user?.name || authUser.displayName || authUser.name || authToken?.name),
         phone: phone || '',
         providerIds,
         authTime: toIso(authToken?.auth_time),
@@ -666,6 +681,7 @@ const syncAuthenticatedUser = async ({
     email: bodyEmail,
     name,
     phone,
+    avatar,
     awardLoginPoints = true,
 }) => {
     const authUid = normalizeUid(authUser?.uid || authUser?.authUid);
@@ -673,6 +689,12 @@ const syncAuthenticatedUser = async ({
     const providerEmail = isInternalAuthEmail(tokenEmail) ? '' : tokenEmail;
     const requestEmail = normalizeEmail(bodyEmail);
     const normalizedName = normalizeText(name);
+    // Provider avatar comes from the server-resolved identity first. The body
+    // avatar is only a display fallback for providers whose token/Admin SDK
+    // record omitted a photo (for example an X sign-in without email or photo).
+    const providerAvatar = normalizeAvatarUrl(authUser?.avatar || authUser?.picture || '')
+        || normalizeAvatarUrl(avatar);
+    const resolvedProviderIds = resolveProviderIds({ authUser });
     const hasPhoneInput = phone !== undefined && phone !== null && String(phone).trim() !== '';
     const trustProviderVerification = shouldTrustProviderVerification({ authUser, authUid });
     const emailVerified = resolveEmailVerifiedState({ authUser, authUid });
@@ -728,6 +750,15 @@ const syncAuthenticatedUser = async ({
             authUid,
             projection: AUTH_ONLY_PROJECTION,
         });
+        const mergedProviderIds = mergeProviderIds(resolvedProviderIds, preferredUser?.providerIds);
+        if (mergedProviderIds.length > 0) {
+            setPayload.providerIds = mergedProviderIds;
+        }
+        // Never overwrite an avatar the user already has (custom upload or a
+        // previously persisted provider photo); only backfill an empty profile.
+        if (providerAvatar && !normalizeText(preferredUser?.avatar || '')) {
+            setPayload.avatar = providerAvatar;
+        }
 
         // SECURITY (pre-claim takeover, CWE-284/CWE-290): the public signup OTP
         // send (otpController.sendOtp purpose=signup) upserts { email, phone }

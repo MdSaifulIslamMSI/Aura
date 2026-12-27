@@ -181,6 +181,10 @@ const userSchema = mongoose.Schema({
         height: { type: Number, default: 0, min: 0 },
         updatedAt: { type: Date, default: null },
     },
+    // Verified sign-in providers linked to this Firebase identity (for example
+    // google.com, github.com, twitter.com, or password). Populated only from
+    // server-verified token/Admin SDK identity, never from client request bodies.
+    providerIds: { type: [String], default: [] },
     gender: { type: String, enum: ['male', 'female', 'other', 'prefer-not-to-say', ''], default: '' },
     dob: { type: Date, default: null },
     bio: { type: String, default: '', maxlength: 200 },

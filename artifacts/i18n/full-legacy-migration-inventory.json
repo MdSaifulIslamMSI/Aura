@@ -6148,7 +6148,7 @@
       "usesDynamicRuntimeTranslation": false
     }
   ],
-  "generatedAt": "2026-12-26T11:11:24.260Z",
+  "generatedAt": "2026-12-27T11:01:53.649Z",
   "legacyPackInternalFiles": [
     "app/src/config/marketConfig.js",
     "app/src/config/marketMessagePacks/ar.js",
@@ -6431,7 +6431,7 @@
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Use the passkey registered for this browser, or complete Duo when it is available. Verification creates only a short-lived server session assurance.",
+      "fallback": "Use the admin passkey registered for this browser, or complete Duo when it is available. If no approved admin passkey is registered for this browser, ask an operator for a recovery grant below to enroll one. Verification creates only a short-lived server session assurance.",
       "file": "app/src/components/auth/AdminSecurityCheckpoint.jsx",
       "icuDefaultMessage": "Use the passkey registered for this browser, or complete Duo when it is available. Verification creates only a short-lived server session assurance.",
       "id": "admin.security.challenge.body",
@@ -6470,7 +6470,7 @@
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Ask an authorized operator for a short-lived, one-time recovery grant. The grant can enroll a factor; it cannot open the admin console.",
+      "fallback": "No approved admin factor is usable on this browser. Ask an authorized operator for a short-lived, one-time recovery grant, then paste it below to enroll a new admin passkey for this browser. The grant cannot open the admin console by itself.",
       "file": "app/src/components/auth/AdminSecurityCheckpoint.jsx",
       "icuDefaultMessage": "Ask an authorized operator for a short-lived, one-time recovery grant. The grant can enroll a factor; it cannot open the admin console.",
       "id": "admin.security.recovery.body",
@@ -6717,7 +6717,7 @@
     {
       "column": 30,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Paste the operator-issued grant. It stays only in this field until exchange and is never saved in browser storage.",
+      "fallback": "Paste the operator-issued grant to enroll an approved admin passkey for this browser. It stays only in this field until exchange and is never saved in browser storage.",
       "file": "app/src/components/auth/AdminSecurityCheckpoint.jsx",
       "icuDefaultMessage": "Paste the operator-issued grant. It stays only in this field until exchange and is never saved in browser storage.",
       "id": "admin.security.recoveryGrant.help",
@@ -51385,7 +51385,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Your security settings could not be loaded. Your factors and devices have not been changed.",
-      "line": 123,
+      "line": 127,
       "reason": ""
     },
     {
@@ -51398,7 +51398,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No recent check timestamp",
-      "line": 165,
+      "line": 169,
       "reason": ""
     },
     {
@@ -51411,7 +51411,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Never",
-      "line": 170,
+      "line": 174,
       "reason": ""
     },
     {
@@ -51424,7 +51424,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unknown",
-      "line": 172,
+      "line": 176,
       "reason": ""
     },
     {
@@ -51437,7 +51437,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Security",
-      "line": 229,
+      "line": 233,
       "reason": ""
     },
     {
@@ -51450,7 +51450,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Password",
-      "line": 235,
+      "line": 239,
       "reason": ""
     },
     {
@@ -51463,7 +51463,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Password recovery now follows the same email + phone OTP flow as sign-in.",
-      "line": 236,
+      "line": 240,
       "reason": ""
     },
     {
@@ -51476,7 +51476,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Add a verified email and registered phone to unlock secure recovery from this panel.",
-      "line": 239,
+      "line": 243,
       "reason": ""
     },
     {
@@ -51489,7 +51489,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Opening...",
-      "line": 249,
+      "line": 253,
       "reason": ""
     },
     {
@@ -51502,7 +51502,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open Secure Recovery",
-      "line": 250,
+      "line": 254,
       "reason": ""
     },
     {
@@ -51515,7 +51515,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Linked sign-in providers",
-      "line": 261,
+      "line": 265,
       "reason": ""
     },
     {
@@ -51528,7 +51528,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Attach another provider after signing in with the method that already owns this email.",
-      "line": 264,
+      "line": 268,
       "reason": ""
     },
     {
@@ -51543,7 +51543,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{provider}} linked",
-      "line": 281,
+      "line": 285,
       "reason": ""
     },
     {
@@ -51558,7 +51558,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Linking {{provider}}...",
-      "line": 283,
+      "line": 287,
       "reason": ""
     },
     {
@@ -51573,7 +51573,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Link {{provider}}",
-      "line": 284,
+      "line": 288,
       "reason": ""
     },
     {
@@ -51586,7 +51586,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Loading security settings",
-      "line": 299,
+      "line": 303,
       "reason": ""
     },
     {
@@ -51599,7 +51599,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Checking your passkeys, MFA methods, trusted credentials, and remembered browsers.",
-      "line": 302,
+      "line": 306,
       "reason": ""
     },
     {
@@ -51612,7 +51612,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Security settings could not load",
-      "line": 316,
+      "line": 320,
       "reason": ""
     },
     {
@@ -51627,7 +51627,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Reference: {{reference}}",
-      "line": 321,
+      "line": 325,
       "reason": ""
     },
     {
@@ -51640,7 +51640,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Showing the last security settings loaded on this page.",
-      "line": 326,
+      "line": 330,
       "reason": ""
     },
     {
@@ -51653,7 +51653,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Retrying...",
-      "line": 339,
+      "line": 343,
       "reason": ""
     },
     {
@@ -51666,7 +51666,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Retry",
-      "line": 340,
+      "line": 344,
       "reason": ""
     },
     {
@@ -51679,7 +51679,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Refreshing security settings...",
-      "line": 349,
+      "line": 353,
       "reason": ""
     },
     {
@@ -51692,7 +51692,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "MFA ready",
-      "line": 385,
+      "line": 389,
       "reason": ""
     },
     {
@@ -51705,7 +51705,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "MFA available",
-      "line": 386,
+      "line": 390,
       "reason": ""
     },
     {
@@ -51718,7 +51718,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Checking factors...",
-      "line": 390,
+      "line": 394,
       "reason": ""
     },
     {
@@ -51734,7 +51734,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{passkeys}} passkeys | {{totp}} authenticator apps",
-      "line": 391,
+      "line": 395,
       "reason": ""
     },
     {
@@ -51747,7 +51747,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Passkeys and MFA",
-      "line": 400,
+      "line": 404,
       "reason": ""
     },
     {
@@ -51762,7 +51762,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current policy: {{reason}}",
-      "line": 404,
+      "line": 408,
       "reason": ""
     },
     {
@@ -51775,7 +51775,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Passkeys, authenticator app codes, and one-time recovery codes protect sign-in and sensitive account changes.",
-      "line": 405,
+      "line": 409,
       "reason": ""
     },
     {
@@ -51788,7 +51788,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Passkey enrollment requires the primary storefront lane.",
-      "line": 415,
+      "line": 419,
       "reason": ""
     },
     {
@@ -51801,7 +51801,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Registering...",
-      "line": 420,
+      "line": 424,
       "reason": ""
     },
     {
@@ -51814,7 +51814,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Register passkey",
-      "line": 421,
+      "line": 425,
       "reason": ""
     },
     {
@@ -51827,7 +51827,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Starting...",
-      "line": 431,
+      "line": 435,
       "reason": ""
     },
     {
@@ -51840,7 +51840,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Rotate app key",
-      "line": 433,
+      "line": 437,
       "reason": ""
     },
     {
@@ -51853,7 +51853,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Set up app",
-      "line": 434,
+      "line": 438,
       "reason": ""
     },
     {
@@ -51866,7 +51866,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No MFA method enrolled yet",
-      "line": 442,
+      "line": 446,
       "reason": ""
     },
     {
@@ -51879,7 +51879,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Register a passkey or set up an authenticator app to add a second sign-in factor.",
-      "line": 445,
+      "line": 449,
       "reason": ""
     },
     {
@@ -51892,7 +51892,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Authenticator setup QR code",
-      "line": 455,
+      "line": 459,
       "reason": ""
     },
     {
@@ -51905,7 +51905,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Authenticator pending",
-      "line": 466,
+      "line": 470,
       "reason": ""
     },
     {
@@ -51918,7 +51918,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Authenticator code",
-      "line": 479,
+      "line": 483,
       "reason": ""
     },
     {
@@ -51931,7 +51931,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "6-digit code",
-      "line": 481,
+      "line": 485,
       "reason": ""
     },
     {
@@ -51944,7 +51944,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verifying...",
-      "line": 491,
+      "line": 495,
       "reason": ""
     },
     {
@@ -51957,7 +51957,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verify app",
-      "line": 492,
+      "line": 496,
       "reason": ""
     },
     {
@@ -51972,7 +51972,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} active",
-      "line": 509,
+      "line": 513,
       "reason": ""
     },
     {
@@ -51985,7 +51985,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This browser is identified",
-      "line": 513,
+      "line": 517,
       "reason": ""
     },
     {
@@ -51998,7 +51998,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This session is not bound to a managed device",
-      "line": 517,
+      "line": 521,
       "reason": ""
     },
     {
@@ -52011,7 +52011,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trusted credentials and remembered browsers",
-      "line": 523,
+      "line": 527,
       "reason": ""
     },
     {
@@ -52024,7 +52024,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin access accepts only verified, user-verified passkeys. A remembered browser improves recognition but never satisfies admin MFA.",
-      "line": 527,
+      "line": 531,
       "reason": ""
     },
     {
@@ -52037,7 +52037,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "A remembered browser can reduce recognition prompts, but it is not MFA. Passkeys protect MFA; a synced passkey may be available on more than one physical device.",
-      "line": 528,
+      "line": 532,
       "reason": ""
     },
     {
@@ -52050,7 +52050,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoking...",
-      "line": 542,
+      "line": 546,
       "reason": ""
     },
     {
@@ -52065,7 +52065,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Confirm revoke {{count}}",
-      "line": 544,
+      "line": 548,
       "reason": ""
     },
     {
@@ -52078,7 +52078,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoke all others",
-      "line": 545,
+      "line": 549,
       "reason": ""
     },
     {
@@ -52091,7 +52091,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cancel",
-      "line": 553,
+      "line": 557,
       "reason": ""
     },
     {
@@ -52104,7 +52104,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Keep at least one independent admin passkey. The server blocks removal of the final policy-required admin factor.",
-      "line": 563,
+      "line": 567,
       "reason": ""
     },
     {
@@ -52117,7 +52117,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No trusted credentials or remembered browsers",
-      "line": 571,
+      "line": 575,
       "reason": ""
     },
     {
@@ -52130,7 +52130,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "A device appears here after it completes browser recognition. Browser recognition helps identify a device, but it is not MFA.",
-      "line": 574,
+      "line": 578,
       "reason": ""
     },
     {
@@ -52143,7 +52143,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin passkey",
-      "line": 588,
+      "line": 592,
       "reason": ""
     },
     {
@@ -52156,7 +52156,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "MFA passkey",
-      "line": 590,
+      "line": 594,
       "reason": ""
     },
     {
@@ -52169,7 +52169,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Recognition passkey",
-      "line": 591,
+      "line": 595,
       "reason": ""
     },
     {
@@ -52182,7 +52182,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Remembered browser - not MFA",
-      "line": 592,
+      "line": 596,
       "reason": ""
     },
     {
@@ -52195,7 +52195,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Synced passkey",
-      "line": 595,
+      "line": 599,
       "reason": ""
     },
     {
@@ -52208,7 +52208,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sync eligible",
-      "line": 597,
+      "line": 601,
       "reason": ""
     },
     {
@@ -52221,7 +52221,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Device-bound or sync unknown",
-      "line": 598,
+      "line": 602,
       "reason": ""
     },
     {
@@ -52234,7 +52234,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Device name",
-      "line": 612,
+      "line": 616,
       "reason": ""
     },
     {
@@ -52249,7 +52249,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Name for {{device}}",
-      "line": 619,
+      "line": 623,
       "reason": ""
     },
     {
@@ -52262,7 +52262,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current",
-      "line": 627,
+      "line": 631,
       "reason": ""
     },
     {
@@ -52277,7 +52277,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last verified {{date}}",
-      "line": 640,
+      "line": 644,
       "reason": ""
     },
     {
@@ -52290,7 +52290,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fresh passkey verification is required before this credential can protect admin actions.",
-      "line": 645,
+      "line": 649,
       "reason": ""
     },
     {
@@ -52303,7 +52303,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoking this device signs you out and removes its local trust identity.",
-      "line": 650,
+      "line": 654,
       "reason": ""
     },
     {
@@ -52316,7 +52316,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saving...",
-      "line": 666,
+      "line": 670,
       "reason": ""
     },
     {
@@ -52329,7 +52329,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Save",
-      "line": 666,
+      "line": 670,
       "reason": ""
     },
     {
@@ -52342,7 +52342,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cancel rename",
-      "line": 672,
+      "line": 676,
       "reason": ""
     },
     {
@@ -52355,7 +52355,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cancel",
-      "line": 675,
+      "line": 679,
       "reason": ""
     },
     {
@@ -52370,7 +52370,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Rename {{device}}",
-      "line": 684,
+      "line": 688,
       "reason": ""
     },
     {
@@ -52383,7 +52383,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Rename",
-      "line": 687,
+      "line": 691,
       "reason": ""
     },
     {
@@ -52398,7 +52398,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Confirm revoke {{device}}",
-      "line": 696,
+      "line": 700,
       "reason": ""
     },
     {
@@ -52413,7 +52413,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoke {{device}}",
-      "line": 697,
+      "line": 701,
       "reason": ""
     },
     {
@@ -52426,7 +52426,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoking...",
-      "line": 701,
+      "line": 705,
       "reason": ""
     },
     {
@@ -52439,7 +52439,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Confirm",
-      "line": 703,
+      "line": 707,
       "reason": ""
     },
     {
@@ -52452,7 +52452,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoke & sign out",
-      "line": 705,
+      "line": 709,
       "reason": ""
     },
     {
@@ -52465,7 +52465,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revoke",
-      "line": 706,
+      "line": 710,
       "reason": ""
     },
     {
@@ -52478,7 +52478,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Cancel",
-      "line": 714,
+      "line": 718,
       "reason": ""
     },
     {
@@ -52491,7 +52491,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Recovery ready",
-      "line": 734,
+      "line": 738,
       "reason": ""
     },
     {
@@ -52504,7 +52504,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Recovery action",
-      "line": 735,
+      "line": 739,
       "reason": ""
     },
     {
@@ -52519,7 +52519,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} active backup codes",
-      "line": 738,
+      "line": 742,
       "reason": ""
     },
     {
@@ -52532,7 +52532,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "MFA backup recovery codes",
-      "line": 747,
+      "line": 751,
       "reason": ""
     },
     {
@@ -52545,7 +52545,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Generate one-time backup codes so this MFA account has a recovery path that still stays server-gated and single-use.",
-      "line": 751,
+      "line": 755,
       "reason": ""
     },
     {
@@ -52558,7 +52558,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Add a passkey or authenticator app first. Backup recovery codes are available after MFA is enrolled.",
-      "line": 752,
+      "line": 756,
       "reason": ""
     },
     {
@@ -52571,7 +52571,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "This account has MFA protection but no backup codes yet. Generate them after a fresh security checkpoint.",
-      "line": 756,
+      "line": 760,
       "reason": ""
     },
     {
@@ -52584,7 +52584,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Generating...",
-      "line": 768,
+      "line": 772,
       "reason": ""
     },
     {
@@ -52597,7 +52597,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Regenerate codes",
-      "line": 770,
+      "line": 774,
       "reason": ""
     },
     {
@@ -52610,7 +52610,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Generate codes",
-      "line": 771,
+      "line": 775,
       "reason": ""
     },
     {
@@ -52623,7 +52623,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Shown once",
-      "line": 780,
+      "line": 784,
       "reason": ""
     },
     {
@@ -52636,7 +52636,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "These codes are not stored in readable form after this moment. Each one works only once.",
-      "line": 783,
+      "line": 787,
       "reason": ""
     },
     {
@@ -52649,7 +52649,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Copy",
-      "line": 793,
+      "line": 797,
       "reason": ""
     },
     {
@@ -52662,7 +52662,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Download .txt",
-      "line": 801,
+      "line": 805,
       "reason": ""
     },
     {
@@ -52675,7 +52675,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Hide",
-      "line": 808,
+      "line": 812,
       "reason": ""
     },
     {
@@ -52688,7 +52688,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "OTP posture",
-      "line": 827,
+      "line": 831,
       "reason": ""
     },
     {
@@ -52701,7 +52701,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Ready",
-      "line": 829,
+      "line": 833,
       "reason": ""
     },
     {
@@ -52714,7 +52714,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Incomplete",
-      "line": 829,
+      "line": 833,
       "reason": ""
     },
     {
@@ -52727,7 +52727,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Email and phone are ready for stronger account assurance.",
-      "line": 833,
+      "line": 837,
       "reason": ""
     },
     {
@@ -52740,7 +52740,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Add or correct a phone number to unlock stronger identity protection.",
-      "line": 834,
+      "line": 838,
       "reason": ""
     },
     {
@@ -52753,7 +52753,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment posture",
-      "line": 839,
+      "line": 843,
       "reason": ""
     },
     {
@@ -52766,7 +52766,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Tokenized",
-      "line": 841,
+      "line": 845,
       "reason": ""
     },
     {
@@ -52779,7 +52779,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Review needed",
-      "line": 841,
+      "line": 845,
       "reason": ""
     },
     {
@@ -52794,7 +52794,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} saved payment methods with a default secured method active.",
-      "line": 845,
+      "line": 849,
       "reason": ""
     },
     {
@@ -52809,7 +52809,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} saved payment methods and no trusted default method yet.",
-      "line": 846,
+      "line": 850,
       "reason": ""
     },
     {
@@ -52822,7 +52822,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Trust & Security Command Center",
-      "line": 856,
+      "line": 860,
       "reason": ""
     },
     {
@@ -52835,7 +52835,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Platform status",
-      "line": 861,
+      "line": 865,
       "reason": ""
     },
     {
@@ -52848,7 +52848,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Checking...",
-      "line": 864,
+      "line": 868,
       "reason": ""
     },
     {
@@ -52861,7 +52861,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Healthy",
-      "line": 866,
+      "line": 870,
       "reason": ""
     },
     {
@@ -52874,7 +52874,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Degraded",
-      "line": 867,
+      "line": 871,
       "reason": ""
     },
     {
@@ -52887,7 +52887,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Identity posture",
-      "line": 871,
+      "line": 875,
       "reason": ""
     },
     {
@@ -52900,7 +52900,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Fortified",
-      "line": 873,
+      "line": 877,
       "reason": ""
     },
     {
@@ -52913,7 +52913,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Needs attention",
-      "line": 873,
+      "line": 877,
       "reason": ""
     },
     {
@@ -52926,7 +52926,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment safety",
-      "line": 877,
+      "line": 881,
       "reason": ""
     },
     {
@@ -52939,7 +52939,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Tokenized + default",
-      "line": 879,
+      "line": 883,
       "reason": ""
     },
     {
@@ -52952,7 +52952,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Review needed",
-      "line": 879,
+      "line": 883,
       "reason": ""
     },
     {
@@ -52965,7 +52965,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last trust sweep",
-      "line": 887,
+      "line": 891,
       "reason": ""
     },
     {
@@ -52982,7 +52982,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Member since {{memberSince}}. Backend status: {{backend}} | DB: {{db}}",
-      "line": 891,
+      "line": 895,
       "reason": ""
     },
     {
@@ -52995,7 +52995,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "unknown",
-      "line": 895,
+      "line": 899,
       "reason": ""
     },
     {
@@ -53008,7 +53008,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "unknown",
-      "line": 896,
+      "line": 900,
       "reason": ""
     },
     {
@@ -53021,7 +53021,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Some live trust checks are degraded. Core account actions still work, but use official support channels if behavior looks suspicious.",
-      "line": 905,
+      "line": 909,
       "reason": ""
     },
     {
@@ -53034,7 +53034,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Notification posture",
-      "line": 913,
+      "line": 917,
       "reason": ""
     },
     {
@@ -53047,7 +53047,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Safety controls",
-      "line": 921,
+      "line": 925,
       "reason": ""
     },
     {
@@ -53060,7 +53060,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open Security Policy",
-      "line": 925,
+      "line": 929,
       "reason": ""
     },
     {
@@ -53073,7 +53073,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open Privacy Policy",
-      "line": 928,
+      "line": 932,
       "reason": ""
     },
     {
@@ -53086,7 +53086,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Contact Support",
-      "line": 931,
+      "line": 935,
       "reason": ""
     },
     {
@@ -53099,7 +53099,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Logout failed. Please try again.",
-      "line": 936,
+      "line": 940,
       "reason": ""
     },
     {
@@ -53112,7 +53112,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Log Out",
-      "line": 942,
+      "line": 946,
       "reason": ""
     },
     {

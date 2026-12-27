@@ -365,4 +365,91 @@ describe('Auth Middleware claim-driven verification bootstrap', () => {
         expect(findOneAndUpdate).not.toHaveBeenCalled();
         expect(next).toHaveBeenCalledWith();
     });
+
+    test('protect hydrates missing federated name and avatar from the Firebase user record', async () => {
+        jest.resetModules();
+
+        let protect;
+        let verifyIdToken;
+        let getUser;
+        let find;
+        let findOneAndUpdate;
+
+        jest.isolateModules(() => {
+            verifyIdToken = jest.fn().mockResolvedValue({
+                uid: 'uid-google-record',
+                email: 'google-record@example.com',
+                email_verified: true,
+                firebase: { sign_in_provider: 'google.com' },
+                exp: Math.floor(Date.now() / 1000) + 3600,
+            });
+            getUser = jest.fn().mockResolvedValue({
+                email: 'google-record@example.com',
+                emailVerified: true,
+                displayName: '',
+                photoURL: '',
+                providerData: [{
+                    providerId: 'google.com',
+                    email: 'google-record@example.com',
+                    displayName: 'Google Record',
+                    photoURL: 'https://lh3.googleusercontent.com/a/record-avatar',
+                }],
+            });
+            find = jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) }));
+            findOneAndUpdate = jest.fn().mockResolvedValue({
+                _id: '507f1f77bcf86cd799439012',
+                authUid: 'uid-google-record',
+                email: 'google-record@example.com',
+                name: 'Google Record',
+                avatar: 'https://lh3.googleusercontent.com/a/record-avatar',
+                providerIds: ['google.com'],
+                isVerified: true,
+            });
+
+            jest.doMock('../config/firebase', () => ({
+                auth: () => ({ verifyIdToken, getUser }),
+            }));
+            jest.doMock('../models/User', () => ({
+                find,
+                findOneAndUpdate,
+                exists: jest.fn().mockResolvedValue(null),
+            }));
+            jest.doMock('../config/redis', () => ({
+                getRedisClient: () => null,
+                flags: { redisPrefix: 'test' },
+            }));
+
+            protect = require('../middleware/authMiddleware').protect;
+        });
+
+        const req = {
+            headers: { authorization: 'Bearer token-google-record' },
+        };
+        const next = jest.fn();
+
+        await protect(req, {}, next);
+
+        expect(getUser).toHaveBeenCalledWith('uid-google-record');
+        expect(req.authIdentity).toMatchObject({
+            displayName: 'Google Record',
+            avatar: 'https://lh3.googleusercontent.com/a/record-avatar',
+            providerIds: ['google.com'],
+        });
+        expect(findOneAndUpdate).toHaveBeenCalledWith(
+            {
+                $or: [
+                    { authUid: 'uid-google-record' },
+                    { email: 'google-record@example.com' },
+                ],
+            },
+            expect.objectContaining({
+                $setOnInsert: expect.objectContaining({
+                    avatar: 'https://lh3.googleusercontent.com/a/record-avatar',
+                    providerIds: ['google.com'],
+                }),
+            }),
+            expect.any(Object)
+        );
+        expect(next).toHaveBeenCalledWith();
+    });
 });

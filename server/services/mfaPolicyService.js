@@ -107,8 +107,8 @@ const isWebAuthnTrustedDevice = (device = null) => Boolean(
     || String(device?.webauthnCredentialIdBase64Url || '').trim()
 );
 
-const getCurrentTrustedDevice = (user = null, session = null) => {
-    const currentDeviceId = String(session?.deviceId || '').trim();
+const getCurrentTrustedDevice = (user = null, session = null, deviceId = '') => {
+    const currentDeviceId = String(deviceId || session?.deviceId || '').trim();
     if (!currentDeviceId || !Array.isArray(user?.trustedDevices)) return null;
     return user.trustedDevices.find((device) => (
         String(device?.deviceId || '').trim() === currentDeviceId
@@ -123,9 +123,9 @@ const isVerifiedAdminPasskeyDevice = (device = null) => Boolean(
     && normalizeText(device?.adminEligibility) === 'verified'
 );
 
-const isCurrentLegacyAdminPasskeyCandidate = ({ user = null, session = null } = {}) => {
+const isCurrentLegacyAdminPasskeyCandidate = ({ user = null, session = null, deviceId = '' } = {}) => {
     if (!isAdminSubject(user)) return false;
-    const device = getCurrentTrustedDevice(user, session);
+    const device = getCurrentTrustedDevice(user, session, deviceId);
     return Boolean(
         isActiveTrustedDevice(device)
         && isWebAuthnTrustedDevice(device)
@@ -234,13 +234,32 @@ const buildAllowedMethods = ({
     role = resolveRole(user),
     lowRiskBuyer = false,
     session = null,
+    deviceId = '',
     allowLegacyAdminRecovery = false,
 } = {}) => {
     const methods = [];
-    const passkeyAvailable = hasPasskey(user)
-        || (
-            allowLegacyAdminRecovery
-            && isCurrentLegacyAdminPasskeyCandidate({ user, session })
+    const currentDeviceId = String(deviceId || session?.deviceId || '').trim();
+    const passkeyAvailable = currentDeviceId
+        ? (
+            isEligiblePasskeyMfaDevice({
+                user,
+                device: getCurrentTrustedDevice(user, session, currentDeviceId),
+            })
+            || (
+                allowLegacyAdminRecovery
+                && isCurrentLegacyAdminPasskeyCandidate({
+                    user,
+                    session,
+                    deviceId: currentDeviceId,
+                })
+            )
+        )
+        : (
+            hasPasskey(user)
+            || (
+                allowLegacyAdminRecovery
+                && isCurrentLegacyAdminPasskeyCandidate({ user, session })
+            )
         );
     if (config.passkeyEnabled && passkeyAvailable) methods.push(MFA_METHODS.PASSKEY);
     if (config.totpEnabled && hasTotp(user)) methods.push(MFA_METHODS.TOTP);
@@ -266,9 +285,15 @@ const evaluateLogin = ({ user = null, context = {}, env = process.env } = {}) =>
     const adminRequired = Boolean(config.requiredForAdmins && (role === 'admin' || role === 'super_admin'));
     const sellerRequired = Boolean(config.requiredForSellers && role === 'seller');
     const policyRequired = Boolean(config.enabled && (userEnabled || adminRequired || sellerRequired || highRisk));
+    const explicitDeviceId = String(context.deviceId || '').trim();
+    const baseSession = context.session && typeof context.session === 'object' ? context.session : null;
+    const currentDeviceId = explicitDeviceId || String(baseSession?.deviceId || '').trim();
+    const effectiveSession = currentDeviceId
+        ? { ...(baseSession || {}), deviceId: currentDeviceId }
+        : baseSession;
     const satisfied = Boolean(
         policyRequired
-        && isLoginMfaSatisfied({ user, session: context.session, highRisk })
+        && isLoginMfaSatisfied({ user, session: effectiveSession, highRisk })
     );
     const mfaRequired = Boolean(policyRequired && !satisfied);
     const allowedMethods = mfaRequired
@@ -277,14 +302,14 @@ const evaluateLogin = ({ user = null, context = {}, env = process.env } = {}) =>
             config,
             role,
             lowRiskBuyer: !highRisk && role === 'buyer',
-            session: context.session,
+            session: effectiveSession,
+            deviceId: currentDeviceId,
             allowLegacyAdminRecovery: true,
         })
         : [];
     const preferredMethod = choosePreferredMethod(allowedMethods, {
         role,
-        passkeyAvailable: hasPasskey(user)
-            || isCurrentLegacyAdminPasskeyCandidate({ user, session: context.session }),
+        passkeyAvailable: allowedMethods.includes(MFA_METHODS.PASSKEY),
     });
 
     const reason = !policyRequired

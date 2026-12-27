@@ -10,11 +10,13 @@ const {
     normalizeUid,
     normalizeText,
     normalizePhone,
+    normalizeAvatarUrl,
     PHONE_REGEX,
     buildInternalAuthEmail,
     buildIdentityQuery,
     isInternalAuthEmail,
     resolveEmailVerifiedState,
+    resolveProviderIds,
 } = require('../utils/authIdentity');
 const {
     TRUSTED_DEVICE_SESSION_HEADER,
@@ -191,6 +193,8 @@ const AUTH_PROJECTION = {
     email: 1,
     authUid: 1,
     phone: 1,
+    avatar: 1,
+    providerIds: 1,
     trustedDevices: 1,
     recoveryCodeState: 1,
     isAdmin: 1,
@@ -249,6 +253,24 @@ const resolveFirebaseUserRecordPhone = (userRecord = null) => {
     const rawPhone = normalizePhone(userRecord?.phoneNumber || '');
     return PHONE_REGEX.test(rawPhone) ? rawPhone : '';
 };
+const resolveFirebaseUserRecordName = (userRecord = null) => {
+    const directName = normalizeText(userRecord?.displayName || '');
+    if (directName) return directName;
+    for (const providerEntry of Array.isArray(userRecord?.providerData) ? userRecord.providerData : []) {
+        const providerName = normalizeText(providerEntry?.displayName || '');
+        if (providerName) return providerName;
+    }
+    return '';
+};
+const resolveFirebaseUserRecordAvatar = (userRecord = null) => {
+    const directAvatar = normalizeAvatarUrl(userRecord?.photoURL || '');
+    if (directAvatar) return directAvatar;
+    for (const providerEntry of Array.isArray(userRecord?.providerData) ? userRecord.providerData : []) {
+        const providerAvatar = normalizeAvatarUrl(providerEntry?.photoURL || '');
+        if (providerAvatar) return providerAvatar;
+    }
+    return '';
+};
 const resolveDecodedTokenIdentity = async (decodedToken = null) => {
     const uid = normalizeText(decodedToken?.uid || '');
     const identity = {
@@ -256,27 +278,44 @@ const resolveDecodedTokenIdentity = async (decodedToken = null) => {
         email: normalizeEmail(decodedToken?.email || ''),
         phone: normalizePhone(decodedToken?.phone_number || ''),
         name: normalizeText(decodedToken?.name || ''),
+        avatar: normalizeAvatarUrl(decodedToken?.picture || ''),
         emailVerified: Boolean(decodedToken?.email_verified),
+        providerIds: resolveProviderIds({ authToken: decodedToken }),
     };
 
     if (identity.phone && !PHONE_REGEX.test(identity.phone)) {
         identity.phone = '';
     }
 
-    if (identity.email || !uid) {
+    const signInProvider = normalizeText(decodedToken?.firebase?.sign_in_provider || '').toLowerCase();
+    const isFederatedProvider = Boolean(signInProvider)
+        && !['password', 'phone', 'custom', 'anonymous'].includes(signInProvider);
+    const needsRecordLookup = Boolean(uid) && (
+        !identity.email
+        || (isFederatedProvider && (!identity.name || !identity.avatar))
+    );
+    if (!needsRecordLookup) {
         return identity;
     }
 
     try {
         const firebaseUserRecord = await firebaseAdmin.auth().getUser(uid);
         const fallbackEmail = resolveFirebaseUserRecordEmail(firebaseUserRecord);
+        const fallbackName = resolveFirebaseUserRecordName(firebaseUserRecord);
+        const fallbackAvatar = resolveFirebaseUserRecordAvatar(firebaseUserRecord);
+        const fallbackProviderIds = resolveProviderIds({
+            authToken: decodedToken,
+            authUser: { providerData: firebaseUserRecord?.providerData || [] },
+        });
 
         return {
             ...identity,
-            email: fallbackEmail,
+            email: identity.email || fallbackEmail,
             phone: resolveFirebaseUserRecordPhone(firebaseUserRecord) || identity.phone,
-            name: normalizeName(firebaseUserRecord?.displayName || identity.name, fallbackEmail),
+            name: identity.name || fallbackName || normalizeName('', fallbackEmail),
+            avatar: identity.avatar || fallbackAvatar,
             emailVerified: Boolean(firebaseUserRecord?.emailVerified ?? identity.emailVerified),
+            providerIds: fallbackProviderIds,
         };
     } catch (error) {
         logger.warn('auth.user_record_lookup_failed', {
@@ -476,10 +515,18 @@ const enforceUserAccountAccess = (user) => {
     // using the new requireActiveAccount middleware below.
 };
 
-const bootstrapUserRecord = async ({ decodedToken, email, authUid = '' }) => {
-    const safeUid = normalizeUid(authUid || decodedToken?.uid || '');
+const bootstrapUserRecord = async ({ decodedToken, email, authUid = '', authIdentity = null }) => {
+    const safeUid = normalizeUid(authUid || authIdentity?.uid || decodedToken?.uid || '');
     const safeEmail = normalizeEmail(email) || buildInternalAuthEmail(safeUid);
-    const safeName = normalizeName(decodedToken?.name, safeEmail);
+    const identityName = normalizeText(authIdentity?.displayName || authIdentity?.name || '');
+    const safeName = normalizeName(identityName || decodedToken?.name, safeEmail);
+    const safeAvatar = normalizeAvatarUrl(
+        authIdentity?.avatar || authIdentity?.picture || decodedToken?.picture || ''
+    );
+    const providerIds = resolveProviderIds({
+        authUser: authIdentity || {},
+        authToken: decodedToken,
+    });
     const tokenPhone = normalizePhone(decodedToken?.phone_number || '');
     const safePhone = PHONE_REGEX.test(tokenPhone) ? tokenPhone : '';
     const identityQuery = buildIdentityQuery({ email: safeEmail, authUid: safeUid });
@@ -515,6 +562,8 @@ const bootstrapUserRecord = async ({ decodedToken, email, authUid = '' }) => {
             email: safeEmail,
             ...(safeUid ? { authUid: safeUid } : {}),
             name: safeName,
+            ...(safeAvatar ? { avatar: safeAvatar } : {}),
+            ...(providerIds.length > 0 ? { providerIds } : {}),
             isVerified: safeUid
                 ? Boolean(decodedToken?.email_verified ?? true)
                 : Boolean(decodedToken?.email_verified),
@@ -803,6 +852,7 @@ const enforceCompletedLoginMfa = (req = {}) => {
                     ...(firebaseSecondFactor ? ['firebase_mfa'] : []),
                 ])),
             },
+            deviceId: extractTrustedDeviceContext(req)?.deviceId || '',
         },
     });
 
@@ -1308,6 +1358,9 @@ const buildSyntheticAuthIdentityFromSession = (session = {}) => ({
     displayName: String(session?.displayName || '').trim(),
     phoneNumber: String(session?.phoneNumber || '').trim(),
     emailVerified: Boolean(session?.emailVerified),
+    providerIds: Array.isArray(session?.providerIds)
+        ? session.providerIds.map((providerId) => String(providerId || '').trim()).filter(Boolean)
+        : [],
 });
 
 const getTokenIssuedMs = (token = {}) => {
@@ -1592,16 +1645,22 @@ const protect = asyncHandler(async (req, res, next) => {
             await enforceGlobalSessionRevocationForToken(req, decodedToken);
             const uid = normalizeUid(verifiedAccess.authUid || decodedToken?.uid || '');
             const exp = Number(decodedToken?.exp || 0);
+            const authProvider = verifiedAccess.provider || 'legacy';
             const resolvedIdentity = verifiedAccess.identity || await resolveDecodedTokenIdentity(decodedToken);
             const identityUid = normalizeUid(resolvedIdentity.uid || uid);
+            const resolvedProviderIds = Array.isArray(resolvedIdentity.providerIds) && resolvedIdentity.providerIds.length > 0
+                ? resolvedIdentity.providerIds
+                : [authProvider].filter(Boolean);
+            const resolvedAvatar = normalizeAvatarUrl(resolvedIdentity.avatar || resolvedIdentity.picture || '');
             req.authUid = uid;
-            req.authProvider = verifiedAccess.provider || 'legacy';
+            req.authProvider = authProvider;
             req.authToken = {
                 ...decodedToken,
                 email: resolvedIdentity.email,
                 name: resolvedIdentity.name,
                 phone_number: resolvedIdentity.phone,
                 email_verified: resolvedIdentity.emailVerified,
+                ...(resolvedAvatar ? { picture: resolvedAvatar } : {}),
             };
             req.authIdentity = {
                 uid: identityUid || uid,
@@ -1609,7 +1668,8 @@ const protect = asyncHandler(async (req, res, next) => {
                 displayName: resolvedIdentity.name,
                 phoneNumber: resolvedIdentity.phone,
                 emailVerified: resolvedIdentity.emailVerified,
-                providerIds: resolvedIdentity.providerIds || [req.authProvider].filter(Boolean),
+                avatar: resolvedAvatar,
+                providerIds: resolvedProviderIds,
             };
             const identityEmail = normalizeEmail(resolvedIdentity.email);
             const verifiedEmail = resolvedIdentity.emailVerified === true ? identityEmail : '';
@@ -1651,6 +1711,7 @@ const protect = asyncHandler(async (req, res, next) => {
                     decodedToken: req.authToken,
                     email: accountEmail,
                     authUid: uid,
+                    authIdentity: req.authIdentity,
                 });
                 enforceUserAccountAccess(bootstrappedUser);
                 await setCachedUser(uid, bootstrappedUser, exp);

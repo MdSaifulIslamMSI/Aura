@@ -21,6 +21,31 @@ describe('userValidators login and profile', () => {
     expect(loginSchema.safeParse({ body: { phone: '123' } }).success).toBe(false);
   });
 
+  test('login accepts bounded social avatar and provider identity hints', () => {
+    expect(() => loginSchema.parse({
+      body: {
+        email: 'a@example.com',
+        avatar: 'https://cdn.example.com/avatar.jpg',
+        providerIds: ['google.com', 'github.com'],
+      },
+    })).not.toThrow();
+    expect(() => loginSchema.parse({
+      body: { email: 'a@example.com', avatar: '', providerIds: [] },
+    })).not.toThrow();
+    expect(loginSchema.safeParse({
+      body: { email: 'a@example.com', avatar: 'not-a-url' },
+    }).success).toBe(false);
+    expect(loginSchema.safeParse({
+      body: { email: 'a@example.com', providerIds: [''] },
+    }).success).toBe(false);
+    expect(loginSchema.safeParse({
+      body: {
+        email: 'a@example.com',
+        providerIds: Array.from({ length: 17 }, (_, index) => `provider-${index}.example`),
+      },
+    }).success).toBe(false);
+  });
+
   test('profile updates require at least one field', () => {
     expect(updateProfileSchema.safeParse({ body: {} }).success).toBe(false);
     expect(() => updateProfileSchema.parse({ body: { name: 'Asha' } })).not.toThrow();
