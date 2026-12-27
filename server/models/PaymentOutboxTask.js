@@ -10,6 +10,8 @@ const paymentOutboxTaskSchema = new mongoose.Schema({
     status: { type: String, enum: ['pending', 'processing', 'done', 'failed'], default: 'pending', index: true },
     lockedAt: { type: Date, default: null },
     lockedBy: { type: String, default: null },
+    leaseToken: { type: String, default: null },
+    leaseExpiresAt: { type: Date, default: null },
 }, { timestamps: true });
 
 paymentOutboxTaskSchema.index({ status: 1, nextRunAt: 1, lockedAt: 1 });

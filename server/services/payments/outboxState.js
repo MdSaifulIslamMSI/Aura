@@ -39,6 +39,8 @@ const scheduleCaptureTask = async ({ intentId, session = null }) => {
                     nextRunAt: new Date(),
                     lockedAt: null,
                     lockedBy: null,
+                    leaseToken: null,
+                    leaseExpiresAt: null,
                 },
             },
             {

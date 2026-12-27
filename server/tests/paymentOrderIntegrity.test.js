@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const PaymentIntent = require('../models/PaymentIntent');
 const PaymentEvent = require('../models/PaymentEvent');
+const PaymentMethod = require('../models/PaymentMethod');
 const PaymentOutboxTask = require('../models/PaymentOutboxTask');
 const {
     validatePaymentIntentForOrder,
@@ -14,6 +15,8 @@ const {
     createRefundForIntent,
 } = require('../services/payments/paymentService');
 const { PAYMENT_STATUSES } = require('../services/payments/constants');
+const { runInMongoTransaction } = require('../services/payments/mongoTransaction');
+const logger = require('../utils/logger');
 
 const makeUser = async (overrides = {}) => User.create({
     name: 'Test User',
@@ -867,6 +870,222 @@ describe('Payment Order Integrity', () => {
             expect(global.fetch).not.toHaveBeenCalled();
         } finally {
             global.fetch = originalFetch;
+        }
+    });
+
+    test('confirmPaymentIntent persists intent, saved method, and deterministic event', async () => {
+        const owner = await makeUser();
+        const intent = await makeIntent({
+            userId: owner._id,
+            amount: 1999,
+            method: 'CARD',
+            status: PAYMENT_STATUSES.CREATED,
+        });
+        const originalFetch = global.fetch;
+        process.env.RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_key';
+        process.env.RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret';
+        const providerPaymentId = 'pay_confirm_atomic_1';
+        const providerMethodId = 'card_confirm_atomic_1';
+        const providerSignature = signRazorpayPayment({
+            orderId: intent.providerOrderId,
+            paymentId: providerPaymentId,
+            secret: process.env.RAZORPAY_KEY_SECRET,
+        });
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                id: providerPaymentId,
+                amount: 199900,
+                currency: 'INR',
+                status: 'captured',
+                method: 'card',
+                card: { network: 'Visa', last4: '4242' },
+                card_id: providerMethodId,
+            }),
+        });
+
+        try {
+            const result = await confirmPaymentIntent({
+                userId: owner._id,
+                intentId: intent.intentId,
+                providerPaymentId,
+                providerOrderId: intent.providerOrderId,
+                providerSignature,
+            });
+
+            expect(result).toMatchObject({
+                intentId: intent.intentId,
+                status: PAYMENT_STATUSES.CAPTURED,
+                providerMethod: expect.objectContaining({
+                    providerMethodId,
+                    last4: '4242',
+                }),
+            });
+
+            const persistedIntent = await PaymentIntent.findOne({ intentId: intent.intentId }).lean();
+            expect(persistedIntent).toMatchObject({
+                status: PAYMENT_STATUSES.CAPTURED,
+                providerPaymentId,
+                providerMethodId,
+                attemptCount: 1,
+            });
+
+            const events = await PaymentEvent.find({
+                intentId: intent.intentId,
+                type: 'intent.confirmed',
+            }).lean();
+            expect(events).toHaveLength(1);
+            expect(events[0]).toMatchObject({
+                eventId: `intent.confirmed:${intent.intentId}`,
+                processingState: 'processed',
+                payload: expect.objectContaining({
+                    providerPaymentId,
+                    status: PAYMENT_STATUSES.CAPTURED,
+                }),
+            });
+
+            const savedMethod = await PaymentMethod.findOne({
+                user: owner._id,
+                providerMethodId,
+            }).lean();
+            expect(savedMethod).toMatchObject({
+                status: 'active',
+                type: 'card',
+                last4: '4242',
+            });
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+        } finally {
+            global.fetch = originalFetch;
+        }
+    });
+
+    test('concurrent confirmations converge on one deterministic event and one saved method', async () => {
+        const owner = await makeUser();
+        const intent = await makeIntent({
+            userId: owner._id,
+            amount: 1999,
+            method: 'CARD',
+            status: PAYMENT_STATUSES.CREATED,
+        });
+        const originalFetch = global.fetch;
+        process.env.RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_key';
+        process.env.RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || 'rzp_test_secret';
+        const providerPaymentId = 'pay_confirm_concurrent_1';
+        const providerMethodId = 'card_confirm_concurrent_1';
+        const providerSignature = signRazorpayPayment({
+            orderId: intent.providerOrderId,
+            paymentId: providerPaymentId,
+            secret: process.env.RAZORPAY_KEY_SECRET,
+        });
+        global.fetch = jest.fn().mockImplementation(async () => ({
+            ok: true,
+            json: async () => ({
+                id: providerPaymentId,
+                amount: 199900,
+                currency: 'INR',
+                status: 'captured',
+                method: 'card',
+                card: { network: 'Visa', last4: '4242' },
+                card_id: providerMethodId,
+            }),
+        }));
+
+        try {
+            const results = await Promise.all([
+                confirmPaymentIntent({
+                    userId: owner._id,
+                    intentId: intent.intentId,
+                    providerPaymentId,
+                    providerOrderId: intent.providerOrderId,
+                    providerSignature,
+                }),
+                confirmPaymentIntent({
+                    userId: owner._id,
+                    intentId: intent.intentId,
+                    providerPaymentId,
+                    providerOrderId: intent.providerOrderId,
+                    providerSignature,
+                }),
+            ]);
+
+            expect(results).toHaveLength(2);
+            results.forEach((result) => {
+                expect(result).toMatchObject({
+                    intentId: intent.intentId,
+                    status: PAYMENT_STATUSES.CAPTURED,
+                });
+            });
+
+            await expect(PaymentEvent.countDocuments({
+                eventId: `intent.confirmed:${intent.intentId}`,
+            })).resolves.toBe(1);
+            await expect(PaymentMethod.countDocuments({
+                user: owner._id,
+                providerMethodId,
+            })).resolves.toBe(1);
+            const persistedIntent = await PaymentIntent.findOne({ intentId: intent.intentId }).lean();
+            expect(persistedIntent).toMatchObject({
+                status: PAYMENT_STATUSES.CAPTURED,
+                providerPaymentId,
+                attemptCount: 1,
+            });
+        } finally {
+            global.fetch = originalFetch;
+        }
+    });
+
+    test('runInMongoTransaction fails closed when transactions are required', async () => {
+        const previousRequire = process.env.TEST_REQUIRE_TRANSACTION_MONGO;
+        process.env.TEST_REQUIRE_TRANSACTION_MONGO = 'true';
+        const unsupported = new Error('Transaction numbers are only allowed on a replica set member or mongos');
+        const session = {
+            withTransaction: jest.fn(async () => { throw unsupported; }),
+            endSession: jest.fn(async () => {}),
+        };
+        const startSpy = jest.spyOn(mongoose, 'startSession').mockResolvedValueOnce(session);
+        try {
+            await expect(runInMongoTransaction(async () => 'not-run', { label: 'test.fail_closed' }))
+                .rejects.toThrow(/Transaction numbers are only allowed/);
+            expect(session.endSession).toHaveBeenCalledTimes(1);
+        } finally {
+            startSpy.mockRestore();
+            if (previousRequire === undefined) {
+                delete process.env.TEST_REQUIRE_TRANSACTION_MONGO;
+            } else {
+                process.env.TEST_REQUIRE_TRANSACTION_MONGO = previousRequire;
+            }
+        }
+    });
+
+    test('runInMongoTransaction falls back to serialized execution outside production', async () => {
+        const previousRequire = process.env.TEST_REQUIRE_TRANSACTION_MONGO;
+        delete process.env.TEST_REQUIRE_TRANSACTION_MONGO;
+        const unsupported = new Error('Transaction numbers are only allowed on a replica set member or mongos');
+        const session = {
+            withTransaction: jest.fn(async () => { throw unsupported; }),
+            endSession: jest.fn(async () => {}),
+        };
+        const startSpy = jest.spyOn(mongoose, 'startSession').mockResolvedValueOnce(session);
+        const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
+        try {
+            let receivedSession = 'unset';
+            const result = await runInMongoTransaction(async (fallbackSession) => {
+                receivedSession = fallbackSession;
+                return 'fallback-result';
+            }, { label: 'test.fallback' });
+            expect(result).toBe('fallback-result');
+            expect(receivedSession).toBeNull();
+            expect(session.endSession).toHaveBeenCalledTimes(1);
+            expect(warnSpy).toHaveBeenCalledWith(
+                'payment.transactions_unavailable',
+                expect.objectContaining({ label: 'test.fallback', fallback: 'serialized_single_process' })
+            );
+        } finally {
+            startSpy.mockRestore();
+            warnSpy.mockRestore();
+            if (previousRequire !== undefined) {
+                process.env.TEST_REQUIRE_TRANSACTION_MONGO = previousRequire;
+            }
         }
     });
 });
