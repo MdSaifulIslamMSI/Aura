@@ -9,6 +9,11 @@ const {
     updateOrderCommandRefundEntry,
     getPaymentOutboxStats,
 } = require('../services/payments/outboxState');
+const {
+    claimOutboxTask,
+    assertOutboxLeaseHeld,
+    finalizeOutboxTask,
+} = require('../services/payments/outboxLease');
 
 const makeUser = async (overrides = {}) => User.create({
     name: 'Outbox User',
@@ -206,5 +211,106 @@ describe('Payment outbox state helpers', () => {
         });
         expect(stats.taskTypes.capture.pending).toBeGreaterThanOrEqual(1);
         expect(stats.taskTypes.refund.failed).toBeGreaterThanOrEqual(1);
+    });
+
+    test('expired processing lease is taken over atomically and stale finalization is fenced', async () => {
+        const user = await makeUser();
+        const intent = await makeIntent({ userId: user._id });
+        const order = await makeOrder({ userId: user._id });
+        const staleTask = await PaymentOutboxTask.create({
+            taskType: 'refund',
+            intentId: intent.intentId,
+            payload: {
+                orderId: String(order._id),
+                requestId: 'refund_req_1',
+                amount: 499,
+                reason: 'damage',
+            },
+            status: 'processing',
+            lockedAt: new Date(Date.now() - 10 * 60 * 1000),
+            lockedBy: 'stale-worker',
+            leaseToken: 'stale-lease-token',
+            leaseExpiresAt: new Date(Date.now() - 60 * 1000),
+            retryCount: 0,
+            nextRunAt: new Date(Date.now() - 60 * 1000),
+        });
+
+        const claimed = await claimOutboxTask({ workerId: 'fresh-worker' });
+        expect(String(claimed._id)).toBe(String(staleTask._id));
+        expect(claimed.lockedBy).toBe('fresh-worker');
+        expect(claimed.leaseToken).toBeTruthy();
+        expect(claimed.leaseToken).not.toBe('stale-lease-token');
+        expect(new Date(claimed.leaseExpiresAt).getTime()).toBeGreaterThan(Date.now());
+
+        await expect(finalizeOutboxTask({
+            taskId: staleTask._id,
+            leaseToken: 'stale-lease-token',
+            update: { status: 'done', lastError: '' },
+        })).resolves.toBe(false);
+        await expect(assertOutboxLeaseHeld({
+            taskId: staleTask._id,
+            leaseToken: 'stale-lease-token',
+        })).resolves.toBe(false);
+        await expect(assertOutboxLeaseHeld({
+            taskId: staleTask._id,
+            leaseToken: claimed.leaseToken,
+        })).resolves.toBe(true);
+        await expect(PaymentOutboxTask.findById(staleTask._id).lean()).resolves.toMatchObject({
+            status: 'processing',
+            lockedBy: 'fresh-worker',
+            leaseToken: claimed.leaseToken,
+        });
+
+        await expect(finalizeOutboxTask({
+            taskId: staleTask._id,
+            leaseToken: claimed.leaseToken,
+            update: { status: 'done', lastError: '' },
+        })).resolves.toBe(true);
+        await expect(PaymentOutboxTask.findById(staleTask._id).lean()).resolves.toMatchObject({
+            status: 'done',
+            lockedAt: null,
+            lockedBy: null,
+            leaseToken: null,
+            leaseExpiresAt: null,
+        });
+    });
+
+    test('runOutboxCycle reclaims an expired processing task and completes it', async () => {
+        const { runOutboxCycle } = require('../services/payments/paymentService');
+        const user = await makeUser();
+        const intent = await makeIntent({ userId: user._id });
+        const order = await makeOrder({ userId: user._id });
+        await Order.updateOne(
+            { _id: order._id, 'commandCenter.refunds.requestId': 'refund_req_1' },
+            { $set: { 'commandCenter.refunds.$.status': 'processed' } }
+        );
+        const task = await PaymentOutboxTask.create({
+            taskType: 'refund',
+            intentId: intent.intentId,
+            payload: {
+                orderId: String(order._id),
+                requestId: 'refund_req_1',
+                amount: 499,
+                reason: 'damage',
+            },
+            status: 'processing',
+            lockedAt: new Date(Date.now() - 10 * 60 * 1000),
+            lockedBy: 'crashed-worker',
+            leaseToken: 'crashed-lease',
+            leaseExpiresAt: new Date(Date.now() - 60 * 1000),
+            retryCount: 0,
+            nextRunAt: new Date(Date.now() - 60 * 1000),
+        });
+
+        await runOutboxCycle();
+
+        await expect(PaymentOutboxTask.findById(task._id).lean()).resolves.toMatchObject({
+            status: 'done',
+            lastError: '',
+            lockedAt: null,
+            lockedBy: null,
+            leaseToken: null,
+            leaseExpiresAt: null,
+        });
     });
 });

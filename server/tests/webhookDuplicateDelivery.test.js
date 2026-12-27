@@ -62,7 +62,7 @@ describe('webhook duplicate delivery resilience', () => {
         jest.restoreAllMocks();
     });
 
-    test('concurrent deliveries of the same event both resolve with exactly one processed', async () => {
+    test('concurrent deliveries of the same event process exactly once and resolve retryably', async () => {
         const user = await makeUser();
         const intent = await makeIntent({ userId: user._id });
 
@@ -88,20 +88,152 @@ describe('webhook duplicate delivery resilience', () => {
             processRazorpayWebhook({ signature: 'sig', rawBody }),
         ]);
 
-        // Before the fix, the losing insert surfaced an E11000 500 to the
-        // provider, triggering pointless retries.
-        expect(first.status).toBe('fulfilled');
-        expect(second.status).toBe('fulfilled');
+        // The winning delivery processes. The losing delivery either sees a
+        // live claim (retryable 503 busy) or the already-processed event
+        // (deduped); either way it never gets an E11000 500 or double-applies.
+        const fulfilled = [first, second]
+            .filter((result) => result.status === 'fulfilled')
+            .map((result) => result.value);
+        const rejected = [first, second].filter((result) => result.status === 'rejected');
 
-        const results = [first.value, second.value];
-        expect(results.filter((result) => result.deduped === false)).toHaveLength(1);
-        expect(results.filter((result) => result.deduped === true)).toHaveLength(1);
+        expect(fulfilled.filter((result) => result.deduped === false)).toHaveLength(1);
+        expect(fulfilled.filter((result) => result.deduped === true).length + rejected.length).toBe(1);
+        if (rejected.length === 1) {
+            expect(rejected[0].reason).toMatchObject({
+                statusCode: 503,
+                message: expect.stringMatching(/already being processed/i),
+            });
+        }
 
         const events = await PaymentEvent.find({ eventId: eventPayload.id }).lean();
         expect(events).toHaveLength(1);
+        expect(events[0]).toMatchObject({
+            processingState: 'processed',
+            leaseToken: '',
+        });
 
         const refreshedIntent = await PaymentIntent.findById(intent._id).lean();
         expect(refreshedIntent.status).toBe(PAYMENT_STATUSES.CAPTURED);
+
+        const retried = await processRazorpayWebhook({ signature: 'sig', rawBody });
+        expect(retried).toMatchObject({ received: true, deduped: true });
+        await expect(PaymentEvent.countDocuments({ eventId: eventPayload.id })).resolves.toBe(1);
+    });
+
+    test('live claim lease rejects duplicate delivery as busy and expired lease is taken over', async () => {
+        const user = await makeUser();
+        const intent = await makeIntent({ userId: user._id });
+
+        const eventPayload = {
+            id: `evt_dup_lease_${Date.now()}`,
+            event: 'payment.captured',
+            payload: {
+                payment: {
+                    entity: {
+                        id: 'pay_dup_lease_1',
+                        order_id: intent.providerOrderId,
+                        status: 'captured',
+                        amount: 1999,
+                    },
+                },
+            },
+        };
+        mockParseWebhook.mockReturnValue(eventPayload);
+        const rawBody = JSON.stringify(eventPayload);
+
+        await PaymentEvent.create({
+            eventId: eventPayload.id,
+            intentId: intent.intentId,
+            source: 'webhook',
+            type: 'payment.captured',
+            processingState: 'received',
+            payloadHash: 'hash_live_claim',
+            payload: eventPayload,
+            receivedAt: new Date(),
+            claimedAt: new Date(),
+            leaseToken: 'live-claim-lease',
+            leaseExpiresAt: new Date(Date.now() + 60 * 1000),
+            processingAttempts: 1,
+        });
+
+        await expect(processRazorpayWebhook({ signature: 'sig', rawBody })).rejects.toMatchObject({
+            statusCode: 503,
+            message: expect.stringMatching(/already being processed/i),
+        });
+        await expect(PaymentIntent.findById(intent._id).lean()).resolves.toMatchObject({
+            status: PAYMENT_STATUSES.AUTHORIZED,
+        });
+        await expect(PaymentEvent.findOne({ eventId: eventPayload.id }).lean()).resolves.toMatchObject({
+            processingState: 'received',
+            leaseToken: 'live-claim-lease',
+        });
+
+        await PaymentEvent.updateOne(
+            { eventId: eventPayload.id },
+            { $set: { leaseExpiresAt: new Date(Date.now() - 1000) } }
+        );
+
+        const processed = await processRazorpayWebhook({ signature: 'sig', rawBody });
+        expect(processed).toMatchObject({
+            received: true,
+            deduped: false,
+            intentId: intent.intentId,
+        });
+        await expect(PaymentIntent.findById(intent._id).lean()).resolves.toMatchObject({
+            status: PAYMENT_STATUSES.CAPTURED,
+        });
+        const event = await PaymentEvent.findOne({ eventId: eventPayload.id }).lean();
+        expect(event).toMatchObject({
+            processingState: 'processed',
+            leaseToken: '',
+            processingAttempts: 2,
+        });
+    });
+
+    test('failed processing releases the claim so provider retry can complete', async () => {
+        const user = await makeUser();
+        const intent = await makeIntent({ userId: user._id });
+
+        const eventPayload = {
+            id: `evt_dup_failure_${Date.now()}`,
+            event: 'payment.captured',
+            payload: {
+                payment: {
+                    entity: {
+                        id: 'pay_dup_failure_1',
+                        order_id: intent.providerOrderId,
+                        status: 'captured',
+                        amount: 1999,
+                    },
+                },
+            },
+        };
+        mockParseWebhook.mockReturnValue(eventPayload);
+        const rawBody = JSON.stringify(eventPayload);
+
+        const finalizeSpy = jest.spyOn(PaymentEvent, 'updateOne').mockImplementationOnce(() => {
+            throw new Error('simulated webhook finalize failure');
+        });
+        await expect(processRazorpayWebhook({ signature: 'sig', rawBody }))
+            .rejects.toThrow('simulated webhook finalize failure');
+        finalizeSpy.mockRestore();
+
+        await expect(PaymentEvent.countDocuments({ eventId: eventPayload.id })).resolves.toBe(0);
+
+        const retried = await processRazorpayWebhook({ signature: 'sig', rawBody });
+        expect(retried).toMatchObject({
+            received: true,
+            deduped: false,
+            intentId: intent.intentId,
+        });
+        await expect(PaymentIntent.findById(intent._id).lean()).resolves.toMatchObject({
+            status: PAYMENT_STATUSES.CAPTURED,
+        });
+        const event = await PaymentEvent.findOne({ eventId: eventPayload.id }).lean();
+        expect(event).toMatchObject({
+            processingState: 'processed',
+            leaseToken: '',
+        });
     });
 });
 

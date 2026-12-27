@@ -14,6 +14,11 @@ const paymentEventSchema = new mongoose.Schema({
     payloadHash: { type: String, required: true },
     payload: { type: mongoose.Schema.Types.Mixed, default: {} },
     receivedAt: { type: Date, required: true, default: Date.now },
+    // Claim-before-effect lease fields for webhook events (additive, no index change).
+    claimedAt: { type: Date, default: null },
+    leaseToken: { type: String, default: '' },
+    leaseExpiresAt: { type: Date, default: null },
+    processingAttempts: { type: Number, default: 0, min: 0 },
 }, { timestamps: true });
 
 paymentEventSchema.index({ intentId: 1, receivedAt: -1 });

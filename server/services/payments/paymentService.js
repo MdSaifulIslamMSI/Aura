@@ -60,6 +60,17 @@ const {
     getRefundEntryStatus,
     getPaymentOutboxStats,
 } = require('./outboxState');
+const { runInMongoTransaction } = require('./mongoTransaction');
+const {
+    claimWebhookEvent,
+    finalizeWebhookClaim,
+    releaseWebhookClaim,
+} = require('./webhookEventClaim');
+const {
+    claimOutboxTask,
+    assertOutboxLeaseHeld,
+    finalizeOutboxTask,
+} = require('./outboxLease');
 const {
     getNetbankingBankCatalog,
     lookupNetbankingBankName,
@@ -86,9 +97,10 @@ const appendPaymentEvent = async ({
     source,
     type,
     payload,
+    session = null,
 }) => {
     const payloadHash = hashPayload(payload);
-    return PaymentEvent.create({
+    const doc = {
         eventId,
         intentId,
         source,
@@ -96,25 +108,18 @@ const appendPaymentEvent = async ({
         payloadHash,
         payload,
         receivedAt: new Date(),
-    });
+    };
+    if (!session) {
+        return PaymentEvent.create(doc);
+    }
+    const [created] = await PaymentEvent.create([doc], { session });
+    return created;
 };
 
 const isDuplicateEventKeyError = (error) => (
     error?.code === 11000
     || (Array.isArray(error?.writeErrors) && error.writeErrors.some((entry) => entry?.code === 11000))
 );
-
-// Webhook deliveries can race past the findOne dedupe check: the unique
-// eventId index is the authoritative dedupe, so treat the losing insert as
-// deduped instead of surfacing a 500 that triggers a pointless provider retry.
-const recordWebhookEvent = async (doc) => {
-    try {
-        return await PaymentEvent.create(doc);
-    } catch (error) {
-        if (isDuplicateEventKeyError(error)) return null;
-        throw error;
-    }
-};
 
 const ensurePaymentsEnabled = async () => {
     if (!flags.paymentsEnabled) {
@@ -950,16 +955,20 @@ const markChallengeVerified = async ({ userId, userPhone, intentId, challengeTok
     };
 };
 
-const assertIntentNotLinkedToCancelledOrder = async (intent) => {
+const withSessionOptions = (session, options = {}) => (session ? { ...options, session } : options);
+
+const assertIntentNotLinkedToCancelledOrder = async (intent, session = null) => {
     if (!intent?.order) return;
 
-    const cancelledOrder = await Order.findOne({
+    const query = Order.findOne({
         _id: intent.order,
         $or: [
             { orderStatus: 'cancelled' },
             { cancelledAt: { $exists: true, $ne: null } },
         ],
-    }).select('_id').lean();
+    }).select('_id');
+    if (session) query.session(session);
+    const cancelledOrder = await query.lean();
 
     if (cancelledOrder) {
         throw new AppError('Cannot confirm payment for a cancelled order', 409);
@@ -1189,96 +1198,164 @@ const confirmPaymentIntent = async ({
         }
     }
 
-    intent.providerPaymentId = cleanPaymentId;
-    intent.providerMethodId = methodInfo.providerMethodId || '';
-    intent.providerBaseAmount = amountInfo.baseAmount;
-    intent.providerBaseCurrency = amountInfo.baseCurrency || '';
-    intent.status = nextStatus;
-    intent.authorizedAt = new Date();
-    if (nextStatus === PAYMENT_STATUSES.CAPTURED) {
-        intent.capturedAt = new Date();
-    }
-    intent.attemptCount = Number(intent.attemptCount || 0) + 1;
-
-    setSecurityState(intent, {
-        failedConfirmAttempts: 0,
-        lastConfirmFailedAt: null,
-        lastConfirmFailureReason: '',
-        lockedUntil: null,
-    });
-    intent.metadata = {
-        ...(intent.metadata || {}),
-        providerMethodSnapshot: methodInfo,
-        providerSettlement: {
-            amount: amountInfo.baseAmount,
-            currency: amountInfo.baseCurrency || '',
-            international: Boolean(amountInfo.international),
+    const confirmedEventId = `intent.confirmed:${intent.intentId}`;
+    const confirmedEventPayload = {
+        providerPaymentId: cleanPaymentId,
+        providerOrderId: cleanOrderId,
+        status: nextStatus,
+        amount: amountInfo.amount,
+        currency: amountInfo.currency,
+        settlementAmount: amountInfo.baseAmount,
+        settlementCurrency: amountInfo.baseCurrency || '',
+        securityLayer: {
+            maxAttempts: PAYMENT_SECURITY_MAX_CONFIRM_ATTEMPTS,
+            maxFailures: PAYMENT_SECURITY_MAX_CONFIRM_FAILURES,
         },
     };
-    intent.markModified('metadata');
-    await intent.save();
 
-    if (flags.paymentSavedMethodsEnabled && methodInfo.providerMethodId) {
-        await PaymentMethod.updateOne(
-            {
-                user: userId,
-                providerMethodId: methodInfo.providerMethodId,
+    const executeConfirmTransaction = () => runInMongoTransaction(async (session) => {
+        const currentQuery = PaymentIntent.findOne({ _id: intent._id, user: userId });
+        if (session) currentQuery.session(session);
+        const current = await currentQuery;
+        if (!current) throw new AppError('Payment intent not found', 404);
+
+        // Re-check order cancellation inside the atomic boundary: the order may
+        // have been cancelled while the provider verification call was in flight.
+        await assertIntentNotLinkedToCancelledOrder(current, session);
+
+        if ([PAYMENT_STATUSES.AUTHORIZED, PAYMENT_STATUSES.CAPTURED].includes(current.status)) {
+            if (current.providerPaymentId && current.providerPaymentId !== cleanPaymentId) {
+                throw new AppError('Payment intent already confirmed with a different payment reference', 409);
+            }
+            return { intent: current, replayed: true };
+        }
+
+        const confirmedAt = new Date();
+        const preconditionStatus = current.status;
+        const securityLayer = {
+            ...buildSecurityState(current),
+            failedConfirmAttempts: 0,
+            lastConfirmFailedAt: null,
+            lastConfirmFailureReason: '',
+            lockedUntil: null,
+        };
+        const metadata = {
+            ...(current.metadata || {}),
+            providerMethodSnapshot: methodInfo,
+            providerSettlement: {
+                amount: amountInfo.baseAmount,
+                currency: amountInfo.baseCurrency || '',
+                international: Boolean(amountInfo.international),
             },
-            {
-                $set: {
-                    user: userId,
-                    provider: provider.name,
-                    providerMethodId: methodInfo.providerMethodId,
-                    type: methodInfo.type,
-                    brand: methodInfo.brand,
-                    last4: methodInfo.last4,
-                    status: 'active',
-                    metadata: methodInfo.bankCode ? {
-                        bankCode: methodInfo.bankCode,
-                        bankName: methodInfo.bankName || methodInfo.brand || '',
-                        enrollmentSource: 'checkout',
-                    } : {},
-                },
-                $setOnInsert: {
-                    fingerprintHash: hashPayload(`${methodInfo.type}|${methodInfo.brand}|${methodInfo.last4}|${methodInfo.providerMethodId}`),
-                    isDefault: false,
-                },
+            securityLayer,
+        };
+        const mutation = {
+            $set: {
+                providerPaymentId: cleanPaymentId,
+                providerMethodId: methodInfo.providerMethodId || '',
+                providerBaseAmount: amountInfo.baseAmount,
+                providerBaseCurrency: amountInfo.baseCurrency || '',
+                status: nextStatus,
+                authorizedAt: confirmedAt,
+                ...(nextStatus === PAYMENT_STATUSES.CAPTURED ? { capturedAt: confirmedAt } : {}),
+                metadata,
             },
-            { upsert: true }
+            $inc: { attemptCount: 1 },
+        };
+
+        const updatedQuery = PaymentIntent.findOneAndUpdate(
+            { _id: current._id, user: userId, status: preconditionStatus },
+            mutation,
+            { returnDocument: 'after', ...(session ? { session } : {}) }
         );
+        let updated = await updatedQuery;
+        if (!updated) {
+            const freshQuery = PaymentIntent.findById(current._id);
+            if (session) freshQuery.session(session);
+            const fresh = await freshQuery;
+            if (fresh && [PAYMENT_STATUSES.AUTHORIZED, PAYMENT_STATUSES.CAPTURED].includes(fresh.status)) {
+                if (fresh.providerPaymentId && fresh.providerPaymentId !== cleanPaymentId) {
+                    throw new AppError('Payment intent already confirmed with a different payment reference', 409);
+                }
+                return { intent: fresh, replayed: true };
+            }
+            throw new AppError('Payment intent state changed concurrently. Please retry confirmation.', 409);
+        }
+
+        if (flags.paymentSavedMethodsEnabled && methodInfo.providerMethodId) {
+            const methodQuery = PaymentMethod.updateOne(
+                {
+                    user: userId,
+                    providerMethodId: methodInfo.providerMethodId,
+                },
+                {
+                    $set: {
+                        user: userId,
+                        provider: provider.name,
+                        providerMethodId: methodInfo.providerMethodId,
+                        type: methodInfo.type,
+                        brand: methodInfo.brand,
+                        last4: methodInfo.last4,
+                        status: 'active',
+                        metadata: methodInfo.bankCode ? {
+                            bankCode: methodInfo.bankCode,
+                            bankName: methodInfo.bankName || methodInfo.brand || '',
+                            enrollmentSource: 'checkout',
+                        } : {},
+                    },
+                    $setOnInsert: {
+                        fingerprintHash: hashPayload(`${methodInfo.type}|${methodInfo.brand}|${methodInfo.last4}|${methodInfo.providerMethodId}`),
+                        isDefault: false,
+                    },
+                },
+                { upsert: true }
+            );
+            if (session) methodQuery.session(session);
+            await methodQuery;
+        }
+
+        await appendPaymentEvent({
+            eventId: confirmedEventId,
+            intentId,
+            source: 'api',
+            type: 'intent.confirmed',
+            payload: confirmedEventPayload,
+            session,
+        });
+
+        return { intent: updated, replayed: false };
+    }, { label: 'payment.confirm' });
+
+    let confirmOutcome;
+    try {
+        confirmOutcome = await executeConfirmTransaction();
+    } catch (error) {
+        if (!isDuplicateEventKeyError(error)) throw error;
+        const currentQuery = PaymentIntent.findById(intent._id);
+        const current = await currentQuery;
+        if (current && [PAYMENT_STATUSES.AUTHORIZED, PAYMENT_STATUSES.CAPTURED].includes(current.status)) {
+            if (current.providerPaymentId && current.providerPaymentId !== cleanPaymentId) {
+                throw new AppError('Payment intent already confirmed with a different payment reference', 409);
+            }
+            confirmOutcome = { intent: current, replayed: true };
+        } else {
+            confirmOutcome = await executeConfirmTransaction();
+        }
     }
 
-    await appendPaymentEvent({
-        intentId,
-        source: 'api',
-        type: 'intent.confirmed',
-        payload: {
-            providerPaymentId: cleanPaymentId,
-            providerOrderId: cleanOrderId,
-            status: nextStatus,
-            amount: amountInfo.amount,
-            currency: amountInfo.currency,
-            settlementAmount: amountInfo.baseAmount,
-            settlementCurrency: amountInfo.baseCurrency || '',
-            securityLayer: {
-                maxAttempts: PAYMENT_SECURITY_MAX_CONFIRM_ATTEMPTS,
-                maxFailures: PAYMENT_SECURITY_MAX_CONFIRM_FAILURES,
-            },
-        },
-    });
-
+    const confirmedIntent = confirmOutcome.intent;
     return {
-        intentId: intent.intentId,
-        status: intent.status,
-        authorizedAt: intent.authorizedAt,
-        riskDecision: intent.riskSnapshot?.decision || 'allow',
-        providerMethod: methodInfo,
-        baseAmount: Number(intent.baseAmount ?? intent.settlementAmount ?? 0),
-        baseCurrency: intent.baseCurrency || intent.settlementCurrency || 'INR',
-        displayAmount: getIntentPresentmentAmount(intent),
-        displayCurrency: getIntentPresentmentCurrency(intent),
-        settlementAmount: getIntentSettlementAmount(intent),
-        settlementCurrency: getIntentSettlementCurrency(intent),
+        intentId: confirmedIntent.intentId,
+        status: confirmedIntent.status,
+        authorizedAt: confirmedIntent.authorizedAt,
+        riskDecision: confirmedIntent.riskSnapshot?.decision || 'allow',
+        providerMethod: confirmedIntent.metadata?.providerMethodSnapshot || methodInfo,
+        baseAmount: Number(confirmedIntent.baseAmount ?? confirmedIntent.settlementAmount ?? 0),
+        baseCurrency: confirmedIntent.baseCurrency || confirmedIntent.settlementCurrency || 'INR',
+        displayAmount: getIntentPresentmentAmount(confirmedIntent),
+        displayCurrency: getIntentPresentmentCurrency(confirmedIntent),
+        settlementAmount: getIntentSettlementAmount(confirmedIntent),
+        settlementCurrency: getIntentSettlementCurrency(confirmedIntent),
     };
 };
 
@@ -1521,7 +1598,7 @@ const buildProviderSettlementFields = (intent) => {
     };
 };
 
-const applyOrderPaymentCapture = async (intent) => {
+const applyOrderPaymentCapture = async (intent, session = null) => {
     if (!intent?.order) return false;
 
     const result = await Order.updateOne(
@@ -1539,7 +1616,8 @@ const applyOrderPaymentCapture = async (intent) => {
                 paidAt: intent.capturedAt || new Date(),
                 ...buildProviderSettlementFields(intent),
             },
-        }
+        },
+        withSessionOptions(session)
     );
     return result?.matchedCount === undefined ? true : result.matchedCount === 1;
 };
@@ -1591,10 +1669,10 @@ const releaseCaptureLock = async ({ intentId, lockId }) => {
     );
 };
 
-const ensureCancelledCaptureRefund = async (intent) => {
+const ensureCancelledCaptureRefund = async (intent, session = null) => {
     if (!intent?.order) return false;
 
-    const cancelledOrder = await findCancelledOrderForIntent(intent);
+    const cancelledOrder = await findCancelledOrderForIntent(intent, session);
     if (!cancelledOrder) return false;
 
     const currentPaymentState = String(cancelledOrder.paymentState || '');
@@ -1618,16 +1696,19 @@ const ensureCancelledCaptureRefund = async (intent) => {
                 isPaid: false,
                 paidAt: null,
             },
-        }
+        },
+        withSessionOptions(session)
     );
 
     if (!cancelledOrder.refundSummary?.fullyRefunded) {
         const requestId = `capture-after-cancel:${intent.intentId}`;
-        const existingTask = await PaymentOutboxTask.findOne({
+        const existingTaskQuery = PaymentOutboxTask.findOne({
             taskType: 'refund',
             intentId: intent.intentId,
             'payload.requestId': requestId,
-        }).lean();
+        });
+        if (session) existingTaskQuery.session(session);
+        const existingTask = await existingTaskQuery.lean();
         if (!existingTask) {
             await scheduleRefundTask({
                 intentId: intent.intentId,
@@ -1636,6 +1717,7 @@ const ensureCancelledCaptureRefund = async (intent) => {
                 reason: 'order_cancelled_after_capture',
                 orderId: intent.order,
                 requestId,
+                session,
             });
         }
     }
@@ -1643,31 +1725,33 @@ const ensureCancelledCaptureRefund = async (intent) => {
     return true;
 };
 
-const reconcileCapturedOrder = async (intent) => {
+const reconcileCapturedOrder = async (intent, session = null) => {
     if (!intent?.order) return false;
 
-    const order = await Order.findById(intent.order)
-        .select('isPaid paymentState orderStatus cancelledAt')
-        .lean();
+    const orderQuery = Order.findById(intent.order)
+        .select('isPaid paymentState orderStatus cancelledAt');
+    if (session) orderQuery.session(session);
+    const order = await orderQuery.lean();
     if (!order) return false;
 
     const isCancelled = order.orderStatus === 'cancelled'
         || Boolean(order.cancelledAt);
-    if (isCancelled) return ensureCancelledCaptureRefund(intent);
+    if (isCancelled) return ensureCancelledCaptureRefund(intent, session);
     if (order.isPaid && order.paymentState === PAYMENT_STATUSES.CAPTURED) return false;
     if ([PAYMENT_STATUSES.PARTIALLY_REFUNDED, PAYMENT_STATUSES.REFUNDED].includes(order.paymentState)) {
         return false;
     }
 
-    const applied = await applyOrderPaymentCapture(intent);
+    const applied = await applyOrderPaymentCapture(intent, session);
     if (applied) return false;
 
-    const currentOrder = await Order.findById(intent.order)
-        .select('orderStatus cancelledAt paymentState')
-        .lean();
+    const currentOrderQuery = Order.findById(intent.order)
+        .select('orderStatus cancelledAt paymentState');
+    if (session) currentOrderQuery.session(session);
+    const currentOrder = await currentOrderQuery.lean();
     if (!currentOrder) return false;
     if (currentOrder.orderStatus === 'cancelled' || currentOrder.cancelledAt) {
-        return ensureCancelledCaptureRefund(intent);
+        return ensureCancelledCaptureRefund(intent, session);
     }
     if ([PAYMENT_STATUSES.PARTIALLY_REFUNDED, PAYMENT_STATUSES.REFUNDED].includes(currentOrder.paymentState)) {
         return false;
@@ -2591,16 +2675,30 @@ const shouldSuppressUnsafeWebhookMutations = async () => {
     }
 };
 
-const findCancelledOrderForIntent = async (intent) => {
+const findCancelledOrderForIntent = async (intent, session = null) => {
     if (!intent?.order) return null;
 
-    return Order.findOne({
+    const query = Order.findOne({
         _id: intent.order,
         $or: [
             { orderStatus: 'cancelled' },
             { cancelledAt: { $exists: true, $ne: null } },
         ],
-    }).select('_id orderStatus cancelledAt paymentState refundSummary').lean();
+    }).select('_id orderStatus cancelledAt paymentState refundSummary');
+    if (session) query.session(session);
+    return query.lean();
+};
+
+const replayWebhookEventSideEffects = async ({ existingEvent, parsedEvent }) => {
+    if (!existingEvent) return;
+    if (existingEvent.type === 'payment.captured') {
+        const existingIntent = await PaymentIntent.findOne({ intentId: existingEvent.intentId });
+        if (existingIntent) await reconcileCapturedOrder(existingIntent);
+    }
+    if (existingEvent.type === 'refund.processed') {
+        const existingIntent = await PaymentIntent.findOne({ intentId: existingEvent.intentId });
+        if (existingIntent) await applyRefundWebhookToOrder({ intent: existingIntent, parsedEvent });
+    }
 };
 
 const processProviderWebhook = async ({ gatewayId, signature, rawBody }) => {
@@ -2612,6 +2710,7 @@ const processProviderWebhook = async ({ gatewayId, signature, rawBody }) => {
 
     const parsed = provider.parseWebhook(rawBody);
     const parsedEvent = extractWebhookIdentifiers(parsed);
+    const parsedPayloadHash = hashPayload(parsed);
 
     const existing = await PaymentEvent.findOne({ eventId: parsedEvent.eventId }).lean();
     const replaySuppressed = Boolean(
@@ -2621,15 +2720,9 @@ const processProviderWebhook = async ({ gatewayId, signature, rawBody }) => {
     const replayCancellationCompensation = Boolean(
         existing?.payload?.processingMeta?.reason === 'order_cancelled'
     );
-    if (existing && !replaySuppressed && !replayCancellationCompensation) {
-        if (existing.type === 'payment.captured') {
-            const existingIntent = await PaymentIntent.findOne({ intentId: existing.intentId });
-            if (existingIntent) await reconcileCapturedOrder(existingIntent);
-        }
-        if (existing.type === 'refund.processed') {
-            const existingIntent = await PaymentIntent.findOne({ intentId: existing.intentId });
-            if (existingIntent) await applyRefundWebhookToOrder({ intent: existingIntent, parsedEvent });
-        }
+    const replayableExisting = replaySuppressed || replayCancellationCompensation;
+    if (existing && !replayableExisting && existing.processingState !== 'received') {
+        await replayWebhookEventSideEffects({ existingEvent: existing, parsedEvent });
         return { received: true, deduped: true };
     }
 
@@ -2655,34 +2748,66 @@ const processProviderWebhook = async ({ gatewayId, signature, rawBody }) => {
         parsedEvent,
     });
 
-    const currentStatus = intent.status;
-    const mapped = mapWebhookEventToPaymentStatus({
-        eventType: parsedEvent.eventType,
-        currentStatus,
-        purpose: String(intent.metadata?.purpose || ''),
+    // Claim-before-effect: insert/lease the unique event row before any
+    // payment/order mutation. Effects below only run while holding this lease,
+    // and the lease token fences finalization so a stale worker cannot write.
+    const claim = await claimWebhookEvent({
+        eventId: parsedEvent.eventId,
+        intentId: intent.intentId,
+        type: parsedEvent.eventType,
+        payloadHash: parsedPayloadHash,
+        payload: parsed,
     });
-    const validTransition = canTransitionPaymentStatus({
-        currentStatus,
-        targetStatus: mapped,
-    });
+    if (claim.status === 'deduped') {
+        await replayWebhookEventSideEffects({ existingEvent: claim.event, parsedEvent });
+        return { received: true, deduped: true };
+    }
+    if (claim.status === 'busy' || !claim.event) {
+        throw new AppError('Payment webhook event is already being processed. Retry shortly.', 503);
+    }
 
-    if (!validTransition) {
-        logger.warn('payment.webhook_transition_discarded', {
-            eventId: parsedEvent.eventId,
+    const claimEvent = claim.event;
+    const leaseToken = claim.leaseToken;
+    const replay = Boolean(claim.replay);
+    const restorePrevious = replay ? claim.previous : null;
+    let claimFinalized = false;
+
+    const finalizeStandaloneClaim = async (processingState, payload) => {
+        const finalized = await finalizeWebhookClaim({
+            event: claimEvent,
+            leaseToken,
+            processingState,
+            payload,
+            payloadHash: hashPayload(payload),
+        });
+        if (!finalized) {
+            throw new AppError('Payment webhook claim lease was lost before completion. Retry shortly.', 503);
+        }
+        claimFinalized = true;
+    };
+
+    try {
+        const currentStatus = intent.status;
+        const mapped = mapWebhookEventToPaymentStatus({
             eventType: parsedEvent.eventType,
-            intentId: intent.intentId,
+            currentStatus,
+            purpose: String(intent.metadata?.purpose || ''),
+        });
+        const validTransition = canTransitionPaymentStatus({
             currentStatus,
             targetStatus: mapped,
         });
 
-        await recordWebhookEvent({
-            eventId: parsedEvent.eventId,
-            intentId: intent.intentId,
-            source: 'webhook',
-            type: parsedEvent.eventType,
-            processingState: 'discarded',
-            payloadHash: hashPayload(parsed),
-            payload: {
+        if (!validTransition) {
+            logger.warn('payment.webhook_transition_discarded', {
+                eventId: parsedEvent.eventId,
+                eventType: parsedEvent.eventType,
+                intentId: intent.intentId,
+                currentStatus,
+                targetStatus: mapped,
+            });
+
+            await finalizeStandaloneClaim('discarded', {
                 ...parsed,
                 processingMeta: {
                     discarded: true,
@@ -2690,36 +2815,27 @@ const processProviderWebhook = async ({ gatewayId, signature, rawBody }) => {
                     currentStatus,
                     targetStatus: mapped,
                 },
-            },
-            receivedAt: new Date(),
-        });
+            });
 
-        return {
-            received: true,
-            deduped: false,
-            intentId: intent.intentId,
-            discarded: true,
-            reason: 'invalid_status_transition',
-        };
-    }
+            return {
+                received: true,
+                deduped: false,
+                intentId: intent.intentId,
+                discarded: true,
+                reason: 'invalid_status_transition',
+            };
+        }
 
-    if (await shouldSuppressUnsafeWebhookMutations()) {
-        logger.warn('payment.webhook_mutation_suppressed_by_emergency', {
-            eventId: parsedEvent.eventId,
-            eventType: parsedEvent.eventType,
-            intentId: intent.intentId,
-            currentStatus,
-            targetStatus: mapped,
-        });
+        if (await shouldSuppressUnsafeWebhookMutations()) {
+            logger.warn('payment.webhook_mutation_suppressed_by_emergency', {
+                eventId: parsedEvent.eventId,
+                eventType: parsedEvent.eventType,
+                intentId: intent.intentId,
+                currentStatus,
+                targetStatus: mapped,
+            });
 
-        await recordWebhookEvent({
-            eventId: parsedEvent.eventId,
-            intentId: intent.intentId,
-            source: 'webhook',
-            type: parsedEvent.eventType,
-            processingState: 'suppressed',
-            payloadHash: hashPayload(parsed),
-            payload: {
+            await finalizeStandaloneClaim('suppressed', {
                 ...parsed,
                 processingMeta: {
                     suppressed: true,
@@ -2727,223 +2843,218 @@ const processProviderWebhook = async ({ gatewayId, signature, rawBody }) => {
                     currentStatus,
                     targetStatus: mapped,
                 },
-            },
-            receivedAt: new Date(),
-        });
-
-        return {
-            received: true,
-            deduped: false,
-            intentId: intent.intentId,
-            suppressed: true,
-            reason: 'emergency_payment_mutations_disabled',
-        };
-    }
-
-    const captureEvent = parsedEvent.eventType === 'payment.captured'
-        && mapped === PAYMENT_STATUSES.CAPTURED;
-    let cancelledOrderForCapture = null;
-    if (captureEvent) {
-        cancelledOrderForCapture = await findCancelledOrderForIntent(intent);
-        if (cancelledOrderForCapture) {
-            logger.warn('payment.webhook_cancelled_order_compensation_required', {
-                eventId: parsedEvent.eventId,
-                eventType: parsedEvent.eventType,
-                intentId: intent.intentId,
-                orderId: String(cancelledOrderForCapture._id),
-                currentStatus,
-                targetStatus: mapped,
-                currentOrderStatus: cancelledOrderForCapture.orderStatus || '',
             });
-        }
-    }
 
-    // Conditional write: the intent snapshot above was read before the
-    // provider assertions ran, and a concurrent confirm/capture may have
-    // changed the status meanwhile. The status precondition makes a stale
-    // snapshot no-op instead of clobbering newer state (same pattern as
-    // captureIntentNow). No status change rides along when the event type
-    // maps to nothing.
-    const webhookMutation = { $set: {} };
-    if (mapped) {
-        webhookMutation.$set.status = mapped;
-    }
-    if (parsedEvent.paymentId) {
-        webhookMutation.$set.providerPaymentId = parsedEvent.paymentId;
-    }
-    const webhookPayment = parsed?.payload?.payment?.entity || null;
-    if (webhookPayment && typeof provider.parsePaymentAmounts === 'function') {
-        const amountInfo = provider.parsePaymentAmounts(webhookPayment);
-        if (amountInfo?.baseCurrency && amountInfo.baseAmount !== null) {
-            webhookMutation.$set.providerBaseAmount = amountInfo.baseAmount;
-            webhookMutation.$set.providerBaseCurrency = amountInfo.baseCurrency;
-            webhookMutation.$set['metadata.providerSettlement'] = {
-                amount: amountInfo.baseAmount,
-                currency: amountInfo.baseCurrency,
-                international: Boolean(amountInfo.international),
-            };
-        }
-    }
-    if (parsedEvent.eventType === 'payment.authorized') {
-        webhookMutation.$set.authorizedAt = new Date();
-    }
-    if (parsedEvent.eventType === 'payment.captured') {
-        webhookMutation.$set.capturedAt = new Date();
-    }
-    if (
-        parsedEvent.eventType === 'refund.processed'
-        && String(intent.metadata?.purpose || '') === ESCROW_PAYMENT_PURPOSE
-        && parsedEvent.refundId
-    ) {
-        // Record the provider refund before the local createEscrowRefund save
-        // can run. If the webhook wins the race, the next cancel retry sees
-        // REFUNDED and adopts this id instead of issuing a second refund.
-        webhookMutation.$set['metadata.escrowRefundId'] = String(parsedEvent.refundId);
-        webhookMutation.$set['metadata.escrowRefundedAt'] = new Date().toISOString();
-        webhookMutation.$set['metadata.escrowRefundSource'] = 'webhook';
-    }
-
-    let mutatedIntent = null;
-    let preconditionStatus = currentStatus;
-    if (Object.keys(webhookMutation.$set).length === 0) {
-        // Event maps to no status and carries no other fields; nothing to
-        // persist (the previous read-modify-save was a no-op here too).
-        mutatedIntent = intent;
-    }
-    for (let attempt = 0; attempt < 3 && !mutatedIntent; attempt += 1) {
-        mutatedIntent = await PaymentIntent.findOneAndUpdate(
-            { _id: intent._id, status: preconditionStatus },
-            webhookMutation,
-            { returnDocument: 'after' }
-        );
-
-        if (!mutatedIntent) {
-            const fresh = await PaymentIntent.findById(intent._id).select('status').lean();
-            if (!fresh) {
-                throw new AppError('Payment intent not found for webhook', 404);
-            }
-            if (!canTransitionPaymentStatus({ currentStatus: fresh.status, targetStatus: mapped })) {
-                // A concurrent writer moved the intent into a state where this
-                // event no longer applies; record the event as discarded.
-                await recordWebhookEvent({
-                    eventId: parsedEvent.eventId,
-                    intentId: intent.intentId,
-                    source: 'webhook',
-                    type: parsedEvent.eventType,
-                    processingState: 'discarded',
-                    payloadHash: hashPayload(parsed),
-                    payload: {
-                        ...parsed,
-                        processingMeta: {
-                            discarded: true,
-                            reason: 'concurrent_status_change',
-                            currentStatus: fresh.status,
-                            targetStatus: mapped,
-                        },
-                    },
-                    receivedAt: new Date(),
-                });
-                return {
-                    received: true,
-                    deduped: false,
-                    intentId: intent.intentId,
-                    discarded: true,
-                    reason: 'concurrent_status_change',
-                };
-            }
-            preconditionStatus = fresh.status;
-        }
-    }
-
-    if (!mutatedIntent) {
-        // Persistently contested write: leave the intent untouched and keep
-        // the event on the ledger for reconciliation instead of guessing.
-        await recordWebhookEvent({
-            eventId: parsedEvent.eventId,
-            intentId: intent.intentId,
-            source: 'webhook',
-            type: parsedEvent.eventType,
-            processingState: 'discarded',
-            payloadHash: hashPayload(parsed),
-            payload: {
-                ...parsed,
-                processingMeta: {
-                    discarded: true,
-                    reason: 'concurrent_status_change_unresolved',
-                    currentStatus,
-                    targetStatus: mapped,
-                },
-            },
-            receivedAt: new Date(),
-        });
-        return {
-            received: true,
-            deduped: false,
-            intentId: intent.intentId,
-            discarded: true,
-            reason: 'concurrent_status_change_unresolved',
-        };
-    }
-
-    const cancelledAfterCapture = captureEvent
-        ? await reconcileCapturedOrder(mutatedIntent)
-        : false;
-    if (parsedEvent.eventType === 'refund.processed') {
-        await applyRefundWebhookToOrder({ intent: mutatedIntent, parsedEvent });
-    }
-    const recordedEvent = await recordWebhookEvent({
-        eventId: parsedEvent.eventId,
-        intentId: intent.intentId,
-        source: 'webhook',
-        type: parsedEvent.eventType,
-        processingState: 'processed',
-        payloadHash: hashPayload(parsed),
-        payload: cancelledOrderForCapture
-            ? {
-                ...parsed,
-                processingMeta: {
-                    compensated: true,
-                    reason: 'order_cancelled_after_capture',
-                    currentOrderStatus: cancelledOrderForCapture.orderStatus || '',
-                },
-            }
-            : parsed,
-        receivedAt: new Date(),
-    });
-
-    if (!recordedEvent) {
-        if (replaySuppressed || replayCancellationCompensation) {
-            await PaymentEvent.updateOne(
-                { eventId: parsedEvent.eventId },
-                {
-                    $set: {
-                        processingState: 'processed',
-                        'payload.processingMeta.suppressed': false,
-                        'payload.processingMeta.discarded': false,
-                        'payload.processingMeta.replayedAt': new Date(),
-                        ...(cancelledAfterCapture
-                            ? { 'payload.processingMeta.compensated': true }
-                            : {}),
-                    },
-                }
-            );
             return {
                 received: true,
                 deduped: false,
-                replayed: true,
-                compensated: cancelledAfterCapture,
                 intentId: intent.intentId,
+                suppressed: true,
+                reason: 'emergency_payment_mutations_disabled',
             };
         }
-        return { received: true, deduped: true, compensated: cancelledAfterCapture, intentId: intent.intentId };
-    }
 
-    return {
-        received: true,
-        deduped: false,
-        compensated: cancelledAfterCapture,
-        intentId: intent.intentId,
-    };
+        const captureEvent = parsedEvent.eventType === 'payment.captured'
+            && mapped === PAYMENT_STATUSES.CAPTURED;
+        let cancelledOrderForCapture = null;
+        if (captureEvent) {
+            cancelledOrderForCapture = await findCancelledOrderForIntent(intent);
+            if (cancelledOrderForCapture) {
+                logger.warn('payment.webhook_cancelled_order_compensation_required', {
+                    eventId: parsedEvent.eventId,
+                    eventType: parsedEvent.eventType,
+                    intentId: intent.intentId,
+                    orderId: String(cancelledOrderForCapture._id),
+                    currentStatus,
+                    targetStatus: mapped,
+                    currentOrderStatus: cancelledOrderForCapture.orderStatus || '',
+                });
+            }
+        }
+
+        // Conditional write: the intent snapshot above was read before the
+        // provider assertions ran, and a concurrent confirm/capture may have
+        // changed the status meanwhile. The status precondition makes a stale
+        // snapshot no-op instead of clobbering newer state (same pattern as
+        // captureIntentNow). No status change rides along when the event type
+        // maps to nothing.
+        const webhookMutation = { $set: {} };
+        if (mapped) {
+            webhookMutation.$set.status = mapped;
+        }
+        if (parsedEvent.paymentId) {
+            webhookMutation.$set.providerPaymentId = parsedEvent.paymentId;
+        }
+        const webhookPayment = parsed?.payload?.payment?.entity || null;
+        if (webhookPayment && typeof provider.parsePaymentAmounts === 'function') {
+            const amountInfo = provider.parsePaymentAmounts(webhookPayment);
+            if (amountInfo?.baseCurrency && amountInfo.baseAmount !== null) {
+                webhookMutation.$set.providerBaseAmount = amountInfo.baseAmount;
+                webhookMutation.$set.providerBaseCurrency = amountInfo.baseCurrency;
+                webhookMutation.$set['metadata.providerSettlement'] = {
+                    amount: amountInfo.baseAmount,
+                    currency: amountInfo.baseCurrency,
+                    international: Boolean(amountInfo.international),
+                };
+            }
+        }
+        if (parsedEvent.eventType === 'payment.authorized') {
+            webhookMutation.$set.authorizedAt = new Date();
+        }
+        if (parsedEvent.eventType === 'payment.captured') {
+            webhookMutation.$set.capturedAt = new Date();
+        }
+        if (
+            parsedEvent.eventType === 'refund.processed'
+            && String(intent.metadata?.purpose || '') === ESCROW_PAYMENT_PURPOSE
+            && parsedEvent.refundId
+        ) {
+            // Record the provider refund before the local createEscrowRefund save
+            // can run. If the webhook wins the race, the next cancel retry sees
+            // REFUNDED and adopts this id instead of issuing a second refund.
+            webhookMutation.$set['metadata.escrowRefundId'] = String(parsedEvent.refundId);
+            webhookMutation.$set['metadata.escrowRefundedAt'] = new Date().toISOString();
+            webhookMutation.$set['metadata.escrowRefundSource'] = 'webhook';
+        }
+
+        const mutationResult = await runInMongoTransaction(async (session) => {
+            let mutatedIntent = null;
+            for (let attempt = 0; attempt < 3 && !mutatedIntent; attempt += 1) {
+                const freshQuery = PaymentIntent.findById(intent._id);
+                if (session) freshQuery.session(session);
+                const fresh = await freshQuery;
+                if (!fresh) {
+                    throw new AppError('Payment intent not found for webhook', 404);
+                }
+                if (!canTransitionPaymentStatus({ currentStatus: fresh.status, targetStatus: mapped })) {
+                    return {
+                        outcome: 'discarded',
+                        reason: 'concurrent_status_change',
+                        currentStatus: fresh.status,
+                        targetStatus: mapped,
+                    };
+                }
+                if (Object.keys(webhookMutation.$set).length === 0) {
+                    // Event maps to no status and carries no other fields;
+                    // nothing to persist (the previous read-modify-save was a
+                    // no-op here too).
+                    mutatedIntent = fresh;
+                    break;
+                }
+                const updateQuery = PaymentIntent.findOneAndUpdate(
+                    { _id: intent._id, status: fresh.status },
+                    webhookMutation,
+                    { returnDocument: 'after', ...(session ? { session } : {}) }
+                );
+                mutatedIntent = await updateQuery;
+            }
+
+            if (!mutatedIntent) {
+                // Persistently contested write: leave the intent untouched and
+                // keep the event on the ledger for reconciliation instead of
+                // guessing.
+                return {
+                    outcome: 'discarded',
+                    reason: 'concurrent_status_change_unresolved',
+                    currentStatus,
+                    targetStatus: mapped,
+                };
+            }
+
+            const cancelledAfterCapture = captureEvent
+                ? await reconcileCapturedOrder(mutatedIntent, session)
+                : false;
+            const processedPayload = cancelledOrderForCapture
+                ? {
+                    ...parsed,
+                    processingMeta: {
+                        compensated: true,
+                        reason: 'order_cancelled_after_capture',
+                        currentOrderStatus: cancelledOrderForCapture.orderStatus || '',
+                    },
+                }
+                : parsed;
+            const finalPayload = replay
+                ? {
+                    ...processedPayload,
+                    processingMeta: {
+                        ...(processedPayload.processingMeta || {}),
+                        suppressed: false,
+                        discarded: false,
+                        replayedAt: new Date(),
+                    },
+                }
+                : processedPayload;
+            const finalized = await finalizeWebhookClaim({
+                event: claimEvent,
+                leaseToken,
+                processingState: 'processed',
+                payload: finalPayload,
+                payloadHash: hashPayload(finalPayload),
+                session,
+            });
+            if (!finalized) {
+                throw new AppError('Payment webhook claim lease was lost before completion. Retry shortly.', 503);
+            }
+            return {
+                outcome: 'processed',
+                mutatedIntent,
+                cancelledAfterCapture,
+            };
+        }, { label: 'payment.webhook' });
+
+        if (mutationResult.outcome === 'discarded') {
+            await finalizeStandaloneClaim('discarded', {
+                ...parsed,
+                processingMeta: {
+                    discarded: true,
+                    reason: mutationResult.reason,
+                    currentStatus: mutationResult.currentStatus,
+                    targetStatus: mutationResult.targetStatus,
+                },
+            });
+            return {
+                received: true,
+                deduped: false,
+                intentId: intent.intentId,
+                discarded: true,
+                reason: mutationResult.reason,
+            };
+        }
+
+        // The processed marker committed with the intent update. Refund order
+        // settlement is idempotent and lock-protected; if it fails here, the
+        // provider retry hits the dedupe branch which re-applies it.
+        claimFinalized = true;
+        if (parsedEvent.eventType === 'refund.processed') {
+            await applyRefundWebhookToOrder({ intent: mutationResult.mutatedIntent, parsedEvent });
+        }
+
+        return {
+            received: true,
+            deduped: false,
+            ...(replay ? { replayed: true } : {}),
+            compensated: mutationResult.cancelledAfterCapture,
+            intentId: intent.intentId,
+        };
+    } catch (error) {
+        if (!claimFinalized) {
+            try {
+                await releaseWebhookClaim({
+                    event: claimEvent,
+                    leaseToken,
+                    restore: restorePrevious,
+                });
+            } catch (releaseError) {
+                logger.error('payment.webhook_claim_release_failed', {
+                    eventId: parsedEvent.eventId,
+                    intentId: intent.intentId,
+                    error: releaseError?.message || 'unknown',
+                });
+            }
+        }
+        throw error;
+    }
 };
 
 const processRazorpayWebhook = async ({ signature, rawBody }) => processProviderWebhook({
@@ -2986,13 +3097,39 @@ const handleTerminalCaptureFailure = async ({ intentId }) => {
     }
 };
 
-const processOutboxTask = async (task) => {
-    task.status = 'processing';
-    await task.save();
+const processOutboxTask = async (task, explicitLeaseToken = null) => {
+    const taskId = task?._id;
+    const leaseToken = explicitLeaseToken || task?.leaseToken;
+    if (!taskId || !leaseToken) {
+        throw new AppError('Outbox task must be claimed with a lease before processing', 500);
+    }
+
+    const finish = async (update) => {
+        const finalized = await finalizeOutboxTask({ taskId, leaseToken, update });
+        if (!finalized) {
+            logger.warn('payment.outbox_lease_lost', {
+                taskId: String(taskId),
+                taskType: task.taskType,
+                intentId: task.intentId,
+            });
+        }
+        return finalized;
+    };
+
+    const leaseHeld = await assertOutboxLeaseHeld({ taskId, leaseToken });
+    if (!leaseHeld) {
+        logger.warn('payment.outbox_lease_lost_before_processing', {
+            taskId: String(taskId),
+            taskType: task.taskType,
+            intentId: task.intentId,
+        });
+        return;
+    }
 
     try {
         if (task.taskType === 'capture') {
             await captureIntentNow({ intentId: task.intentId });
+            await finish({ status: 'done', lastError: '' });
         } else if (task.taskType === 'refund') {
             // A write-ahead refund task may have been queued before an inline
             // refund succeeded; skip already-resolved requests instead of
@@ -3005,11 +3142,7 @@ const processOutboxTask = async (task) => {
                 requestId: task.payload?.requestId,
             });
             if (['processed', 'rejected', 'approved'].includes(entryStatus)) {
-                task.status = 'done';
-                task.lastError = '';
-                task.lockedAt = null;
-                task.lockedBy = null;
-                await task.save();
+                await finish({ status: 'done', lastError: '' });
                 return;
             }
             const refundResult = await createRefundForIntent({
@@ -3023,6 +3156,14 @@ const processOutboxTask = async (task) => {
             });
 
             const refundStatus = getRefundCommandStatus(refundResult.status);
+            if (!(await assertOutboxLeaseHeld({ taskId, leaseToken }))) {
+                logger.warn('payment.outbox_lease_lost_before_refund_entry_update', {
+                    taskId: String(taskId),
+                    taskType: task.taskType,
+                    intentId: task.intentId,
+                });
+                return;
+            }
             await updateOrderCommandRefundEntry({
                 orderId: task.payload?.orderId,
                 requestId: task.payload?.requestId,
@@ -3034,23 +3175,17 @@ const processOutboxTask = async (task) => {
                 processedAt: refundStatus === 'processed' ? new Date() : null,
             });
             if (refundStatus === 'pending') {
-                task.status = 'pending';
-                task.lastError = '';
-                task.nextRunAt = new Date(Date.now() + 60 * 1000);
-                task.lockedAt = null;
-                task.lockedBy = null;
-                await task.save();
+                await finish({
+                    status: 'pending',
+                    lastError: '',
+                    nextRunAt: new Date(Date.now() + 60 * 1000),
+                });
                 return;
             }
+            await finish({ status: 'done', lastError: '' });
         } else {
             throw new AppError(`Unsupported outbox task type: ${task.taskType}`, 400);
         }
-
-        task.status = 'done';
-        task.lastError = '';
-        task.lockedAt = null;
-        task.lockedBy = null;
-        await task.save();
     } catch (error) {
         // Lock contention (an inline refund or a refund webhook currently
         // holding the intent refund lock) is transient, not terminal: retry
@@ -3071,20 +3206,24 @@ const processOutboxTask = async (task) => {
                 requestId: task.payload?.requestId,
                 message: error.message,
             });
-            task.status = 'done';
-            task.lastError = error.message;
-            task.lockedAt = null;
-            task.lockedBy = null;
-            await task.save();
+            await finish({ status: 'done', lastError: error.message });
             return;
         }
         const isRetryable = Number(error?.statusCode || 500) >= 500 || isLockContention;
-        task.retryCount += 1;
-        task.lastError = error.message;
+        const retryCount = Number(task.retryCount || 0) + 1;
+        const lastError = error.message;
 
-        if (!isRetryable || task.retryCount >= MAX_OUTBOX_RETRIES) {
-            task.status = 'failed';
-            task.nextRunAt = new Date(Date.now() + (60 * 60 * 1000));
+        if (!isRetryable || retryCount >= MAX_OUTBOX_RETRIES) {
+            // Terminal failure side effects run only after the lease-fenced
+            // transition to 'failed' succeeds, so a stale worker cannot reject
+            // a refund entry or cancel an order owned by a newer lease holder.
+            const finalized = await finish({
+                status: 'failed',
+                retryCount,
+                lastError,
+                nextRunAt: new Date(Date.now() + (60 * 60 * 1000)),
+            });
+            if (!finalized) return;
             if (task.taskType === 'refund') {
                 await updateOrderCommandRefundEntry({
                     orderId: task.payload?.orderId,
@@ -3098,9 +3237,14 @@ const processOutboxTask = async (task) => {
                 await handleTerminalCaptureFailure({ intentId: task.intentId });
             }
         } else {
-            task.status = 'pending';
-            const backoffMs = Math.min((2 ** task.retryCount) * 1000, 5 * 60 * 1000);
-            task.nextRunAt = new Date(Date.now() + backoffMs);
+            const backoffMs = Math.min((2 ** retryCount) * 1000, 5 * 60 * 1000);
+            const finalized = await finish({
+                status: 'pending',
+                retryCount,
+                lastError,
+                nextRunAt: new Date(Date.now() + backoffMs),
+            });
+            if (!finalized) return;
             if (task.taskType === 'refund') {
                 await updateOrderCommandRefundEntry({
                     orderId: task.payload?.orderId,
@@ -3111,40 +3255,17 @@ const processOutboxTask = async (task) => {
                 });
             }
         }
-        task.lockedAt = null;
-        task.lockedBy = null;
-        await task.save();
     }
 };
 
 const runOutboxCycle = async () => {
-    // 1. Release stale locks (tasks stuck in processing for > 5 mins)
-    const lockExpiry = new Date(Date.now() - 5 * 60 * 1000);
-    await PaymentOutboxTask.updateMany(
-        { status: 'processing', lockedAt: { $lt: lockExpiry } },
-        { $set: { status: 'pending', lockedAt: null, lockedBy: null } }
-    );
-
-    // 2. Fetch and lock up to 20 tasks sequentially
-    for (let i = 0; i < 20; i++) {
-        const task = await PaymentOutboxTask.findOneAndUpdate(
-            {
-                status: 'pending',
-                nextRunAt: { $lte: new Date() }
-            },
-            {
-                $set: {
-                    status: 'processing',
-                    lockedAt: new Date(),
-                    lockedBy: WORKER_ID
-                }
-            },
-            { returnDocument: 'after', sort: { nextRunAt: 1 } }
-        );
-
+    // Atomically claim up to 20 due tasks. Processing tasks whose lease
+    // expired are taken over with a fresh lease token by claimOutboxTask
+    // instead of being blindly reset to pending.
+    for (let i = 0; i < 20; i += 1) {
+        const task = await claimOutboxTask({ workerId: WORKER_ID });
         if (!task) break; // Exhausted queue
-
-        await processOutboxTask(task);
+        await processOutboxTask(task, task.leaseToken);
     }
 };
 
