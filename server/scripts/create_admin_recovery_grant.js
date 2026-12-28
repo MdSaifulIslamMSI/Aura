@@ -1,9 +1,6 @@
 const readline = require('readline/promises');
 const mongoose = require('mongoose');
 const { loadLocalEnvFiles } = require('../config/runtimeConfig');
-
-loadLocalEnvFiles();
-
 const User = require('../models/User');
 const AdminRecoveryGrant = require('../models/AdminRecoveryGrant');
 const { validateAdminSecurityConfig } = require('../config/adminSecurityConfig');
@@ -11,15 +8,25 @@ const {
     createAdminRecoveryGrant,
     hmacSecurityValue,
     recordAdminSecurityAudit,
+    revokeRecoveryGrant,
 } = require('../services/adminRecoveryGrantService');
 const { isAllowlistedAdmin } = require('../services/adminSecurityStateService');
+const { assertPqcKemAvailable, KEM_ALGORITHM } = require('../security/pqc/algorithms');
+const { PqcKeyRegistry } = require('../security/pqc/keyRegistry');
+const {
+    GRANT_ENVELOPE_VERSION,
+    describeGrantEnvelope,
+    sealGrantEnvelope,
+} = require('../security/pqc/adminRecoveryGrantEnvelope');
 
 const parseArgs = (argv = []) => {
     const values = {};
     for (let index = 0; index < argv.length; index += 1) {
         const current = String(argv[index] || '');
         if (!current.startsWith('--')) continue;
-        const [rawKey, inlineValue] = current.slice(2).split('=', 2);
+        const equalIndex = current.indexOf('=');
+        const rawKey = equalIndex === -1 ? current.slice(2) : current.slice(2, equalIndex);
+        const inlineValue = equalIndex === -1 ? undefined : current.slice(equalIndex + 1);
         const next = argv[index + 1];
         values[rawKey] = inlineValue !== undefined
             ? inlineValue
@@ -40,12 +47,32 @@ const parseDurationSeconds = (value = '10m') => {
 };
 
 const requireText = (args, key) => {
-    const value = String(args[key] || '').trim();
+    const value = typeof args[key] === 'string' ? args[key].trim() : '';
     if (!value) throw new Error(`--${key} is required`);
     return value;
 };
 
-const confirmIssue = async (args, summary) => {
+const redactMessage = (error, sensitiveValues = []) => {
+    let message = String(error?.message || error || 'Unknown error');
+    for (const value of sensitiveValues) {
+        const text = String(value || '');
+        if (text.length >= 8) {
+            message = message.split(text).join('[redacted]');
+        }
+    }
+    return message.slice(0, 500);
+};
+
+const buildGrantEnvelopePayload = ({ user, grant, plaintextToken }) => ({
+    token: plaintextToken,
+    grantId: grant.grantId,
+    subjectUserId: String(user._id),
+    method: 'passkey',
+    issuedAt: grant.issuedAt,
+    expiresAt: grant.expiresAt,
+});
+
+const confirmIssue = async (args) => {
     if (String(args.confirm || '').trim() === 'ISSUE') return;
     if (!process.stdin.isTTY) {
         throw new Error('Non-interactive use requires --confirm ISSUE');
@@ -60,6 +87,7 @@ const confirmIssue = async (args, summary) => {
 };
 
 const main = async () => {
+    loadLocalEnvFiles();
     const args = parseArgs(process.argv.slice(2));
     const validation = validateAdminSecurityConfig();
     if (!validation.safe || !validation.config.recoveryGrants || !validation.config.passkeyEnrollment) {
@@ -72,10 +100,11 @@ const main = async () => {
     const operator = requireText(args, 'operator');
     const reasonCode = requireText(args, 'reason');
     const ticket = requireText(args, 'ticket');
-    const secondOperator = String(args['second-operator'] || '').trim();
+    const kemPublicKeyRef = requireText(args, 'kem-public-key');
+    const secondOperator = typeof args['second-operator'] === 'string' ? args['second-operator'].trim() : '';
     if (validation.config.twoPersonRecoveryRequired) {
         if (!secondOperator) throw new Error('--second-operator is required by production policy');
-        if (hmacSecurityValue(operator) === hmacSecurityValue(secondOperator)) {
+        if (operator === secondOperator) {
             throw new Error('The second recovery operator must be distinct');
         }
     }
@@ -84,6 +113,13 @@ const main = async () => {
     const authUid = String(args['auth-uid'] || '').trim();
     if (!userId && !authUid) throw new Error('--user-id or --auth-uid is required');
     if (!process.env.MONGO_URI) throw new Error('MONGO_URI is required');
+
+    // Preflight the PQC runtime and recipient key before touching the database.
+    // There is no classical fallback: a missing ML-KEM implementation fails the
+    // command before any grant record is created.
+    assertPqcKemAvailable();
+    const keyRegistry = new PqcKeyRegistry();
+    const publicKeyRecord = await keyRegistry.loadPublic('hybrid-kem', kemPublicKeyRef);
 
     await mongoose.connect(process.env.MONGO_URI);
     const user = await User.findOne(userId ? { _id: userId } : { authUid })
@@ -106,9 +142,15 @@ const main = async () => {
         ticketHash: hmacSecurityValue(ticket),
         twoPersonApproved: Boolean(secondOperator),
         adminSecurityVersion: Number(user.adminSecurityVersion || 0),
+        hashProfile: validation.config.hashProfile,
+        envelope: {
+            version: GRANT_ENVELOPE_VERSION,
+            algorithm: KEM_ALGORITHM,
+            keyId: publicKeyRecord.keyId,
+        },
     };
     console.error(JSON.stringify(summary, null, 2));
-    await confirmIssue(args, summary);
+    await confirmIssue(args);
 
     const { grant, plaintextToken } = await createAdminRecoveryGrant({
         user,
@@ -118,6 +160,50 @@ const main = async () => {
         reasonCode,
         expiresInSeconds,
     });
+
+    const revokeUnreleasedGrant = async () => {
+        await revokeRecoveryGrant({ grantId: grant.grantId, user }).catch(() => {});
+    };
+
+    let envelope;
+    let envelopeMetadata;
+    try {
+        envelope = sealGrantEnvelope(buildGrantEnvelopePayload({
+            user,
+            grant,
+            plaintextToken,
+        }), {
+            publicKeyRecord,
+        });
+        envelopeMetadata = describeGrantEnvelope(envelope);
+    } catch (error) {
+        await revokeUnreleasedGrant();
+        throw new Error(
+            `Grant envelope sealing failed; the grant was revoked and no token was released: ${redactMessage(error, [plaintextToken])}`
+        );
+    }
+
+    try {
+        const metadataWrite = await AdminRecoveryGrant.updateOne(
+            { _id: grant._id, state: 'active' },
+            {
+                $set: {
+                    envelopeVersion: envelopeMetadata.version,
+                    envelopeAlgorithm: envelopeMetadata.algorithm,
+                    envelopeKeyId: envelopeMetadata.keyId,
+                },
+            }
+        );
+        if (Number(metadataWrite?.matchedCount || 0) !== 1) {
+            throw new Error('Grant record was no longer active while storing envelope metadata');
+        }
+    } catch (error) {
+        await revokeUnreleasedGrant();
+        throw new Error(
+            `Grant envelope metadata could not be stored; the grant was revoked and no token was released: ${redactMessage(error, [plaintextToken])}`
+        );
+    }
+
     try {
         await recordAdminSecurityAudit({
             event: 'admin_recovery_grant_issued',
@@ -129,25 +215,41 @@ const main = async () => {
                 method: 'passkey',
                 expiresAt: grant.expiresAt,
                 twoPersonApproved: Boolean(secondOperator),
+                hashProfile: validation.config.hashProfile,
+                envelope: {
+                    version: envelopeMetadata.version,
+                    algorithm: envelopeMetadata.algorithm,
+                    keyId: envelopeMetadata.keyId,
+                },
             },
         });
     } catch (error) {
-        await AdminRecoveryGrant.updateOne(
-            { _id: grant._id, state: 'active' },
-            { $set: { state: 'revoked', revokedAt: new Date() } }
-        ).catch(() => {});
-        throw new Error('Grant issuance audit failed; the grant was revoked and no plaintext was released');
+        await revokeUnreleasedGrant();
+        throw new Error('Grant issuance audit failed; the grant was revoked and no token was released');
     }
 
-    console.error(`Issued one-time admin recovery grant ${grant.grantId}. The plaintext below will not be stored or shown again.`);
-    process.stdout.write(`${plaintextToken}\n`);
+    console.error(
+        `Issued one-time admin recovery grant ${grant.grantId}. The sealed pqc1 envelope below is decryptable only with operator key ${envelopeMetadata.keyId} and will not be shown again.`
+    );
+    process.stdout.write(`${envelope}\n`);
 };
 
-main()
-    .catch((error) => {
-        console.error(error.message);
-        process.exitCode = 1;
-    })
-    .finally(async () => {
-        await mongoose.disconnect().catch(() => {});
-    });
+if (require.main === module) {
+    main()
+        .catch((error) => {
+            console.error(redactMessage(error));
+            process.exitCode = 1;
+        })
+        .finally(async () => {
+            await mongoose.disconnect().catch(() => {});
+        });
+}
+
+module.exports = {
+    buildGrantEnvelopePayload,
+    main,
+    parseArgs,
+    parseDurationSeconds,
+    redactMessage,
+    requireText,
+};
