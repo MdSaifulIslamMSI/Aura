@@ -405,8 +405,9 @@ describe('AuthProvider', () => {
     });
   });
 
-  it('reset clears local app storage during browser session recovery', async () => {
+  it('reset clears local app storage but preserves the trusted device identity', async () => {
     window.localStorage.setItem('aura_trusted_device_id_v1', 'device-1');
+    window.localStorage.setItem('aura_trusted_device_session_v1', 'legacy-trusted-session');
     window.localStorage.setItem('firebase:authUser:project:web', 'firebase-user');
     window.sessionStorage.setItem('aura_trusted_device_session_v1', 'trusted-session');
     window.sessionStorage.setItem('aura-social-auth-redirect-pending', '1');
@@ -419,12 +420,16 @@ describe('AuthProvider', () => {
       indexedDBRef: null,
     });
 
-    expect(window.localStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(1);
+    expect(window.localStorage.getItem('aura_trusted_device_id_v1')).toBe('device-1');
+    expect(window.localStorage.getItem('firebase:authUser:project:web')).toBeNull();
+    expect(window.localStorage.getItem('aura_trusted_device_session_v1')).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
     expect(result.clearedLocalStorageKeys).toEqual(expect.arrayContaining([
-      'aura_trusted_device_id_v1',
       'firebase:authUser:project:web',
+      'aura_trusted_device_session_v1',
     ]));
+    expect(result.clearedLocalStorageKeys).not.toContain('aura_trusted_device_id_v1');
     expect(result.clearedSessionStorageKeys).toEqual(expect.arrayContaining([
       'aura_trusted_device_session_v1',
       'aura-social-auth-redirect-pending',
@@ -497,6 +502,82 @@ describe('AuthProvider', () => {
 
     expect(redirectFn).toHaveBeenCalledWith('/login');
     expect(result.redirectedTo).toBe('/login');
+  });
+
+  it('logout tolerates a rejected Firebase sign-out and keeps the trusted device identity', async () => {
+    window.localStorage.setItem('aura_trusted_device_id_v1', 'aura_device_keep');
+    mocks.signOutMock.mockRejectedValueOnce(new Error('The Firebase ID token has been revoked.'));
+    let capturedContext = null;
+    const Probe = () => {
+      const context = useAuth();
+      React.useEffect(() => {
+        capturedContext = context;
+      }, [context]);
+      return <div data-testid="logout-status">{context.status}</div>;
+    };
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('logout-status')).toHaveTextContent('authenticated');
+    });
+
+    await act(async () => {
+      await expect(capturedContext.logout()).resolves.toBeUndefined();
+    });
+
+    expect(screen.getByTestId('logout-status')).toHaveTextContent('signed_out');
+    expect(mocks.authApiMock.logoutSession).toHaveBeenCalled();
+    expect(mocks.signOutMock).toHaveBeenCalled();
+    expect(window.localStorage.getItem('aura_trusted_device_id_v1')).toBe('aura_device_keep');
+    expect(mocks.resetTrustedDeviceIdentityMock).not.toHaveBeenCalled();
+  });
+
+  it('resetBrowserSession keeps device identity so device-bound passkeys survive sign-in recovery', async () => {
+    window.localStorage.setItem('aura_trusted_device_id_v1', 'aura_device_keep');
+    window.localStorage.setItem('firebase:authUser:project:web', 'firebase-user');
+    window.sessionStorage.setItem('aura_trusted_device_session_v1', 'trusted-session');
+    let capturedContext = null;
+    const Probe = () => {
+      const context = useAuth();
+      React.useEffect(() => {
+        capturedContext = context;
+      }, [context]);
+      return <div data-testid="reset-status">{context.status}</div>;
+    };
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('reset-status')).toHaveTextContent('authenticated');
+    });
+
+    let result = null;
+    await act(async () => {
+      result = await capturedContext.resetBrowserSession({
+        redirect: false,
+        cacheStorage: null,
+        serviceWorkerContainer: null,
+        indexedDBRef: null,
+      });
+    });
+
+    expect(result.backendLogout).toBe(true);
+    expect(result.firebaseSignOut).toBe(true);
+    expect(screen.getByTestId('reset-status')).toHaveTextContent('signed_out');
+    expect(window.localStorage.getItem('aura_trusted_device_id_v1')).toBe('aura_device_keep');
+    expect(window.localStorage.getItem('firebase:authUser:project:web')).toBeNull();
+    expect(window.localStorage.getItem('aura_trusted_device_session_v1')).toBeNull();
+    expect(window.sessionStorage.getItem('aura_trusted_device_session_v1')).toBeNull();
+    expect(mocks.resetTrustedDeviceIdentityMock).not.toHaveBeenCalled();
   });
 
   it('softens masked backend 500s during session bootstrap into a recoverable sync message', async () => {

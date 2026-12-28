@@ -1059,6 +1059,25 @@ describe('deviceTrustClient', () => {
     expect(localStorage.getItem('aura_trusted_device_session_v1')).toBeNull();
   });
 
+  it('explicit trusted-device identity reset removes the device id and its stored key record', async () => {
+    const { indexedDB, records } = createIndexedDbMock();
+    const deviceId = 'aura_explicit_reset_device';
+    records.set(deviceId, { deviceId, privateKey: { type: 'private' } });
+    localStorage.setItem('aura_trusted_device_id_v1', deviceId);
+    sessionStorage.setItem('aura_trusted_device_session_v1', 'device-session-token');
+    Object.defineProperty(window, 'indexedDB', {
+      configurable: true,
+      value: indexedDB,
+    });
+    const deviceTrustClient = await loadDeviceTrustModule();
+
+    await deviceTrustClient.resetTrustedDeviceIdentity();
+
+    expect(localStorage.getItem('aura_trusted_device_id_v1')).toBeNull();
+    expect(sessionStorage.getItem('aura_trusted_device_session_v1')).toBeNull();
+    expect(records.has(deviceId)).toBe(false);
+  });
+
   it('includes the current browser origin in trusted-device headers for session bootstrap requests', async () => {
     setRuntimeHost({
       hostname: 'aurapilot.vercel.app',

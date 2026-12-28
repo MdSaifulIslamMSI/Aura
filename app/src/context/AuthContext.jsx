@@ -1499,17 +1499,25 @@ export const AuthProvider = ({ children }) => {
       .catch(() => {
         // best-effort cleanup only
       });
+    const nativeSignOut = Promise.resolve()
+      .then(() => signOutNativeSocialAuth())
+      .catch(() => {
+        // best-effort cleanup only
+      });
 
     if (!isFirebaseReady || !auth) {
-      await Promise.all([backendLogout, signOutNativeSocialAuth()]);
+      await Promise.all([backendLogout, nativeSignOut]);
       return;
     }
 
-    await Promise.all([
-      backendLogout,
-      signOut(auth),
-      signOutNativeSocialAuth(),
-    ]);
+    const firebaseSignOut = Promise.resolve()
+      .then(() => signOut(auth))
+      .catch(() => {
+        // Local auth state is already cleared; a Firebase sign-out failure
+        // (for example after a revoked ID token) must not block logout.
+      });
+
+    await Promise.all([backendLogout, firebaseSignOut, nativeSignOut]);
   };
 
   const resetBrowserSession = async (options = {}) => {

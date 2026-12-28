@@ -1816,12 +1816,66 @@ const requireActiveAccount = asyncHandler(async (req, res, next) => {
     return next();
 });
 
+const isAnonymousIdempotentLogoutRequest = (req = {}) => (
+    String(req.method || '').trim().toUpperCase() === 'POST'
+    && resolveExactRequestPath(req) === '/api/auth/logout'
+);
+
+const clearRequestAuthStateForAnonymousLogout = (req = {}) => {
+    delete req.user;
+    delete req.authUid;
+    delete req.authProvider;
+    delete req.authToken;
+    delete req.authIdentity;
+    delete req.authSession;
+    delete req.authzPosture;
+    delete req.authzDecision;
+    delete req.sensitiveActionDecision;
+    delete req.supersededAuthSessionId;
+    delete req._trustedDeviceSessionVerification;
+};
+
 const protectOptional = asyncHandler(async (req, res, next) => {
     if (!req.headers.authorization?.startsWith('Bearer') && !resolveSessionIdFromRequest(req)) {
         return next();
     }
 
-    return protect(req, res, next);
+    if (!isAnonymousIdempotentLogoutRequest(req)) {
+        return protect(req, res, next);
+    }
+
+    // Logout is anonymous-but-idempotent: a client arriving with a revoked or
+    // expired Firebase token (for example right after passkey enrollment
+    // rotates tokens) must still be able to clear its local session. Swallow
+    // auth failures only on this exact route; when the request does carry a
+    // live cookie session, keep req.authSession intact so the route-level
+    // cookie-session CSRF validator still enforces CSRF.
+    let authError = null;
+    let authenticated = false;
+    await protect(req, res, (error) => {
+        if (error) {
+            authError = error;
+            return;
+        }
+        authenticated = true;
+    });
+
+    if (res.headersSent || isRequestExecutionClosed(req, res)) {
+        return undefined;
+    }
+    if (authError) {
+        logger.debug('auth.optional_logout_auth_ignored', {
+            requestId: req.requestId || '',
+            code: authError?.code || '',
+            error: authError?.message || 'unknown',
+        });
+        clearRequestAuthStateForAnonymousLogout(req);
+        return next();
+    }
+    if (!authenticated) {
+        return undefined;
+    }
+    return next();
 });
 
 // Invalidate a user from Redis cache (call on profile update, logout, suspension, etc.)

@@ -6,6 +6,14 @@ const KNOWN_SESSION_INDEXED_DB_NAMES = [
   'firebase-installations-database',
 ];
 
+// Session recovery clears credentials and app state, but the trusted device
+// identity and its local proof keys are browser-bound identity, not session
+// state. Wiping them orphans server-side device-bound passkeys (especially the
+// admin passkey). Only the explicit "Reset this browser" action
+// (resetTrustedDeviceIdentity) may remove that identity.
+const PRESERVED_LOCAL_STORAGE_KEYS = ['aura_trusted_device_id_v1'];
+const PRESERVED_INDEXED_DB_NAMES = ['aura_trusted_device_keys'];
+
 const getWindowRef = () => (
   typeof window !== 'undefined' ? window : null
 );
@@ -16,17 +24,32 @@ const isAppIndexedDbName = (name = '') => {
     || normalized.includes('firebase');
 };
 
-export const clearStorageArea = (storage) => {
+export const clearStorageArea = (storage, { preserveKeys = [] } = {}) => {
   if (!storage) return [];
 
+  const preserved = new Set(
+    (Array.isArray(preserveKeys) ? preserveKeys : [])
+      .map((key) => String(key || '').trim())
+      .filter(Boolean)
+  );
   const clearedKeys = [];
   try {
+    const keys = [];
     for (let index = 0; index < storage.length; index += 1) {
       const key = storage.key(index);
-      if (key) clearedKeys.push(key);
+      if (key) keys.push(key);
     }
 
-    storage.clear();
+    if (!preserved.size) {
+      clearedKeys.push(...keys);
+      storage.clear();
+    } else if (typeof storage.removeItem === 'function') {
+      for (const key of keys) {
+        if (preserved.has(key)) continue;
+        storage.removeItem(key);
+        clearedKeys.push(key);
+      }
+    }
   } catch {
     // Best-effort browser recovery. Other reset steps should still run.
   }
@@ -120,8 +143,14 @@ const deleteIndexedDbDatabase = (indexedDBRef, name) => new Promise((resolve) =>
   request.onblocked = () => resolve(false);
 });
 
-export const clearSessionIndexedDb = async (indexedDBRef) => {
-  const names = await getIndexedDbNames(indexedDBRef);
+export const clearSessionIndexedDb = async (indexedDBRef, { preserveNames = [] } = {}) => {
+  const preserved = new Set(
+    (Array.isArray(preserveNames) ? preserveNames : [])
+      .map((name) => String(name || '').trim())
+      .filter(Boolean)
+  );
+  const names = (await getIndexedDbNames(indexedDBRef))
+    .filter((name) => !preserved.has(name));
   const deletedNames = [];
 
   await Promise.all(names.map(async (name) => {
@@ -194,12 +223,16 @@ export const resetBrowserSessionState = async ({
     }
   }
 
-  result.clearedLocalStorageKeys = clearStorageArea(windowRef?.localStorage || null);
+  result.clearedLocalStorageKeys = clearStorageArea(windowRef?.localStorage || null, {
+    preserveKeys: PRESERVED_LOCAL_STORAGE_KEYS,
+  });
   result.clearedSessionStorageKeys = clearStorageArea(windowRef?.sessionStorage || null);
   result.clearedCacheKeys = await clearCacheStorage(cacheStorage);
   const registrations = await unregisterServiceWorkers(serviceWorkerContainer);
   result.unregisteredServiceWorkerCount = registrations.length;
-  result.deletedIndexedDbNames = await clearSessionIndexedDb(indexedDBRef);
+  result.deletedIndexedDbNames = await clearSessionIndexedDb(indexedDBRef, {
+    preserveNames: PRESERVED_INDEXED_DB_NAMES,
+  });
 
   if (redirect) {
     const navigate = redirectFn

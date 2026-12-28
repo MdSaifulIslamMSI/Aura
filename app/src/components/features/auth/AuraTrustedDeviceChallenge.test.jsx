@@ -315,6 +315,26 @@ describe('AuraTrustedDeviceChallenge', () => {
     });
   });
 
+  it('keeps explicit reset-this-browser separate from session reset and refreshes the challenge', async () => {
+    const refreshSession = vi.fn().mockResolvedValue(null);
+    const resetBrowserSession = vi.fn().mockResolvedValue({ redirectedTo: '/login' });
+    useAuth.mockReturnValue(buildAuthValue({ refreshSession, resetBrowserSession }));
+
+    const { default: AuraTrustedDeviceChallenge } = await loadComponent();
+    renderWithRoute(<AuraTrustedDeviceChallenge />);
+
+    fireEvent.click(screen.getByRole('button', { name: /reset this browser/i }));
+
+    await waitFor(() => {
+      expect(resetTrustedDeviceIdentity).toHaveBeenCalledTimes(1);
+    });
+    expect(refreshSession).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 'firebase-user-1' }),
+      { force: true, silent: true },
+    );
+    expect(resetBrowserSession).not.toHaveBeenCalled();
+  });
+
   it('shows only the offered browser fallback method when passkey proof is unavailable', async () => {
     useAuth.mockReturnValue(buildAuthValue({
       deviceChallenge: {
