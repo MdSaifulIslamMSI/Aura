@@ -12,6 +12,7 @@ const {
     publicSigningKeysFromRecord,
     publicSlhDsaKeyFromRecord,
 } = require('./keyMaterial');
+const { unwrapKeyRecordFromKms } = require('./kmsKeyCustody');
 
 // Key references are deliberately explicit. A bare string is never guessed to
 // be an SSM path: a typo must fail closed instead of silently loading a
@@ -20,6 +21,7 @@ const SSM_PREFIX = 'ssm:';
 const FILE_PREFIX = 'file:';
 const BASE64_JSON_PREFIX = 'base64-json:';
 const ENV_PREFIX = 'env:';
+const KMS_PREFIX = 'kms:';
 const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_REFERENCE_DEPTH = 4;
 
@@ -88,13 +90,25 @@ const classifyReference = (reference) => {
         if (!value) throw new Error('PQC env key reference is missing a variable name');
         return { source: 'env', value };
     }
+    if (trimmed.startsWith(KMS_PREFIX)) {
+        const value = trimmed.slice(KMS_PREFIX.length).trim();
+        if (!value) throw new Error('PQC KMS key reference is missing a wrapped key location');
+        const inner = classifyReference(value);
+        if (!['ssm', 'file', 'env'].includes(inner.source)) {
+            throw new Error(
+                'PQC KMS key reference must wrap a KMS-encrypted key envelope in ssm:, file:, or env:'
+            );
+        }
+        return { source: 'kms', value };
+    }
     if (trimmed.startsWith('{')) return { source: 'inline-json', value: trimmed };
     if (trimmed.endsWith('.json') || trimmed.includes('/') || trimmed.includes('\\')) {
         return { source: 'file', value: trimmed };
     }
     throw new Error(
         'PQC key reference is ambiguous. Use file:/path/key.json, ssm:/parameter/name, '
-        + 'base64-json:<data>, env:VARIABLE, or an inline JSON object.'
+        + 'kms:ssm:/parameter/name, kms:file:/path/wrapped.json, base64-json:<data>, '
+        + 'env:VARIABLE, or an inline JSON object.'
     );
 };
 
@@ -161,6 +175,33 @@ const readEnvReference = (variableName) => {
     return { source: 'env-value', value: value.trim() };
 };
 
+// Read the stored KMS ciphertext envelope. The inner reference is resolved
+// separately from plaintext key records so a bare JSON key record can never be
+// mistaken for a wrapped envelope or vice versa.
+const readKmsWrappedLocation = async (reference, { ssmClient, depth = 0 } = {}) => {
+    if (depth > MAX_REFERENCE_DEPTH) {
+        throw new Error('PQC key reference indirection exceeded the maximum depth');
+    }
+    const classified = classifyReference(reference);
+    if (classified.source === 'env') {
+        const nested = readEnvReference(classified.value);
+        const nestedClassified = classifyReference(nested.value);
+        if (nestedClassified.source === 'inline-json') {
+            return { text: nested.value, sourceDetail: `env:${classified.value}` };
+        }
+        return readKmsWrappedLocation(nested.value, { ssmClient, depth: depth + 1 });
+    }
+    if (classified.source === 'ssm') {
+        const read = await readSsmReference(classified.value, { ssmClient });
+        return { text: read.text, sourceDetail: read.sourceDetail };
+    }
+    if (classified.source === 'file') {
+        const read = readFileReference(classified.value, { requirePrivate: true });
+        return { text: read.text, sourceDetail: read.sourceDetail };
+    }
+    throw new Error('PQC KMS key reference must wrap a KMS-encrypted key envelope in ssm:, file:, or env:');
+};
+
 const decodeJson = (text, source) => {
     try {
         const parsed = JSON.parse(text);
@@ -171,7 +212,7 @@ const decodeJson = (text, source) => {
     }
 };
 
-const resolveReference = async (reference, { ssmClient, depth = 0 } = {}) => {
+const resolveReference = async (reference, { ssmClient, kmsClient, depth = 0 } = {}) => {
     if (depth > MAX_REFERENCE_DEPTH) {
         throw new Error('PQC key reference indirection exceeded the maximum depth');
     }
@@ -216,7 +257,20 @@ const resolveReference = async (reference, { ssmClient, depth = 0 } = {}) => {
     }
     if (classified.source === 'env') {
         const nested = readEnvReference(classified.value);
-        return resolveReference(nested.value, { ssmClient, depth: depth + 1 });
+        return resolveReference(nested.value, { ssmClient, kmsClient, depth: depth + 1 });
+    }
+    if (classified.source === 'kms') {
+        const wrapped = await readKmsWrappedLocation(classified.value, { ssmClient, depth });
+        const record = await unwrapKeyRecordFromKms(wrapped.text, {
+            kmsClient,
+            source: `KMS-wrapped key ${wrapped.sourceDetail}`,
+        });
+        return {
+            record,
+            source: 'kms',
+            sourceDetail: wrapped.sourceDetail,
+            permissionCheck: { checked: false, reason: 'kms-decrypt-required' },
+        };
     }
     throw new Error(`Unsupported PQC key reference source: ${classified.source}`);
 };
@@ -298,10 +352,11 @@ const normalizeReferenceList = (references) => {
  * loaded KeyObjects to callers and keeps only fingerprints/metadata for status.
  */
 class PqcKeyRegistry {
-    constructor({ cacheTtlMs = DEFAULT_CACHE_TTL_MS, logger = null, ssmClient = null } = {}) {
+    constructor({ cacheTtlMs = DEFAULT_CACHE_TTL_MS, logger = null, ssmClient = null, kmsClient = null } = {}) {
         this.cacheTtlMs = Number(cacheTtlMs) > 0 ? Number(cacheTtlMs) : DEFAULT_CACHE_TTL_MS;
         this.logger = logger;
         this.ssmClient = ssmClient;
+        this.kmsClient = kmsClient;
         this.cache = new Map();
         this.statusEntries = new Map();
     }
@@ -311,13 +366,13 @@ class PqcKeyRegistry {
     }
 
     async load(type, reference, options = {}) {
-        const { refresh = false, ssmClient = this.ssmClient } = options;
+        const { refresh = false, ssmClient = this.ssmClient, kmsClient = this.kmsClient } = options;
         if (!LOADERS[type]) throw new Error(`Unsupported PQC key type: ${type}`);
         const cacheKey = this.cacheKey(type, reference, { publicOnly: false });
         const cached = this.cache.get(cacheKey);
         if (!refresh && cached && cached.expiresAt > Date.now()) return cached.value;
 
-        const resolved = await resolveReference(reference, { ssmClient });
+        const resolved = await resolveReference(reference, { ssmClient, kmsClient });
         let loaded;
         try {
             loaded = loadRecord(resolved.record, { expectedType: type });
@@ -346,13 +401,13 @@ class PqcKeyRegistry {
     }
 
     async loadPublic(type, reference, options = {}) {
-        const { refresh = false, ssmClient = this.ssmClient } = options;
+        const { refresh = false, ssmClient = this.ssmClient, kmsClient = this.kmsClient } = options;
         if (!PUBLIC_LOADERS[type]) throw new Error(`Unsupported PQC key type: ${type}`);
         const cacheKey = this.cacheKey(type, reference, { publicOnly: true });
         const cached = this.cache.get(cacheKey);
         if (!refresh && cached && cached.expiresAt > Date.now()) return cached.value;
 
-        const resolved = await resolveReference(reference, { ssmClient });
+        const resolved = await resolveReference(reference, { ssmClient, kmsClient });
         let keys;
         let keyId;
         try {
@@ -435,5 +490,6 @@ module.exports = {
     FILE_PREFIX,
     BASE64_JSON_PREFIX,
     ENV_PREFIX,
+    KMS_PREFIX,
     DEFAULT_CACHE_TTL_MS,
 };

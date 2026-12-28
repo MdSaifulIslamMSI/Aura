@@ -46,8 +46,21 @@ const normalizeIsoTimestamp = (value, label) => {
     return date.toISOString();
 };
 
+const isValidGrantToken = (token) => {
+    if (typeof token !== 'string' || !GRANT_TOKEN_PATTERN.test(token)) return false;
+    let decoded;
+    try {
+        decoded = Buffer.from(token, 'base64url');
+    } catch {
+        return false;
+    }
+    if (decoded.length < GRANT_TOKEN_MIN_BYTES || decoded.length > GRANT_TOKEN_MAX_BYTES) return false;
+    // Reject non-canonical encodings whose unused trailing bits were changed.
+    return decoded.toString('base64url') === token;
+};
+
 const buildGrantPayload = (input = {}) => {
-    if (typeof input.token !== 'string' || !GRANT_TOKEN_PATTERN.test(input.token)) {
+    if (!isValidGrantToken(input.token)) {
         throw new Error('Admin recovery grant envelope requires a valid opaque grant token');
     }
     const grantId = normalizeText(input.grantId, 'grantId', 128);
@@ -165,6 +178,7 @@ module.exports = {
     GRANT_TOKEN_MAX_BYTES,
     GRANT_TOKEN_PATTERN,
     KEM_ALGORITHM,
+    isValidGrantToken,
     assertEnvelopeTokenSyntax,
     buildGrantPayload,
     sealGrantEnvelope,

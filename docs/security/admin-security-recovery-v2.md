@@ -59,7 +59,7 @@ Grant, browser-authority, session-binding, subject, operator, and ticket hashes 
 
 - `v2` (active, default): HMAC-SHA384 over `aura:admin-security:grant-hash:v2:<purpose>:<value>`. New grant records and exchanged authorities write `v2` hashes and record their version fields (`tokenHashVersion`, `operatorHashVersion`, `ticketHashVersion`, `subjectAuthUidHashVersion`, `authorityHashVersion`, and `boundSessionHashVersion`).
 - `v1` (legacy read-only): raw HMAC-SHA256 kept only for drain. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for new writes.
-- `ADMIN_SECURITY_HASH_LEGACY_V1_READ` (default `true`): accepts `v1` candidates during grant exchange and authority lookup while old records drain. Set it to `false` after one rotation window (grants live at most 30 minutes; authorities at most 10 minutes) and delete the legacy branch once no `v1` record can remain active.
+- `ADMIN_SECURITY_HASH_LEGACY_V1_READ` (default `true`): accepts `v1` candidates during grant exchange and authority lookup while old records drain. Set it to `false` after one rotation window (grants live at most 30 minutes; authorities at most 10 minutes) and delete the legacy branch once no `v1` record can remain active. The registry deadline for this legacy format is 2027-03-31; the dated `security:crypto:formats` gate fails if the deadline passes with `v1` still registered as readable, or if the v1 read branch/default flags remain after that date.
 - `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`: comma- or newline-separated strong secrets (optional `vN:` labels are stripped) accepted as read candidates during secret rotation. Clear it once no active grant or authority was written under a previous secret.
 - Grant and browser-authority tokens are 48 random bytes (64 base64url characters).
 
@@ -95,7 +95,20 @@ npm run security:pqc:keygen -- --type hybrid-kem --compact \
   --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
 
-Store the private record in an SSM SecureString or owner-only (`0600`) offline storage. Distribute only the public record to the issuance shell (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON). The compact record is 3,647 bytes and fits the SSM Standard tier; keep it under a sibling hierarchy such as `/aura/prod-pqc`, never the runtime parameter prefix. Record only the returned `keyId` in change tickets.
+Store the private record in an SSM SecureString, owner-only (`0600`) offline storage, or a KMS-wrapped envelope. A KMS-wrapped envelope uses a customer-managed symmetric AWS KMS key (a KMS key backed by a custom key store/CloudHSM uses the same Encrypt/Decrypt API):
+
+```sh
+npm run security:pqc:keygen -- --type hybrid-kem --compact \
+  --kms-key-id alias/aura-prod-pqc-operator \
+  --out ./secrets/admin-recovery-grant-kem.kms.json \
+  --public-out ./config/public/admin-recovery-grant-kem.pub.json
+```
+
+`--kms-key-id` requires `--compact`. The generator calls KMS `Encrypt` and writes only the versioned `aura.pqc.kms-wrapped-key` envelope to `--out`; the plaintext private record is never written to disk or printed, and a KMS failure aborts before any file is written. Direct KMS `Encrypt` accepts at most 4,096 bytes: the compact hybrid-kem record (3,599 bytes compact JSON; 3,647 bytes pretty-printed) fits, while the compact hybrid-signature record (5,739 bytes compact) does not and must remain in SSM Advanced or offline storage.
+
+Store the KMS envelope in SSM, a `0600` file, or an environment variable, and load it with `kms:ssm:/aura/prod-pqc/admin-recovery-grant-kem`, `kms:file:/path/to/admin-recovery-grant-kem.kms.json`, or `kms:env:<NAME>`. The envelope records the canonical key ARN returned by KMS when available so later alias retargeting does not break existing envelopes. Wrapping requires `kms:Encrypt`; loading/decrypting requires `kms:Decrypt` plus `ssm:GetParameter` when stored in SSM (and the SSM SecureString decrypt permission if separately encrypted). There is no plaintext fallback: malformed envelopes, wrong keys, or denied KMS calls fail closed.
+
+Distribute only the public record to the issuance shell (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON). Keep private records and KMS envelopes under a sibling hierarchy such as `/aura/prod-pqc`, never the runtime parameter prefix. Record only the returned `keyId` in change tickets. Never disable or delete the KMS key while any unexpired envelope or grant may still need decryption.
 
 ### 2. Issue a sealed envelope
 
@@ -117,7 +130,7 @@ The operator holding the private key decrypts the envelope on an approved operat
 npm --prefix server run admin:recovery:decrypt -- --envelope-file C:\path\to\grant.pqc --kem-private-key file:C:\path\to\admin-recovery-grant-kem.json
 ```
 
-The envelope may also be piped on stdin, and the key reference may come from `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` instead of `--kem-private-key`. Metadata is written as JSON to stderr; only the decoded token is written to stdout. Never paste the token or envelope into tickets, logs, chat, shell history, or CI output. Decryption fails on a wrong key/keyId, tampered ciphertext or tag, truncated or malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, or missing ML-KEM support.
+The envelope may also be piped on stdin, and the key reference may come from `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` instead of `--kem-private-key`. For KMS custody, pass the wrapped envelope reference directly, for example `--kem-private-key kms:ssm:/aura/prod-pqc/admin-recovery-grant-kem` or `--kem-private-key kms:file:/path/to/admin-recovery-grant-kem.kms.json`; KMS decrypts it in memory and no plaintext key file is written. Metadata is written as JSON to stderr; only the decoded token is written to stdout. Never paste the token or envelope into tickets, logs, chat, shell history, or CI output. Decryption fails on a wrong key/keyId, tampered ciphertext or tag, truncated or malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, denied KMS decryption, or missing ML-KEM support.
 
 Deliver the token once to the administrator through the approved out-of-band channel. The administrator signs in normally, opens the admin destination, pastes the grant into the checkpoint, enrolls the passkey, and is signed out. A fresh sign-in and passkey challenge are then required before the console opens.
 
@@ -125,11 +138,46 @@ Deliver the token once to the administrator through the approved out-of-band cha
 
 The browser exchange still accepts the short-lived opaque token over HTTPS; the `pqc1` envelope protects only offline transport to the operator. Application-layer PQC is not yet applied to the browser-to-API leg because:
 
-- Viewer TLS is provider-controlled and classical on some paths today. Hybrid `X25519MLKEM768` is only an optional group where the edge and browser both support it (CloudFront and Vercel accepted it during measurement; Netlify selected classical X25519), and the app cannot force a viewer-side group.
+- Viewer TLS is provider-controlled and optional hybrid KEX is not enforced globally. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, but CloudFront still accepts legacy TLS 1.0/1.1 under its default certificate, `requirePqcHybridKex` stays off, and the app cannot force a browser-side group.
 - WebCrypto does not expose ML-KEM in all target browsers, so an application-layer PQC exchange would require either shipping a WASM implementation (new supply-chain and side-channel surface) or failing closed for unsupported browsers.
 - The bounded risk is short-lived and single-use: grants expire in at most 30 minutes (default 10), require fresh primary auth and an allowlisted admin, bind to one user, `adminSecurityVersion`, and browser session, and yield only passkey enrollment authority for at most 10 minutes (default 5). A passive TLS capture would need a future quantum break of TLS while the grant is still valid and unused.
 
 Re-evaluate when hybrid TLS is universal across supported edges/browsers or when WebCrypto exposes ML-KEM; until then, TLS 1.3 at the edge plus the token lifetime and binding controls above bound the exposure.
+
+## Local rehearsal drill
+
+AWS staging is currently off, so a production drill cannot depend on a live staging environment. The local/offline drill is the required rehearsal that can run from a developer or operator workstation:
+
+```sh
+npm --prefix server run admin:recovery:drill
+```
+
+The command requires Node.js with native ML-KEM support and uses `mongodb-memory-server` (caching its binary on first run) without cloud calls. It generates ephemeral hybrid KEM keys in a private temporary directory, creates a dedicated drill admin in an isolated in-memory MongoDB instance, issues a sealed envelope through the real CLI, decrypts it with the matching and wrong keys, rejects tampered envelopes, and exercises cross-user, exchange-once, session-binding, replay, authority-lookup, exactly-once reserve, and consume/clear-authority transitions. It uses an ephemeral strong hash secret and v2-only writes; it never touches production data, cloud credentials, or real operator key material.
+
+Standard output is a non-secret JSON report with the drill name, scope, algorithm, `keyId`, `grantId`, runtime versions, completed checks, and `secretsInOutput: false`. Grant tokens, envelopes, private keys, and the hash secret never appear in report output, and temporary key files are removed on exit. Retain the report as change evidence; never paste tokens, envelopes, or keys into tickets.
+
+KMS wrapping/unwrapping cannot be called offline without AWS credentials; injected-client unit tests cover KMS envelopes and `kms:` references, and `tests/adminRecoveryGrantDrill.test.js` runs in the PQC test tier.
+
+## Production recovery-grant drill runbook
+
+The production drill is a live auth mutation. Do not run it without an approved change ticket, named operators, a scheduled low-traffic window, current database backup/restore-test evidence, and explicit confirmation. A staging-equivalent rehearsal must pass first. Because AWS staging is off, the local drill plus the mocked-KMS unit tests are the available rehearsal evidence; the security owner must explicitly accept that compensation or staging must be restored before the production drill proceeds.
+
+Preconditions:
+
+- Confirm every item in Production go/no-go below and record the production flags (`ADMIN_SECURITY_STATE_ENGINE_V2=true`, `ADMIN_PASSKEY_ENROLLMENT=true`, `ADMIN_RECOVERY_GRANTS=true`, `ADMIN_SECURITY_HASH_PROFILE=v2`, the legacy v1 read state per the drain plan, Redis healthy, `AUTH_SESSION_ALLOW_MEMORY_FALLBACK=false`).
+- Use a dedicated verified, allowlisted drill admin account, never the sole owner account. Issuance revokes any active grant for the subject, so verify no active grant is needed.
+- Confirm the operator key reference (`file:...` or `kms:...`), record its `keyId`, and verify the operator shell can load the key through the approved path. For KMS custody, confirm `kms:Decrypt` and, when stored in SSM, `ssm:GetParameter` permissions.
+
+Procedure:
+
+1. Run the local drill and retain its passing JSON report with the change ticket.
+2. On the approved operator shell, issue a grant for the drill admin with a short TTL (for example `10m`), named `--operator`/`--second-operator`, reason, ticket, public key reference, and `--confirm ISSUE`. Send stdout directly to a `0600` temporary file or the next command; never paste the envelope into tickets or logs.
+3. Decrypt locally with `admin:recovery:decrypt` and the approved key reference. Confirm stderr metadata (`keyId`, `grantId`, subject, expiry) and deliver the stdout token once over the approved out-of-band channel.
+4. Have the drill admin complete a fresh sign-in and exchange the grant once in the browser. Confirm the grant becomes `exchanged`, the authority is bound to that session/user/`adminSecurityVersion`, ordinary admin routes reject the recovery authority, and replay or a different session is rejected.
+5. Complete passkey enrollment for the drill admin, confirm forced sign-out, then verify a fresh sign-in reaches `ADMIN_VERIFIED`. The recovery grant must end `consumed` with authority and session hashes cleared.
+6. Record only non-secret evidence: `keyId`, `grantId`, timestamps, audit event IDs/outcomes, check results, and operator identities. Remove temporary envelope files and revoke/disable the drill admin credential/account per the change ticket. Never record tokens, envelopes, private keys, or authority cookies.
+
+Failure handling: stop at the failing step, do not bypass ML-KEM, KMS, or hash checks, revoke the drill grant if it is still active, and preserve the audit trail. Never re-enable RSA transport or plaintext key issuance. If the operator or browser path cannot be validated, production activation stays NO-GO.
 
 ## Verification ladder
 
@@ -138,14 +186,15 @@ Use the dated [staging preflight and evidence checklist](./admin-security-stagin
 1. Run focused backend tests for configuration, states, grants, PQC grant envelopes/CLI, admin route coverage, and passkey enrollment policy:
 
    ```sh
-   npm --prefix server test -- --runTestsByPath tests/adminRecoveryGrant.test.js tests/adminRecoveryGrantPqc.test.js tests/adminSecurityConfig.test.js tests/envContractScripts.test.js --runInBand --forceExit
+   npm --prefix server test -- --runTestsByPath tests/adminRecoveryGrant.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/pqcPrimitives.test.js tests/adminSecurityConfig.test.js tests/envContractScripts.test.js --runInBand --forceExit
+   npm --prefix server run admin:recovery:drill
    npm run security:crypto:formats
    npm run security:pqc:policy
    ```
 
 2. Run frontend checkpoint tests and the production frontend build.
-3. Run `npm --prefix server run migrate:admin-security-v2` in audit mode against staging.
-4. Apply the additive staging migration, then verify grant expiry, replay, cross-user, cross-session, cancellation, and concurrent-consumption behavior.
+3. Run `npm --prefix server run migrate:admin-security-v2` in audit mode against staging when staging is available.
+4. When staging is available, apply the additive staging migration, then verify grant expiry, replay, cross-user, cross-session, cancellation, and concurrent-consumption behavior. When staging is off, the local drill is mandatory rehearsal evidence and any production drill requires the explicit approval in the runbook above.
 5. Verify Redis outage causes `503`, not memory fallback, on recovery endpoints.
 6. Verify a recovery authority receives `403` on an ordinary admin route.
 7. Verify successful recovery revokes the old browser session and refresh token and requires a fresh sign-in.
@@ -160,13 +209,14 @@ Production activation is a hard **NO-GO** until every item is evidenced:
 - Current database backup plus a successful restore test.
 - Redis is healthy and `AUTH_SESSION_ALLOW_MEMORY_FALLBACK=false`.
 - Additive migration audit and apply evidence are retained.
+- Local drill report is passing; if staging is off, the security owner explicitly accepted the local drill plus mocked-KMS unit tests as compensating rehearsal evidence. Production drill evidence is captured when required.
 - At least two independent owner/admin accounts have working approved factors.
 - A backup admin method is tested without using recovery authority as admin access.
-- Operator recovery-grant hybrid KEM key pair(s) are provisioned and recorded by `keyId`; `ADMIN_SECURITY_HASH_PROFILE=v2` with `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true` during the drain window is confirmed in Parameter Store.
+- Operator recovery-grant hybrid KEM key pair(s) are provisioned and recorded by `keyId`; KMS custody permissions are verified if `kms:` references are used; `ADMIN_SECURITY_HASH_PROFILE=v2` with `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true` during the drain window is confirmed in Parameter Store.
 - Security, SRE, and product owner signoffs are recorded.
 - Required branch-protection checks pass on the immutable release commit.
 - Backend rollback SHA and frontend rollback deployment are captured.
-- Staging and canary evidence show no unexplained recovery, challenge, or provider failures.
+- Staging and canary evidence show no unexplained recovery, challenge, or provider failures; when staging is off, the security owner explicitly documents the compensating evidence.
 
 ## Rollout and rollback
 
@@ -183,7 +233,7 @@ Rollback order:
 2. Disable the new recovery/state flags together and redeploy the captured backend rollback SHA.
 3. Keep the existing `ADMIN_REQUIRE_2FA`, `ADMIN_REQUIRE_PASSKEY`, allowlist, trusted-device, and Duo protections enabled.
 4. Revoke active recovery grants and inspect immutable audit events. Do not delete additive schema fields or collections during incident rollback.
-5. Do not re-enable RSA transport or set `ADMIN_SECURITY_HASH_PROFILE=v1`; `v2` hashes are written by the new code and `v1` remains read-only for drain. Retain the operator private key while any unexpired envelope could still be decrypted.
+5. Do not re-enable RSA transport or set `ADMIN_SECURITY_HASH_PROFILE=v1`; `v2` hashes are written by the new code and `v1` remains read-only for drain. Retain the operator private key and do not disable or delete its KMS key while any unexpired envelope could still be decrypted.
 
 ## Monitoring
 

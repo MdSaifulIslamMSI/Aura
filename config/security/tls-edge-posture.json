@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "comment": "Required production TLS posture, not a claim that every edge complies. Live probes must distinguish explicit peer rejection from client/network errors. The default-certificate CloudFront edge accepted TLS 1.0/1.1 on 2026-10-16; keep its required minimum at TLS 1.2 so the gate remains failing until the edge is remediated. A controllable viewer policy requires an owned custom domain and suitable certificate.",
+  "comment": "Required production TLS posture, not a claim that every edge complies. Live probes must distinguish explicit peer rejection from client/network errors. The default-certificate CloudFront edge accepted TLS 1.0/1.1 on 2026-10-16 and still accepted them on 2026-12-28; keep its required minimum at TLS 1.2 so the gate remains failing until the edge is remediated. A controllable viewer policy requires an owned custom domain and suitable certificate.",
   "requirements": {
     "rejectLegacyTls": true,
     "requireTls13Available": true,
     "requirePqcHybridKex": false,
-    "comment": "These checks require legacy rejection and TLS 1.3 availability; they do not prove TLS 1.3-only operation. Hybrid PQ key exchange is measured per edge but not required globally: selection is provider-controlled, and one edge is known to negotiate the classical fallback. Set requirePqcHybridKex=true only after every measured edge selects X25519MLKEM768. The stricter TLS 1.3-only configuration target remains in post-quantum-policy.json and tls-config-readiness.mjs."
+    "comment": "These checks require legacy rejection and TLS 1.3 availability; they do not prove TLS 1.3-only operation. Hybrid PQ key exchange is measured per edge. On 2026-12-28 all four audited edges selected X25519MLKEM768 under a pure hybrid-group probe, but requirePqcHybridKex stays false while the CloudFront legacy-TLS remediation is unresolved: keep the failing gate focused on the still-open legacy viewer policy, and revisit global hybrid enforcement only after CloudFront is remediated and re-probed. The stricter TLS 1.3-only configuration target remains in post-quantum-policy.json and tls-config-readiness.mjs."
   },
   "edges": [
     {
@@ -15,7 +15,7 @@
       "provider": "AWS CloudFront",
       "minExpected": "TLSv1.2",
       "pqcHybridKexExpected": true,
-      "note": "Fronts the backend API (AURA_BACKEND_ORIGIN). Observed 2026-10-16: TLS 1.0 and 1.1 both negotiated and served HTTP 200. With CloudFrontDefaultCertificate=true, AWS uses the TLS 1.0 viewer policy regardless of a claimed MinimumProtocolVersion. Do not lower minExpected to match this exposure. Measured 2026-11: pure X25519MLKEM768 handshake accepted independently of the viewer protocol floor."
+      "note": "Fronts the backend API (AURA_BACKEND_ORIGIN). Observed 2026-10-16: TLS 1.0 and 1.1 both negotiated and served HTTP 200. With CloudFrontDefaultCertificate=true, AWS uses the TLS 1.0 viewer policy regardless of a claimed MinimumProtocolVersion. Do not lower minExpected to match this exposure. Measured 2026-11: pure X25519MLKEM768 handshake accepted independently of the viewer protocol floor. Re-measured 2026-12-28: TLS 1.0 and 1.1 still accepted (legacy_tls_accepted, minimum_regressed); TLS 1.3 selects X25519MLKEM768 with TLS_AES_128_GCM_SHA256."
     },
     {
       "label": "storefront (Vercel)",
@@ -24,7 +24,7 @@
       "provider": "Vercel",
       "minExpected": "TLSv1.2",
       "pqcHybridKexExpected": true,
-      "note": "Measured 2026-11: pure X25519MLKEM768 handshake accepted."
+      "note": "Measured 2026-11: pure X25519MLKEM768 handshake accepted. Re-measured 2026-12-28: minimum TLS 1.2 (TLS 1.0/1.1 rejected); TLS 1.3 selects X25519MLKEM768 with TLS_AES_128_GCM_SHA256."
     },
     {
       "label": "gateway (Vercel)",
@@ -33,7 +33,7 @@
       "provider": "Vercel",
       "minExpected": "TLSv1.2",
       "pqcHybridKexExpected": true,
-      "note": "Measured 2026-11: pure X25519MLKEM768 handshake accepted."
+      "note": "Measured 2026-11: pure X25519MLKEM768 handshake accepted. Re-measured 2026-12-28: minimum TLS 1.2 (TLS 1.0/1.1 rejected); TLS 1.3 selects X25519MLKEM768 with TLS_AES_128_GCM_SHA256."
     },
     {
       "label": "storefront (Netlify)",
@@ -41,8 +41,8 @@
       "owner": "provider",
       "provider": "Netlify",
       "minExpected": "TLSv1.2",
-      "pqcHybridKexExpected": false,
-      "note": "Measured 2026-11: pure X25519MLKEM768 rejected; ordered X25519MLKEM768:X25519 fallback accepted and selected X25519. Provider currently does not select hybrid on this edge."
+      "pqcHybridKexExpected": true,
+      "note": "Measured 2026-11: pure X25519MLKEM768 rejected; ordered X25519MLKEM768:X25519 fallback accepted and selected X25519. Re-measured 2026-12-28: pure X25519MLKEM768 handshake now accepted (hybrid-accepted) with TLS_AES_128_GCM_SHA256; minimum TLS 1.2 with TLS 1.0/1.1 rejected. Expectation updated to true; any classical fallback is again a warning."
     }
   ]
 }

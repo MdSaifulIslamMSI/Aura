@@ -11,6 +11,22 @@ TLS 1.3-only operation is a hardening target, not a claim that production curren
 - CloudFront's origin protocol API supports versions only up to TLS 1.2, not viewer-policy names. Disable all legacy origin protocols and keep HTTPS-only with the `TLSv1.2` minimum: do not submit unsupported TLS 1.3 values, and do not infer the negotiated origin protocol or full-path PQC from that minimum. Changing this provider limitation requires a separate supported architecture decision.
 - All four audited S3 buckets now have an append-only `DenyInsecureTransport` policy over the bucket and its objects. AWS service principals are excluded because service-to-service network context can be redacted. Existing CloudFront grants are preserved; no new public access is granted. The utility defaults to dry-run, requires an expected account owner for apply, rereads before writing, and verifies readback. S3 has no conditional policy write, so operators must serialize changes. An HTTPS-only policy is incompatible with HTTP-only S3 website endpoints; private CloudFront REST origins continue to work.
 
+## Re-probe (2026-12-28)
+
+A fresh `node scripts/security/tls-posture-probe.cjs --json` run (report at `reports/security/tls-edge-posture.json`) measured all four audited edges:
+
+| Edge | Lowest accepted TLS | Legacy TLS | TLS 1.3 hybrid KEX (`X25519MLKEM768`) |
+| --- | --- | --- | --- |
+| `dip82eloip5zb.cloudfront.net` (backend edge) | TLSv1 | accepted (blocker) | selected, `TLS_AES_128_GCM_SHA256` |
+| `aurapilot.vercel.app` (storefront) | TLSv1.2 | rejected | selected, `TLS_AES_128_GCM_SHA256` |
+| `aura-gateway.vercel.app` (gateway) | TLSv1.2 | rejected | selected, `TLS_AES_128_GCM_SHA256` |
+| `aurapilot.netlify.app` (storefront) | TLSv1.2 | rejected | selected, `TLS_AES_128_GCM_SHA256` |
+
+- The pure-group `X25519MLKEM768` handshake is now accepted by every audited edge, including Netlify (the 2026-11 probe had observed a classical X25519 fallback there). The Netlify expectation in `config/security/tls-edge-posture.json` is now `pqcHybridKexExpected: true`.
+- The overall posture status remains **fail**: CloudFront still accepts TLSv1 and TLSv1.1 (`legacy_tls_accepted`, `minimum_regressed`) because of the default-certificate viewer policy described above. `minExpected` stays TLSv1.2 and the CloudFront target stays in the probe.
+- `requirePqcHybridKex` remains `false`. All four edges currently select hybrid, but the gate is still blocked on CloudFront legacy TLS; enabling the global hybrid requirement is a separate tightening to revisit after CloudFront viewer-policy remediation and another fresh probe.
+- These measurements show negotiated key exchange capability, not post-quantum certificate authentication or full-path PQC.
+
 Do not lower `minExpected`, remove the CloudFront target, or mark a failed gate green while the default-certificate exposure remains unresolved.
 
 AWS references:

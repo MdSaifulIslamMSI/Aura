@@ -21,6 +21,7 @@
     "aws:ssm:audit": "node scripts/audit_parameter_store_secret_contract.js",
     "admin:recovery:create": "node scripts/create_admin_recovery_grant.js",
     "admin:recovery:decrypt": "node scripts/decrypt_admin_recovery_grant.js",
+    "admin:recovery:drill": "node scripts/drill_admin_recovery_grant.js",
     "smoke:bootstrap-accounts": "node scripts/assert_staging_smoke_safety.js --purpose=bootstrap && node scripts/bootstrap_staging_smoke_accounts.js",
     "smoke:staging": "node scripts/assert_staging_smoke_safety.js --purpose=smoke && node scripts/staging_smoke.js",
     "smoke:cross-domain-prod": "node scripts/verify_cross_domain_prod.js",

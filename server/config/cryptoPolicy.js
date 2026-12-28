@@ -34,7 +34,7 @@ const fallbackPolicy = {
         kdf: 'HKDF-SHA256',
         defaultMode: 'off',
         modes: ['off', 'auto', 'key-wrap', 'per-record', 'require'],
-        keySources: ['file', 'ssm', 'inline-json', 'inline-base64-json', 'env'],
+        keySources: ['file', 'ssm', 'kms', 'inline-json', 'inline-base64-json', 'env'],
     },
 };
 
