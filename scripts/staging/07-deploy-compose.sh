@@ -204,6 +204,9 @@ if staging_admin_security_enabled; then
   admin_legacy_factor_read="$(ssm_get ADMIN_LEGACY_FACTOR_READ)"
   admin_recovery_two_person_required="$(ssm_get ADMIN_RECOVERY_TWO_PERSON_REQUIRED)"
   admin_security_hash_secret="$(ssm_get ADMIN_SECURITY_HASH_SECRET)"
+  admin_security_hash_previous_secrets="$(ssm_get_optional ADMIN_SECURITY_HASH_PREVIOUS_SECRETS)"
+  admin_security_hash_profile="$(ssm_get ADMIN_SECURITY_HASH_PROFILE)"
+  admin_security_hash_legacy_v1_read="$(ssm_get ADMIN_SECURITY_HASH_LEGACY_V1_READ)"
 
   expected_backend_enabled=false
   expected_duo_provider=false
@@ -234,6 +237,8 @@ if staging_admin_security_enabled; then
   require_contract_value ADMIN_LEGACY_FACTOR_READ "$admin_legacy_factor_read" true
   require_contract_value ADMIN_RECOVERY_TWO_PERSON_REQUIRED "$admin_recovery_two_person_required" "$STAGING_ADMIN_RECOVERY_TWO_PERSON_REQUIRED"
   [ "${#admin_security_hash_secret}" -ge 32 ] || die "ADMIN_SECURITY_HASH_SECRET is not strong enough for staging qualification"
+  require_contract_value ADMIN_SECURITY_HASH_PROFILE "$admin_security_hash_profile" v2
+  require_contract_value ADMIN_SECURITY_HASH_LEGACY_V1_READ "$admin_security_hash_legacy_v1_read" true
   [ "${#auth_device_challenge_secret}" -ge 32 ] || die "AUTH_DEVICE_CHALLENGE_SECRET is not strong enough for staging qualification"
   [ -n "$auth_device_challenge_secret_version" ] || die "AUTH_DEVICE_CHALLENGE_SECRET_VERSION is required for staging qualification"
   if [ "$expected_duo_provider" = "true" ]; then
@@ -363,6 +368,9 @@ if staging_admin_security_enabled; then
   append_env_if_set ADMIN_LEGACY_FACTOR_READ "$admin_legacy_factor_read"
   append_env_if_set ADMIN_RECOVERY_TWO_PERSON_REQUIRED "$admin_recovery_two_person_required"
   append_env_if_set ADMIN_SECURITY_HASH_SECRET "$admin_security_hash_secret"
+  append_env_if_set ADMIN_SECURITY_HASH_PREVIOUS_SECRETS "$admin_security_hash_previous_secrets"
+  append_env_if_set ADMIN_SECURITY_HASH_PROFILE "$admin_security_hash_profile"
+  append_env_if_set ADMIN_SECURITY_HASH_LEGACY_V1_READ "$admin_security_hash_legacy_v1_read"
 fi
 chmod 600 "$env_file"
 

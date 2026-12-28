@@ -112,7 +112,7 @@ This section covers the opt-in runtime layer in `server/security/pqc/`. It does 
 ```sh
 npm run security:pqc:runtime:strict
 npm run security:pqc:cbom:strict
-npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
+npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
 - Confirm the target secret store can hold an SSM SecureString or a mounted 0600 file.
@@ -131,6 +131,11 @@ npm run security:pqc:keygen -- --type hybrid-signature --compact \
 
 # Offline checkpoint anchor: 369 bytes
 npm run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
+
+# Operator recovery-grant transport KEM key (never the field-encryption key):
+npm run security:pqc:keygen -- --type hybrid-kem --compact \
+  --out ./secrets/admin-recovery-grant-kem.json \
+  --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
 
 `--compact` omits the public keys from the stored record. The registry derives them from the private keys and rejects any mismatch, so validation is unchanged. This is required for SSM: the full hybrid-signature record is 8,460 bytes, above the 8,192-byte Advanced limit, while the compact record is 5,787 bytes.
@@ -271,6 +276,9 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 | `security_ledger.pqc_signing_blocked` | `require` mode could not sign | Fix the key or roll back to `auto` with an incident record. |
 | Old records unreadable after a change | Previous key reference was removed too early | Restore the old key reference and re-run verification. |
 | `keyId does not match` | Key record corruption or a swapped public key | Regenerate/restore the correct record; do not bypass the check. |
+| `Grant envelope sealing failed` / `Grant envelope metadata could not be stored` / `Grant issuance audit failed` | The issuance CLI revoked the new grant; no token or envelope was released | Fix the capability, key, database, or audit failure and reissue; never restore a plaintext or RSA issuance path. |
+| `Admin recovery grant decryption failed` | Wrong key/`keyId`, tampered/malformed envelope, or native ML-KEM unavailable | Use the matching operator private key and the original envelope; do not bypass syntax or capability checks. |
+| Existing recovery grants or authorities stop matching after rotation | `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS` removed too early or legacy v1 read disabled before drain | Restore the previous-secret list and/or `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`, wait one full TTL window (30m grants / 10m authorities), then drain again. |
 
 ### I.8 CBOM and evidence
 
@@ -288,3 +296,32 @@ Artifacts:
 - `reports/security/pqc-runtime-status.md`
 
 The CI job `pqc-runtime` in `.github/workflows/post-quantum-security.yml` runs the runtime tests, default-safe status, a generated-key hard-mode check, and the CBOM gate.
+
+### I.9 Admin recovery grant envelopes
+
+Offline admin recovery grants are transported as versioned `pqc1` envelopes sealed to an operator-held X25519+ML-KEM-768 hybrid KEM key (`HKDF-SHA256` + AES-256-GCM). RSA-2048 OAEP transport has been removed; there is no classical fallback.
+
+- Use a dedicated operator key pair, not the field-encryption KEM key. Store the private record in an SSM SecureString or owner-only (`0600`) offline storage; distribute only the public record (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON) to the issuance shell.
+- Grant-specific context and AAD (`aura:admin-recovery-grant:pqc1:v1` / `:aad:v1`) isolate these envelopes from field-encryption ciphertext.
+- Issue a grant (stdout is only the sealed `pqc1` envelope; grant plaintext is never printed):
+
+  ```sh
+  npm --prefix server run admin:recovery:create -- \
+    --user-id <mongo-user-id> --method passkey --expires-in 10m \
+    --reason lost_admin_factor --ticket <change-ticket> --operator <operator-id> \
+    --kem-public-key file:/path/to/admin-recovery-grant-kem.pub.json
+  ```
+
+  Add `--second-operator <distinct-id>` when `ADMIN_RECOVERY_TWO_PERSON_REQUIRED=true`; non-interactive shells require `--confirm ISSUE`. The command preflights admin security config, ML-KEM capability, and the public key before creating a grant. If sealing, storing envelope metadata, or the issuance audit fails, the grant is revoked and no token or envelope is released.
+- Decrypt locally (metadata to stderr, token to stdout):
+
+  ```sh
+  npm --prefix server run admin:recovery:decrypt -- \
+    --envelope-file /path/to/grant.pqc \
+    --kem-private-key file:/path/to/admin-recovery-grant-kem.json
+  ```
+
+  The envelope may be piped on stdin, and `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` can supply the key reference. Wrong keys/keyIds, tampered ciphertext/tags, truncated/malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, and missing ML-KEM support all fail closed.
+- Hash profiles: new grants and authorities write purpose-separated `v2` HMAC-SHA384 hashes; legacy raw HMAC-SHA256 (`v1`) is read-only while `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`. During `ADMIN_SECURITY_HASH_SECRET` rotation, list old secrets in `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`; drain grants (max 30 minutes) and authorities (max 10 minutes), then clear the previous list and disable `v1` reads. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for writes.
+- The browser-to-API exchange still sends the short-lived single-use token over HTTPS. Viewer TLS is provider-controlled and classical on some paths today; the exposure is bounded by grant TTL, single use, user/session/`adminSecurityVersion` binding, and enrollment-only authority. See `docs/security/admin-security-recovery-v2.md` for the full evaluation.
+- Rollback: restore the previous backend release only after confirming whether grants issued under the new format are still active; do not remove the operator private key while an unexpired envelope remains undecryptable. Never re-enable an RSA fallback.

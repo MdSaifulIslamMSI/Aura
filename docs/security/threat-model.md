@@ -1,6 +1,6 @@
 # Threat Model
 
-Last updated: 2026-10-19
+Last updated: 2026-12-28
 
 This document is the anchor for the whole defense model. It was last reviewed
 on 2026-05-25, which predates the authorization PDP (Auth Shield), the ALIEN
@@ -36,6 +36,8 @@ justification, so a control cannot quietly ship dark.
   mobile binaries
 - **The security control inventory itself** — a control that is recorded as
   enforced but shipped disabled is an assurance failure, not a bug
+- **Admin recovery authority material** — offline recovery grant envelopes,
+  one-time grant/authority tokens, and their versioned keyed hashes
 
 ## Trust Boundaries
 
@@ -61,6 +63,11 @@ justification, so a control cannot quietly ship dark.
   before the order, coupon, loyalty, and review-eligibility state is unwound.
   That ordering is itself a boundary: a refund that does not unwind the order
   leaves a shippable order and a paid-looking buyer.
+- **Offline operator shell to admin browser** — recovery grants are issued
+  offline, sealed as `pqc1` envelopes to an operator hybrid KEM key, decrypted
+  locally, and pasted once into the checkpoint over HTTPS. The browser-to-API
+  exchange still depends on provider-controlled TLS, bounded by the grant's
+  single-use, short TTL, and user/session binding.
 
 ## Top Threats
 
@@ -83,6 +90,7 @@ justification, so a control cannot quietly ship dark.
 | **CI OIDC trust-boundary abuse** | Assume a deploy role from a pull request | Ref-scoped OIDC subject only; no environment-scoped subject in the trust policy; PR-reachable jobs carry no OIDC token | `ciOidcTrustBoundary` test, trust-policy audit | `ciOidcTrustBoundary`, `security:supply-chain-pins` |
 | **Release-train compromise** | Ship code to every install | Signed artifacts, digest-pinned base images, SHA-pinned actions, provenance attestation, byte-gate per host | Byte-gate mismatch, provenance verification failure | `production-on-push`, `supply-chain-integrity` |
 | **Control drift (shadow-by-default)** | Ship a control dark while the docs claim it is active | Single control inventory: every control is enforced or staged with a dated justification; the production env template is checked against it | `security:controls` gate fails on drift or expired staging | `config/security/control-inventory.json` |
+| **Admin recovery grant interception or future quantum decryption** | Recover an enrollment token from offline handoff or captured traffic | Offline grants sealed as `pqc1` envelopes with X25519 + ML-KEM-768 (`HKDF-SHA256` + AES-256-GCM, grant-specific context/AAD, no RSA fallback); 48-byte single-use tokens; 10m default/30m max grant TTL; enrollment-only authority bound to user, session, and `adminSecurityVersion`; versioned HMAC-SHA384 hashes with gated v1 drain and previous-secret rotation | Admin recovery audit events and replay/cross-user/cross-session rejection alerts | `adminRecoveryGrantPqc.test.js`, `security:pqc`, `security:crypto:formats` |
 
 ## Abuse Cases
 
@@ -104,6 +112,7 @@ justification, so a control cannot quietly ship dark.
 | **CI privilege escalation from a PR** | Assume a deploy role from a pull request | Ref-scoped OIDC subject; no environment-scoped subject; no OIDC token on PR-reachable jobs | Trust-policy audit, `ciOidcTrustBoundary` | R-025 |
 | **Unattended software update** | Push code to every desktop install | Signed artifacts required by default; signature verification never disabled; digest-pinned images | Update verification failure, byte-gate mismatch | R-026 |
 | **Control drift** | Ship a control dark while it is documented as active | Control inventory: enforced or staged-with-expiry, checked against the production env template | `security:controls` gate | R-027 |
+| **Recovery grant handoff theft or retrospective decryption** | Enroll an attacker-controlled admin passkey from an intercepted or future-decrypted grant | `pqc1` hybrid envelope to an operator key; single-use, short-TTL, session/user-bound grant; versioned HMAC-SHA384 hashes with v1 read drain | Admin recovery audit events, replay/cross-session rejection telemetry | R-028 |
 
 ## STRIDE Matrix
 
@@ -134,6 +143,7 @@ justification, so a control cannot quietly ship dark.
 | CI OIDC trust boundary | R-025 | `ciOidcTrustBoundary` test, ref-scoped trust policy, PR-guarded AWS steps |
 | Release and update integrity | R-026 | Artifact signing, digest-pinned images, byte gate, provenance attestation |
 | Security control drift | R-027 | `config/security/control-inventory.json` + `npm run security:controls` |
+| Admin recovery grant transport and hash migration | R-028 | `adminRecoveryGrantPqc` suite, crypto-format registry, `security:pqc` |
 
 ## High-Risk Change Rule
 

@@ -1,14 +1,93 @@
 const crypto = require('crypto');
 const AdminRecoveryGrant = require('../models/AdminRecoveryGrant');
 const AdminSecurityAuditLog = require('../models/AdminSecurityAuditLog');
-const { resolveAdminSecurityConfig } = require('../config/adminSecurityConfig');
+const {
+    ADMIN_SECURITY_HASH_PROFILE_ACTIVE,
+    resolveAdminSecurityConfig,
+} = require('../config/adminSecurityConfig');
+const {
+    AUTHORITY_TOKEN_BYTES,
+    GRANT_TOKEN_BYTES,
+} = require('../security/pqc/adminRecoveryGrantEnvelope');
+
+const HASH_PROFILE_V1 = 'v1';
+const HASH_PROFILE_V2 = 'v2';
+const GRANT_HASH_DOMAIN = 'aura:admin-security:grant-hash:v2';
 
 const normalize = (value) => String(value || '').trim();
 
+// Auxiliary admin hashes (rate-limit keys and audit request metadata) stay on
+// legacy HMAC-SHA256 so Redis keys and stored audit records remain stable across
+// grant-hash profile rotations. Grant, authority, and session-binding hashes use
+// the versioned, purpose-separated helpers below.
 const hmacSecurityValue = (value, secret = resolveAdminSecurityConfig().hashSecret) => {
     const normalized = normalize(value);
     if (!normalized || !secret) return '';
     return crypto.createHmac('sha256', secret).update(normalized).digest('hex');
+};
+
+const resolveHashSecrets = (config) => {
+    const secrets = [];
+    for (const candidate of [config.hashSecret, ...(config.hashPreviousSecrets || [])]) {
+        const secret = String(candidate || '').trim();
+        if (secret && !secrets.includes(secret)) secrets.push(secret);
+    }
+    return secrets;
+};
+
+const computeGrantHash = ({ value, secret, profile, purpose }) => {
+    const normalizedValue = normalize(value);
+    const normalizedSecret = String(secret || '').trim();
+    if (!normalizedValue || !normalizedSecret) return '';
+    if (profile === HASH_PROFILE_V1) {
+        // Frozen: legacy v1 admin grant/authority hash retained for read-only
+        // drain behind ADMIN_SECURITY_HASH_LEGACY_V1_READ. New writes always use
+        // the active v2 purpose-separated profile.
+        return crypto.createHmac('sha256', normalizedSecret).update(normalizedValue).digest('hex');
+    }
+    if (profile !== HASH_PROFILE_V2) {
+        throw new Error(`Unsupported admin security hash profile: ${profile}`);
+    }
+    const payload = `${GRANT_HASH_DOMAIN}:${normalize(purpose) || 'unspecified'}:${normalizedValue}`;
+    return crypto.createHmac('sha384', normalizedSecret).update(payload).digest('hex');
+};
+
+const hashForWrite = (value, purpose, config = resolveAdminSecurityConfig()) => {
+    const profile = config.hashProfile || ADMIN_SECURITY_HASH_PROFILE_ACTIVE;
+    if (profile !== ADMIN_SECURITY_HASH_PROFILE_ACTIVE) {
+        throw new Error(
+            `ADMIN_SECURITY_HASH_PROFILE must be ${ADMIN_SECURITY_HASH_PROFILE_ACTIVE} for new admin security hashes`
+        );
+    }
+    const hash = computeGrantHash({
+        value,
+        secret: config.hashSecret,
+        profile,
+        purpose,
+    });
+    return { hash, version: hash ? profile : '' };
+};
+
+const hashCandidatesForRead = (value, purpose, config = resolveAdminSecurityConfig()) => {
+    if (!normalize(value)) return [];
+    const secrets = resolveHashSecrets(config);
+    const candidates = new Set();
+    for (const secret of secrets) {
+        const activeHash = computeGrantHash({
+            value,
+            secret,
+            profile: ADMIN_SECURITY_HASH_PROFILE_ACTIVE,
+            purpose,
+        });
+        if (activeHash) candidates.add(activeHash);
+    }
+    if (config.hashLegacyV1Read) {
+        for (const secret of secrets) {
+            const legacyHash = computeGrantHash({ value, secret, profile: HASH_PROFILE_V1, purpose });
+            if (legacyHash) candidates.add(legacyHash);
+        }
+    }
+    return [...candidates];
 };
 
 const createOpaqueSecret = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
@@ -55,12 +134,20 @@ const createAdminRecoveryGrant = async ({
     model = AdminRecoveryGrant,
 } = {}) => {
     const config = resolveAdminSecurityConfig();
-    const operatorHash = hmacSecurityValue(operator);
-    const secondOperatorHash = hmacSecurityValue(secondOperator);
-    if (config.twoPersonRecoveryRequired && (!secondOperatorHash || secondOperatorHash === operatorHash)) {
+    const normalizedOperator = normalize(operator);
+    const normalizedSecondOperator = normalize(secondOperator);
+    if (
+        config.twoPersonRecoveryRequired
+        && (!normalizedSecondOperator || normalizedSecondOperator === normalizedOperator)
+    ) {
         throw new Error('A distinct second recovery operator is required by policy');
     }
-    const plaintextToken = createOpaqueSecret(32);
+    const operatorHash = hashForWrite(operator, 'operator', config);
+    const secondOperatorHash = hashForWrite(secondOperator, 'second-operator', config);
+    const ticketHash = hashForWrite(ticket, 'ticket', config);
+    const subjectAuthUidHash = hashForWrite(user?.authUid || '', 'subject-auth-uid', config);
+    const plaintextToken = createOpaqueSecret(GRANT_TOKEN_BYTES);
+    const tokenHash = hashForWrite(plaintextToken, 'grant-token', config);
     const grantId = crypto.randomUUID();
     const issuedAt = new Date();
     const expiresAt = new Date(issuedAt.getTime() + (Number(expiresInSeconds || config.recoveryGrantTtlSeconds) * 1000));
@@ -76,21 +163,28 @@ const createAdminRecoveryGrant = async ({
             },
             $unset: {
                 authorityHash: '',
+                authorityHashVersion: '',
                 boundSessionHash: '',
+                boundSessionHashVersion: '',
                 authorityExpiresAt: '',
             },
         }
     );
     const record = await model.create({
         grantId,
-        tokenHash: hmacSecurityValue(plaintextToken),
+        tokenHash: tokenHash.hash,
+        tokenHashVersion: tokenHash.version,
         subjectUser: user?._id,
-        subjectAuthUidHash: hmacSecurityValue(user?.authUid || ''),
+        subjectAuthUidHash: subjectAuthUidHash.hash,
+        subjectAuthUidHashVersion: subjectAuthUidHash.version,
         allowedMethods: ['passkey'],
         adminSecurityVersion: Number(user?.adminSecurityVersion || 0),
-        operatorHash,
-        secondOperatorHash,
-        ticketHash: hmacSecurityValue(ticket),
+        operatorHash: operatorHash.hash,
+        operatorHashVersion: operatorHash.version,
+        secondOperatorHash: secondOperatorHash.hash,
+        secondOperatorHashVersion: secondOperatorHash.version,
+        ticketHash: ticketHash.hash,
+        ticketHashVersion: ticketHash.version,
         reasonCode: normalize(reasonCode),
         issuedAt,
         expiresAt,
@@ -106,11 +200,15 @@ const exchangeAdminRecoveryGrant = async ({
     now = new Date(),
 } = {}) => {
     const config = resolveAdminSecurityConfig();
-    const authority = createOpaqueSecret(32);
+    const tokenCandidates = hashCandidatesForRead(plaintextToken, 'grant-token', config);
+    if (!tokenCandidates.length) return null;
+    const authority = createOpaqueSecret(AUTHORITY_TOKEN_BYTES);
+    const authorityHash = hashForWrite(authority, 'authority', config);
+    const boundSessionHash = hashForWrite(sessionId, 'session', config);
     const authorityExpiresAt = new Date(now.getTime() + (config.recoveryAuthorityTtlSeconds * 1000));
     const grant = await model.findOneAndUpdate(
         {
-            tokenHash: hmacSecurityValue(plaintextToken),
+            tokenHash: { $in: tokenCandidates },
             subjectUser: user?._id,
             adminSecurityVersion: Number(user?.adminSecurityVersion || 0),
             state: 'active',
@@ -120,8 +218,10 @@ const exchangeAdminRecoveryGrant = async ({
             $set: {
                 state: 'exchanged',
                 exchangedAt: now,
-                boundSessionHash: hmacSecurityValue(sessionId),
-                authorityHash: hmacSecurityValue(authority),
+                boundSessionHash: boundSessionHash.hash,
+                boundSessionHashVersion: boundSessionHash.version,
+                authorityHash: authorityHash.hash,
+                authorityHashVersion: authorityHash.version,
                 authorityExpiresAt,
             },
         },
@@ -140,9 +240,13 @@ const getActiveRecoveryAuthority = async ({
     now = new Date(),
 } = {}) => {
     if (!authority || !user?._id || !sessionId) return null;
+    const config = resolveAdminSecurityConfig();
+    const authorityCandidates = hashCandidatesForRead(authority, 'authority', config);
+    const sessionCandidates = hashCandidatesForRead(sessionId, 'session', config);
+    if (!authorityCandidates.length || !sessionCandidates.length) return null;
     return model.findOne({
-        authorityHash: hmacSecurityValue(authority),
-        boundSessionHash: hmacSecurityValue(sessionId),
+        authorityHash: { $in: authorityCandidates },
+        boundSessionHash: { $in: sessionCandidates },
         subjectUser: user._id,
         adminSecurityVersion: Number(user.adminSecurityVersion || 0),
         state: { $in: ['exchanged', 'consuming'] },
@@ -185,7 +289,9 @@ const revokeRecoveryGrant = async ({ grantId, user = null, model = AdminRecovery
             $set: { state: 'revoked', revokedAt: now },
             $unset: {
                 authorityHash: '',
+                authorityHashVersion: '',
                 boundSessionHash: '',
+                boundSessionHashVersion: '',
                 authorityExpiresAt: '',
             },
         }
@@ -212,7 +318,9 @@ const consumeReservedRecoveryGrant = async ({
         },
         $unset: {
             authorityHash: '',
+            authorityHashVersion: '',
             boundSessionHash: '',
+            boundSessionHashVersion: '',
             authorityExpiresAt: '',
         },
     },

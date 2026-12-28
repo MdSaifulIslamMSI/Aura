@@ -281,6 +281,7 @@
       "tests/adminOpsHealth.integration.test.js",
       "tests/adminOpsRoutes.test.js",
       "tests/adminRecoveryGrant.test.js",
+      "tests/adminRecoveryGrantPqc.test.js",
       "tests/adminRouteSurfaceSecurity.test.js",
       "tests/adminSecurityConfig.test.js",
       "tests/adminSecurityContinuationPath.test.js",
@@ -529,6 +530,7 @@
     "pqc": [
       "tests/pqcPrimitives.test.js",
       "tests/fieldEncryptionPqc.test.js",
+      "tests/adminRecoveryGrantPqc.test.js",
       "tests/securityEventLedgerPqc.test.js",
       "tests/securityEventLedgerHeadModel.test.js",
       "tests/tlsPostureProbe.test.js"

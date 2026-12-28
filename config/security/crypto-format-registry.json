@@ -26,6 +26,23 @@
       "implementation": "server/services/fieldEncryptionService.js"
     },
     {
+      "id": "cipher.pqc1.admin-recovery-grant-envelope",
+      "purpose": "Offline transport envelope for one-time admin recovery grant tokens",
+      "status": "ACTIVE",
+      "kdf": "X25519+ML-KEM-768 hybrid KEM -> HKDF-SHA256",
+      "cipher": "AES-256-GCM",
+      "params": {
+        "format": "pqc1.<keyId>.<epk>.<kemCiphertext>.<iv>.<tag>.<ciphertext>",
+        "context": "aura:admin-recovery-grant:pqc1:v1",
+        "aad": "aura:admin-recovery-grant:pqc1:aad:v1",
+        "iv": "12 random bytes per envelope",
+        "tag": "16 bytes"
+      },
+      "implementation": "server/security/pqc/adminRecoveryGrantEnvelope.js",
+      "evidence": "server/security/pqc/adminRecoveryGrantEnvelope.js",
+      "notes": "Fail-closed: requires Node ML-KEM-768 support and has no classical RSA fallback. Context/AAD separate grant envelopes from field-encryption tokens."
+    },
+    {
       "id": "kdf.scrypt.auth-profile-vault.v2",
       "purpose": "Auth profile vault key derivation",
       "status": "ACTIVE",
@@ -125,6 +142,41 @@
       "retireAfter": "2027-06-30",
       "migrationTrigger": "recoveryCodeHashCandidates verifies against both forms, newest first. Retire by rewriting stored hashes to the v2 form on successful verification, or when no un-migrated recovery codes remain.",
       "notes": "Lacks domain separation, so the same secret+code pair is indistinguishable across purposes that reuse the secret."
+    },
+    {
+      "id": "hmac.admin-security.auxiliary-hash.v1",
+      "purpose": "Stable admin rate-limit keys and audit request hashes (ipHash/userAgentHash) across grant-hash rotations",
+      "status": "ACTIVE",
+      "kdf": "HMAC-SHA256 keyed by ADMIN_SECURITY_HASH_SECRET",
+      "params": { "construction": "hmac-sha256(secret, value)", "encoding": "hex" },
+      "implementation": "server/services/adminRecoveryGrantService.js",
+      "evidence": "server/services/adminRecoveryGrantService.js",
+      "notes": "Intentionally unversioned so existing Redis rate-limit keys and stored audit metadata keep verifying across grant-hash profile rotations. Never used for grant, authority, or session-binding hashes."
+    },
+    {
+      "id": "hmac.admin-security.grant-hash.v2",
+      "purpose": "Admin recovery grant token, browser authority, session-binding, subject, operator, and ticket hashes",
+      "status": "ACTIVE",
+      "kdf": "HMAC-SHA384 with purpose domain separation",
+      "params": {
+        "construction": "hmac-sha384(secret, 'aura:admin-security:grant-hash:v2:<purpose>:<value>')",
+        "encoding": "hex"
+      },
+      "implementation": "server/services/adminRecoveryGrantService.js",
+      "evidence": "server/services/adminRecoveryGrantService.js",
+      "notes": "Active write profile (ADMIN_SECURITY_HASH_PROFILE=v2). Previous secrets are accepted as read candidates during rotation via ADMIN_SECURITY_HASH_PREVIOUS_SECRETS."
+    },
+    {
+      "id": "hmac.admin-security.grant-hash.v1",
+      "purpose": "Legacy admin recovery grant, authority, and session-binding hashes written before purpose-separated v2",
+      "status": "LEGACY_READ",
+      "kdf": "HMAC-SHA256 keyed directly by the secret, with no purpose domain separation",
+      "params": { "construction": "hmac-sha256(secret, value)", "encoding": "hex" },
+      "implementation": "server/services/adminRecoveryGrantService.js",
+      "evidence": "server/services/adminRecoveryGrantService.js",
+      "retireAfter": "2027-03-31",
+      "migrationTrigger": "New grants and exchanged authorities write v2 hashes. Read candidates include v1 only while ADMIN_SECURITY_HASH_LEGACY_V1_READ=true; grants live at most 30 minutes and authorities at most 10 minutes, so flip the drain flag to false after one rotation window and delete the v1 branch once no pre-v2 hash can remain active.",
+      "notes": "Lacks purpose separation, so a hash of one field could be replayed as another under the same secret. Frozen branch is marked in adminRecoveryGrantService.js."
     },
     {
       "id": "kdf.sha256.mfa-totp.legacy",

@@ -1216,6 +1216,9 @@ describe('repo environment contract scripts', () => {
 
         [
             'ADMIN_SECURITY_HASH_SECRET',
+            'ADMIN_SECURITY_HASH_PREVIOUS_SECRETS',
+            'ADMIN_SECURITY_HASH_PROFILE',
+            'ADMIN_SECURITY_HASH_LEGACY_V1_READ',
             'ADMIN_SECURITY_STATE_ENGINE_V2',
             'ADMIN_PASSKEY_ENROLLMENT',
             'ADMIN_PASSKEY_CHALLENGE',
@@ -1233,6 +1236,8 @@ describe('repo environment contract scripts', () => {
         ].forEach((name) => expect(adminParamsScript).toContain(name));
         expect(adminParamsScript).toMatch(/^put_secure_once ADMIN_SECURITY_HASH_SECRET /m);
         expect(adminParamsScript).not.toMatch(/^put_secure .*ADMIN_SECURITY_HASH_SECRET/m);
+        expect(adminParamsScript).toMatch(/^put_string ADMIN_SECURITY_HASH_PROFILE v2$/m);
+        expect(adminParamsScript).toMatch(/^put_string ADMIN_SECURITY_HASH_LEGACY_V1_READ true$/m);
         expect(adminParamsScript).toMatch(/^put_secure ADMIN_ALLOWLIST_EMAILS /m);
         expect(adminParamsScript).toMatch(/^\s+put_secure FIREBASE_SERVICE_ACCOUNT /m);
         expect(adminParamsScript).toContain('STAGING_ALLOW_FIREBASE_ADMIN_STUB');
@@ -1243,6 +1248,9 @@ describe('repo environment contract scripts', () => {
 
         expect(composeScript).toContain('ADMIN_SECURITY_ROLLOUT_PHASE');
         expect(composeScript).toContain('ADMIN_SECURITY_HASH_SECRET');
+        expect(composeScript).toContain('append_env_if_set ADMIN_SECURITY_HASH_PREVIOUS_SECRETS');
+        expect(composeScript).toContain('append_env_if_set ADMIN_SECURITY_HASH_PROFILE');
+        expect(composeScript).toContain('append_env_if_set ADMIN_SECURITY_HASH_LEGACY_V1_READ');
         expect(composeScript).toContain('AUTH_SESSION_ALLOW_MEMORY_FALLBACK');
         expect(composeScript).toContain('DUO_FAIL_CLOSED');
         expect(composeScript).toContain('FIREBASE_SERVICE_ACCOUNT');

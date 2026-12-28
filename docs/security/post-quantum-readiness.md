@@ -138,6 +138,7 @@ The runtime is deliberately default-safe. An unconfigured deployment keeps its e
 | Field-encryption key encapsulation | X25519 + ML-KEM-768 | FIPS 203, RFC 7748 | Both shared secrets are required and combined with HKDF-SHA256. The transcript (ephemeral public key, ML-KEM ciphertext, recipient public keys) is bound into the KDF salt. |
 | Field-encryption payload protection | AES-256-GCM | NIST SP 800-38D | 12-byte IV, 16-byte tag, context-bound AAD. |
 | Ledger signatures | Ed25519 + ML-DSA-65 | FIPS 204, RFC 8032 | Both signatures must verify. The existing HMAC chain remains in place. |
+| Admin recovery grant transport | X25519 + ML-KEM-768 -> HKDF-SHA256 -> AES-256-GCM | FIPS 203, RFC 7748, NIST SP 800-38D | Versioned `pqc1` envelope with grant-specific context/AAD; fail-closed with no RSA fallback. |
 | Offline checkpoint signatures | SLH-DSA-SHA2-128s | FIPS 205 | Reserved for long-lived offline anchors. Signing is intentionally slow and is not used on request paths. |
 
 Key IDs are the SHA-256 fingerprint of the public key bundle, truncated to 128 bits. A record whose key ID does not match its public keys is rejected.
@@ -184,6 +185,7 @@ Generate keys with:
 npm run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/field-kem.json --public-out ./config/public/field-kem.pub.json
 npm run security:pqc:keygen -- --type hybrid-signature --compact --out ./secrets/ledger-signing.json
 npm run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
+npm run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/admin-recovery-grant-kem.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
 
 The private record is written with owner-only permissions on POSIX and is never printed. Store it in SSM SecureString or an equivalent operator-controlled secret store; never commit it.
@@ -198,7 +200,7 @@ Staging activation is scripted in `scripts/staging/03d-put-pqc-ssm-params.sh`. I
 npm run security:pqc:runtime:strict
 npm run security:pqc:cbom:strict
 npm run security:pqc:policy
-npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
+npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
 `security:pqc:runtime:strict` validates native capability, mode values, key references, key loading, rotation references, and performs an ephemeral KEM/signature round-trip. It exits 0 for a default-safe unconfigured deployment and nonzero for an invalid or unloadable hard-mode configuration.
@@ -207,7 +209,7 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 
 ### 12.6 Default-safe behavior and rollback
 
-- Production defaults remain classical until an operator sets a PQ mode and key reference.
+- Field-encryption and ledger modes stay default-safe until an operator sets a PQ mode and key reference. Admin recovery grant transport is fail-closed PQ and has no classical fallback.
 - `auto` is the canary mode: it exercises PQ when available and falls back only when the runtime or key material is absent.
 - `key-wrap`, `per-record`, and `require` fail closed.
 - To roll back field encryption, set `FIELD_ENCRYPTION_PQC_MODE=off` but retain the key reference until existing PQ records are re-encrypted or retired. Removing the key makes existing PQ records unreadable.
@@ -225,7 +227,14 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 - `key-wrap` mode reuses one random DEK per process. AES-GCM with random 96-bit IVs has a birthday-bound limit, so `per-record` is the safer choice for a long-lived process that writes very high record volumes.
 - Data in use is outside this layer. Application memory, logs, and crash dumps require separate controls.
 - Provider JWT, payment webhook, email, hosted-database, and SDK cryptography remain classical until those providers ship PQ options; see `docs/security/pqc-provider-dependency-register.md`.
+- The browser-to-API recovery grant exchange still relies on provider-controlled TLS. The short-lived, single-use, session/user-bound token and enrollment-only authority bound the harvest-now-decrypt-later risk; re-evaluate when hybrid TLS and WebCrypto ML-KEM are universally available.
 
 ### 12.8 CI coverage
 
 `.github/workflows/post-quantum-security.yml` runs the PQC primitive and integration suites on Node 24, verifies the default-safe runtime status, generates ephemeral keys and verifies a hard-mode configuration, and uploads the CBOM plus runtime-status artifacts.
+
+### 12.9 Admin recovery grant transport
+
+Offline admin recovery grant issuance and decryption use `server/security/pqc/adminRecoveryGrantEnvelope.js` on top of the hybrid KEM runtime. Issuance emits only a sealed `pqc1` envelope to the operator public key (`npm --prefix server run admin:recovery:create -- ... --kem-public-key <ref>`); the operator decrypts it locally (`npm --prefix server run admin:recovery:decrypt -- ...`) and only the decoded token goes to stdout, while metadata goes to stderr. Context/AAD domain separation prevents cross-opening as field-encryption ciphertext. ML-KEM capability and the key record are preflighted before any grant is created, and sealing/metadata/audit failures revoke the grant. The old RSA-2048 OAEP wrapper is removed.
+
+Grant/authority hashing is versioned: active `v2` uses purpose-separated HMAC-SHA384; legacy raw HMAC-SHA256 (`v1`) is readable only during the drain window behind `ADMIN_SECURITY_HASH_LEGACY_V1_READ`, with previous-secret rotation via `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`. See `docs/security/admin-security-recovery-v2.md` and `docs/security/pqc-production-runbook.md` section I.9.
