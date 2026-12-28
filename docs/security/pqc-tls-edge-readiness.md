@@ -17,13 +17,13 @@ A fresh `node scripts/security/tls-posture-probe.cjs --json` run (report at `rep
 
 | Edge | Lowest accepted TLS | Legacy TLS | TLS 1.3 hybrid KEX (`X25519MLKEM768`) |
 | --- | --- | --- | --- |
-| `dip82eloip5zb.cloudfront.net` (backend edge) | TLSv1 | accepted (blocker) | selected, `TLS_AES_128_GCM_SHA256` |
+| `dip82eloip5zb.cloudfront.net` (backend edge) | TLS 1.0 | accepted (blocker) | selected, `TLS_AES_128_GCM_SHA256` |
 | `aurapilot.vercel.app` (storefront) | TLSv1.2 | rejected | selected, `TLS_AES_128_GCM_SHA256` |
 | `aura-gateway.vercel.app` (gateway) | TLSv1.2 | rejected | selected, `TLS_AES_128_GCM_SHA256` |
 | `aurapilot.netlify.app` (storefront) | TLSv1.2 | rejected | selected, `TLS_AES_128_GCM_SHA256` |
 
 - The pure-group `X25519MLKEM768` handshake is now accepted by every audited edge, including Netlify (the 2026-11 probe had observed a classical X25519 fallback there). The Netlify expectation in `config/security/tls-edge-posture.json` is now `pqcHybridKexExpected: true`.
-- The overall posture status remains **fail**: CloudFront still accepts TLSv1 and TLSv1.1 (`legacy_tls_accepted`, `minimum_regressed`) because of the default-certificate viewer policy described above. `minExpected` stays TLSv1.2 and the CloudFront target stays in the probe.
+- The overall posture status remains **fail**: CloudFront still accepts TLS 1.0 and 1.1 (`legacy_tls_accepted`, `minimum_regressed`) because of the default-certificate viewer policy described above. `minExpected` stays TLSv1.2 and the CloudFront target stays in the probe.
 - `requirePqcHybridKex` remains `false`. All four edges currently select hybrid, but the gate is still blocked on CloudFront legacy TLS; enabling the global hybrid requirement is a separate tightening to revisit after CloudFront viewer-policy remediation and another fresh probe.
 - These measurements show negotiated key exchange capability, not post-quantum certificate authentication or full-path PQC.
 

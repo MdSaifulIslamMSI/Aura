@@ -160,7 +160,9 @@ KMS wrapping/unwrapping cannot be called offline without AWS credentials; inject
 
 ## Production recovery-grant drill runbook
 
-The production drill is a live auth mutation. Do not run it without an approved change ticket, named operators, a scheduled low-traffic window, current database backup/restore-test evidence, and explicit confirmation. A staging-equivalent rehearsal must pass first. Because AWS staging is off, the local drill plus the mocked-KMS unit tests are the available rehearsal evidence; the security owner must explicitly accept that compensation or staging must be restored before the production drill proceeds.
+The production drill is a live auth mutation. Do not run it without an approved change ticket, named operators, a scheduled low-traffic window, current database backup/restore-test evidence, and explicit confirmation.
+
+A staging-equivalent rehearsal must pass first. Because AWS staging is off, the local drill plus the mocked-KMS unit tests are the available rehearsal evidence; the security owner must explicitly accept that compensation or staging must be restored before the production drill proceeds.
 
 Preconditions:
 
