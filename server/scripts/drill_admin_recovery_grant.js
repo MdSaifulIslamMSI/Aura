@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const User = require('../models/User');
@@ -72,20 +72,92 @@ const extractPrivateKeyStrings = (record) => {
     return values;
 };
 
-const runNode = (script, args, { env, input, timeout = 120_000 } = {}) => {
-    const result = spawnSync(process.execPath, [script, ...args], {
+const MAX_CHILD_OUTPUT_BYTES = 1024 * 1024;
+
+const summarizeChildDiagnostics = ({ status, signal, stdout, stderr }) => {
+    const sanitizeTail = (value, length) => redact(String(value || '').slice(-length))
+        .replace(/pqc1\.[A-Za-z0-9._-]+/g, '[redacted-envelope]')
+        .replace(/[A-Za-z0-9_-]{40,}/g, '[redacted-token]');
+    const stdoutText = String(stdout || '');
+    const stderrText = String(stderr || '');
+    return [
+        `status=${status === null || status === undefined ? 'none' : status}`,
+        `signal=${signal || 'none'}`,
+        `stdoutBytes=${Buffer.byteLength(stdoutText)}`,
+        `stderrBytes=${Buffer.byteLength(stderrText)}`,
+        `stderrTail=${JSON.stringify(sanitizeTail(stderrText, 600))}`,
+        `stdoutTail=${JSON.stringify(sanitizeTail(stdoutText, 300))}`,
+    ].join(' ');
+};
+
+// Run child CLIs asynchronously rather than with spawnSync. The in-memory
+// MongoDB child writes logs to a pipe drained by this process's event loop;
+// blocking the event loop fills that pipe (about 64 KiB on Linux) and stalls
+// mongod, which deadlocks any child CLI waiting on the database.
+const runNode = (script, args, { env, input, timeout = 120_000 } = {}) => new Promise((resolve, reject) => {
+    const label = path.basename(script);
+    const child = spawn(process.execPath, [script, ...args], {
         cwd: REPO_ROOT,
         env,
-        input,
-        encoding: 'utf8',
-        timeout,
+        stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
     });
-    if (result.error) {
-        throw new Error(`${path.basename(script)} could not run: ${redact(result.error.message)}`);
-    }
-    return result;
-};
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+
+    const fail = (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try {
+            child.kill('SIGKILL');
+        } catch {
+            // The child may already have exited.
+        }
+        reject(error);
+    };
+
+    const timer = setTimeout(() => {
+        const diagnostics = summarizeChildDiagnostics({
+            status: child.exitCode,
+            signal: child.signalCode,
+            stdout,
+            stderr,
+        });
+        fail(new Error(`${label} timed out after ${timeout}ms: ${diagnostics}`));
+    }, timeout);
+
+    const appendOutput = (stream, current, chunk) => {
+        const next = current + chunk;
+        if (Buffer.byteLength(next) > MAX_CHILD_OUTPUT_BYTES) {
+            fail(new Error(`${label} produced too much ${stream} output`));
+            return current;
+        }
+        return next;
+    };
+
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => {
+        if (!settled) stdout = appendOutput('stdout', stdout, chunk);
+    });
+    child.stderr.on('data', (chunk) => {
+        if (!settled) stderr = appendOutput('stderr', stderr, chunk);
+    });
+    child.stdin.on('error', () => {});
+    child.on('error', (error) => {
+        fail(new Error(`${label} could not run: ${redact(error?.message || error)}`));
+    });
+    child.on('close', (status, signal) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve({ status, signal, stdout, stderr });
+    });
+    if (input !== undefined) child.stdin.end(input);
+    else child.stdin.end();
+});
 
 const buildDrillEnv = ({ mongoUri, hashSecret }) => ({
     ...process.env,
@@ -218,10 +290,10 @@ const runDrill = async () => {
 
         await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10_000 });
 
-        const generateKey = (label) => {
+        const generateKey = async (label) => {
             const out = path.join(tempDir, `${label}.json`);
             const publicOut = path.join(tempDir, `${label}.pub.json`);
-            const result = runNode(KEYGEN_SCRIPT, [
+            const result = await runNode(KEYGEN_SCRIPT, [
                 '--type', 'hybrid-kem',
                 '--compact',
                 '--out', out,
@@ -233,8 +305,8 @@ const runDrill = async () => {
             return { ...files, keyId: summary.keyId };
         };
 
-        const operatorKey = generateKey('operator-kem');
-        const decoyKey = generateKey('decoy-kem');
+        const operatorKey = await generateKey('operator-kem');
+        const decoyKey = await generateKey('decoy-kem');
         keyId = operatorKey.keyId;
         checks.push('keygen-hybrid-kem');
 
@@ -247,7 +319,7 @@ const runDrill = async () => {
             accountState: 'active',
         });
 
-        const createResult = runNode(CREATE_SCRIPT, [
+        const createResult = await runNode(CREATE_SCRIPT, [
             '--user-id', String(user._id),
             '--method', 'passkey',
             '--expires-in', '10m',
@@ -304,7 +376,7 @@ const runDrill = async () => {
         const envelopePath = path.join(tempDir, 'grant.pqc');
         fs.writeFileSync(envelopePath, `${envelope}\n`, { encoding: 'utf8', mode: 0o600 });
 
-        const decryptResult = runNode(DECRYPT_SCRIPT, [
+        const decryptResult = await runNode(DECRYPT_SCRIPT, [
             '--envelope-file', envelopePath,
             '--kem-private-key', `file:${operatorKey.privatePath}`,
         ], { env: childEnv });
@@ -334,7 +406,7 @@ const runDrill = async () => {
         );
         checks.push('decrypt-local');
 
-        const wrongKeyResult = runNode(DECRYPT_SCRIPT, [
+        const wrongKeyResult = await runNode(DECRYPT_SCRIPT, [
             '--envelope-file', envelopePath,
             '--kem-private-key', `file:${decoyKey.privatePath}`,
         ], { env: childEnv });
@@ -347,7 +419,7 @@ const runDrill = async () => {
         const tamperedEnvelope = envelopeParts.join('.');
         const tamperedPath = path.join(tempDir, 'grant-tampered.pqc');
         fs.writeFileSync(tamperedPath, `${tamperedEnvelope}\n`, { encoding: 'utf8', mode: 0o600 });
-        const tamperedResult = runNode(DECRYPT_SCRIPT, [
+        const tamperedResult = await runNode(DECRYPT_SCRIPT, [
             '--envelope-file', tamperedPath,
             '--kem-private-key', `file:${operatorKey.privatePath}`,
         ], { env: childEnv });

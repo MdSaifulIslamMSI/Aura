@@ -51,10 +51,18 @@ const readEnvelopeInput = (args) => {
     if (fileArg === true) throw new Error('--envelope-file requires a path');
     if (typeof fileArg === 'string' && fileArg.trim() && fileArg.trim() !== '-') {
         const resolved = path.resolve(fileArg.trim());
-        const stat = fs.statSync(resolved);
-        if (!stat.isFile()) throw new Error('Envelope file is not a regular file');
-        if (stat.size > MAX_ENVELOPE_FILE_BYTES) throw new Error('Envelope file is too large');
-        const text = fs.readFileSync(resolved, 'utf8').trim();
+        // Stat and read through one descriptor so a swap between the isFile/size
+        // check and the read cannot substitute a different file.
+        const fd = fs.openSync(resolved, 'r');
+        let text;
+        try {
+            const stat = fs.fstatSync(fd);
+            if (!stat.isFile()) throw new Error('Envelope file is not a regular file');
+            if (stat.size > MAX_ENVELOPE_FILE_BYTES) throw new Error('Envelope file is too large');
+            text = fs.readFileSync(fd, 'utf8').trim();
+        } finally {
+            fs.closeSync(fd);
+        }
         if (!text) throw new Error('Envelope file is empty');
         return text;
     }

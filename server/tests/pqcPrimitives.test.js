@@ -313,10 +313,15 @@ describeWithPqc('PQC primitives', () => {
 
         test('rejects records over the KMS Encrypt plaintext limit and malformed envelopes', async () => {
             const kmsClient = makeFakeKmsClient();
-            await expect(wrapKeyRecordWithKms(stripPublicKeys(signingKey), {
+            const oversizedRecord = {
+                ...stripPublicKeys(signingKey),
+                padding: 'x'.repeat(4096),
+            };
+            await expect(wrapKeyRecordWithKms(oversizedRecord, {
                 kmsKeyId: 'alias/aura-operator-signing',
                 kmsClient,
             })).rejects.toThrow(/at most 4096/);
+            expect(kmsClient.send).not.toHaveBeenCalled();
 
             expect(() => decodeKmsKeyEnvelope('{"kind":"other"}')).toThrow(/unsupported version/);
             expect(() => decodeKmsKeyEnvelope(JSON.stringify({
