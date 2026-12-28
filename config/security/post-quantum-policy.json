@@ -91,11 +91,12 @@
     "keySources": [
       "file",
       "ssm",
+      "kms",
       "inline-json",
       "inline-base64-json",
       "env"
     ],
-    "notes": "Application-layer hybrid PQC is implemented with native Node 24.7+/OpenSSL 3.5+ primitives and is opt-in. Field encryption and the security event ledger default to their classical modes so an unconfigured deployment cannot fail closed on a runtime that lacks FIPS 203/204 support. Production rollout requires explicit key references and the require mode."
+    "notes": "Application-layer hybrid PQC is implemented with native Node 24.7+/OpenSSL 3.5+ primitives and is opt-in. Field encryption and the security event ledger default to their classical modes so an unconfigured deployment cannot fail closed on a runtime that lacks FIPS 203/204 support. Production rollout requires explicit key references and the require mode. The kms source wraps a compact key record in a kmsKeyId-bound KMS Encrypt ciphertext envelope stored in SSM, a controlled file, or an env indirection; decrypt requires kms:Decrypt and fails closed on malformed envelopes."
   },
   "freeSoftwareStack": [
     "OpenSSL 3.5+",

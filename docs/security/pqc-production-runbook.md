@@ -112,7 +112,8 @@ This section covers the opt-in runtime layer in `server/security/pqc/`. It does 
 ```sh
 npm run security:pqc:runtime:strict
 npm run security:pqc:cbom:strict
-npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
+npm --prefix server run admin:recovery:drill
+npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
 - Confirm the target secret store can hold an SSM SecureString or a mounted 0600 file.
@@ -136,9 +137,23 @@ npm run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.jso
 npm run security:pqc:keygen -- --type hybrid-kem --compact \
   --out ./secrets/admin-recovery-grant-kem.json \
   --public-out ./config/public/admin-recovery-grant-kem.pub.json
+
+# KMS-wrapped operator KEM key: --kms-key-id requires --compact and writes
+# only the KMS ciphertext envelope to --out (the public record is still written):
+npm run security:pqc:keygen -- --type hybrid-kem --compact \
+  --kms-key-id alias/aura-prod-pqc-operator \
+  --out ./secrets/admin-recovery-grant-kem.kms.json \
+  --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
 
-`--compact` omits the public keys from the stored record. The registry derives them from the private keys and rejects any mismatch, so validation is unchanged. This is required for SSM: the full hybrid-signature record is 8,460 bytes, above the 8,192-byte Advanced limit, while the compact record is 5,787 bytes.
+`--compact` omits the public keys from the stored record. The registry derives them from the private keys and rejects any mismatch, so validation is unchanged. This is required for SSM: the full hybrid-signature record is 8,460 bytes, above the 8,192-byte Advanced limit, while the compact record is 5,787 bytes. It is also required for KMS wrapping: the compact JSON record for hybrid-kem is 3,599 bytes (3,647 bytes pretty-printed on disk) and fits KMS `Encrypt`'s 4,096-byte plaintext limit, while compact hybrid-signature is 5,739 bytes and does not fit. Compact SLH-DSA fits as well.
+
+KMS custody notes:
+
+- `--kms-key-id <id|alias|arn>` calls KMS `Encrypt` and writes only the versioned `aura.pqc.kms-wrapped-key` envelope to `--out`. The plaintext private record is never written to disk or printed, stdout contains metadata only (`kmsWrapped`, `kmsKeyId`, `storage`, `keyId`), and a KMS error aborts before writing any file.
+- Load the envelope with `kms:ssm:<parameter>`, `kms:file:<path>`, or `kms:env:<NAME>` (where the environment variable holds the wrapped envelope JSON). `kms:` references also work for runtime field-encryption and ledger key references. Malformed envelopes, wrong keys, or denied KMS calls fail closed; there is no plaintext fallback.
+- Wrapping needs `kms:Encrypt`. Loading/decrypting needs `kms:Decrypt`, plus `ssm:GetParameter` when the envelope is stored in SSM (and the SecureString KMS decrypt permission if separately encrypted). A KMS key backed by a custom key store/CloudHSM uses the same API.
+- The envelope records the canonical key ARN returned by KMS when available so alias retargeting does not break existing envelopes. Do not disable or delete the KMS key while an envelope or unexpired grant may still need decryption.
 
 SSM SecureString limits are measured in UTF-8 bytes, not characters:
 
@@ -276,6 +291,8 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 | `security_ledger.pqc_signing_blocked` | `require` mode could not sign | Fix the key or roll back to `auto` with an incident record. |
 | Old records unreadable after a change | Previous key reference was removed too early | Restore the old key reference and re-run verification. |
 | `keyId does not match` | Key record corruption or a swapped public key | Regenerate/restore the correct record; do not bypass the check. |
+| `KMS Encrypt failed` during `pqc-keygen --kms-key-id` | Missing `kms:Encrypt`, key unavailable, or input over 4,096 bytes | Fix the KMS permission/key or use a compact record; no output file was written. Never fall back to plaintext storage. |
+| `KMS Decrypt failed` for a `kms:` key reference | Missing `kms:Decrypt`, wrong/disabled KMS key, malformed envelope, or KMS unavailable | Restore the permission/key and load the original envelope; do not fall back to a plaintext key. |
 | `Grant envelope sealing failed` / `Grant envelope metadata could not be stored` / `Grant issuance audit failed` | The issuance CLI revoked the new grant; no token or envelope was released | Fix the capability, key, database, or audit failure and reissue; never restore a plaintext or RSA issuance path. |
 | `Admin recovery grant decryption failed` | Wrong key/`keyId`, tampered/malformed envelope, or native ML-KEM unavailable | Use the matching operator private key and the original envelope; do not bypass syntax or capability checks. |
 | Existing recovery grants or authorities stop matching after rotation | `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS` removed too early or legacy v1 read disabled before drain | Restore the previous-secret list and/or `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`, wait one full TTL window (30m grants / 10m authorities), then drain again. |
@@ -301,8 +318,15 @@ The CI job `pqc-runtime` in `.github/workflows/post-quantum-security.yml` runs t
 
 Offline admin recovery grants are transported as versioned `pqc1` envelopes sealed to an operator-held X25519+ML-KEM-768 hybrid KEM key (`HKDF-SHA256` + AES-256-GCM). RSA-2048 OAEP transport has been removed; there is no classical fallback.
 
-- Use a dedicated operator key pair, not the field-encryption KEM key. Store the private record in an SSM SecureString or owner-only (`0600`) offline storage; distribute only the public record (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON) to the issuance shell.
+- Use a dedicated operator key pair, not the field-encryption KEM key. Store the private record in an SSM SecureString, owner-only (`0600`) offline storage, or a KMS-wrapped envelope loaded via `kms:file:`, `kms:ssm:`, or `kms:env:`; distribute only the public record (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON) to the issuance shell. KMS custody requires `kms:Decrypt` at decryption time and no plaintext key file.
 - Grant-specific context and AAD (`aura:admin-recovery-grant:pqc1:v1` / `:aad:v1`) isolate these envelopes from field-encryption ciphertext.
+- Rehearse locally before any production drill (required while staging is off; see `docs/security/admin-security-recovery-v2.md` for the full runbook):
+
+  ```sh
+  npm --prefix server run admin:recovery:drill
+  ```
+
+  The drill uses ephemeral keys, a private temporary directory, and isolated in-memory MongoDB with no cloud calls or production data; it prints a non-secret JSON report and never emits tokens, envelopes, private keys, or the hash secret. A production drill is a live auth mutation and requires explicit approval, a change ticket, a dedicated drill admin, and the full runbook.
 - Issue a grant (stdout is only the sealed `pqc1` envelope; grant plaintext is never printed):
 
   ```sh
@@ -322,6 +346,6 @@ Offline admin recovery grants are transported as versioned `pqc1` envelopes seal
   ```
 
   The envelope may be piped on stdin, and `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` can supply the key reference. Wrong keys/keyIds, tampered ciphertext/tags, truncated/malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, and missing ML-KEM support all fail closed.
-- Hash profiles: new grants and authorities write purpose-separated `v2` HMAC-SHA384 hashes; legacy raw HMAC-SHA256 (`v1`) is read-only while `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`. During `ADMIN_SECURITY_HASH_SECRET` rotation, list old secrets in `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`; drain grants (max 30 minutes) and authorities (max 10 minutes), then clear the previous list and disable `v1` reads. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for writes.
-- The browser-to-API exchange still sends the short-lived single-use token over HTTPS. Viewer TLS is provider-controlled and classical on some paths today; the exposure is bounded by grant TTL, single use, user/session/`adminSecurityVersion` binding, and enrollment-only authority. See `docs/security/admin-security-recovery-v2.md` for the full evaluation.
-- Rollback: restore the previous backend release only after confirming whether grants issued under the new format are still active; do not remove the operator private key while an unexpired envelope remains undecryptable. Never re-enable an RSA fallback.
+- Hash profiles: new grants and authorities write purpose-separated `v2` HMAC-SHA384 hashes; legacy raw HMAC-SHA256 (`v1`) is read-only while `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`. During `ADMIN_SECURITY_HASH_SECRET` rotation, list old secrets in `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`; drain grants (max 30 minutes) and authorities (max 10 minutes), then clear the previous list and disable `v1` reads. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for writes. The v1 format's registry retirement deadline is 2027-03-31; `npm run security:crypto:formats` fails after the deadline if `v1` remains registered as readable or if the v1 read branch/default flags are still present.
+- The browser-to-API exchange still sends the short-lived single-use token over HTTPS. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, but CloudFront still accepts TLS 1.0/1.1 under its default certificate, so `requirePqcHybridKex` remains off and the app cannot force a browser-side group. Exposure is bounded by grant TTL, single use, user/session/`adminSecurityVersion` binding, and enrollment-only authority. See `docs/security/admin-security-recovery-v2.md` for the full evaluation.
+- Rollback: restore the previous backend release only after confirming whether grants issued under the new format are still active; do not remove the operator private key or disable/delete its KMS key while an unexpired envelope remains undecryptable. Never re-enable an RSA fallback or plaintext key storage.

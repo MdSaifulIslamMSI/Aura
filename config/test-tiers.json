@@ -531,11 +531,13 @@
       "tests/pqcPrimitives.test.js",
       "tests/fieldEncryptionPqc.test.js",
       "tests/adminRecoveryGrantPqc.test.js",
+      "tests/adminRecoveryGrantDrill.test.js",
       "tests/securityEventLedgerPqc.test.js",
       "tests/securityEventLedgerHeadModel.test.js",
       "tests/tlsPostureProbe.test.js"
     ],
     "noDbFiles": [
+      "adminRecoveryGrantDrill.test.js",
       "s3HttpsPolicy.test.js",
       "httpServerTimeouts.test.js",
       "runtimeRoles.test.js",

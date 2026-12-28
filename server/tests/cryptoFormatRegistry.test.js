@@ -6,7 +6,7 @@ const { spawnSync } = require('child_process');
 const repoRoot = path.resolve(__dirname, '..', '..');
 const auditScript = path.join(repoRoot, 'scripts', 'security', 'crypto-format-audit.mjs');
 
-const runAudit = (root) => spawnSync(process.execPath, [auditScript, '--root', root], {
+const runAudit = (root, extraArgs = []) => spawnSync(process.execPath, [auditScript, '--root', root, ...extraArgs], {
     cwd: repoRoot,
     encoding: 'utf8',
     shell: false,
@@ -199,7 +199,7 @@ describe('crypto format lifecycle audit', () => {
                     status: 'LEGACY_READ',
                     implementation: 'server/services/legacy.js',
                     evidence: 'server/services/legacy.js',
-                    retireAfter: '2027-01-01',
+                    retireAfter: '2099-01-01',
                     migrationTrigger: 'deleted after one TTL elapses',
                 }],
             },
@@ -219,5 +219,151 @@ describe('crypto format lifecycle audit', () => {
         );
         expect(result.status).toBe(0);
         expect(report.findings.some((f) => f.code === 'legacy_site_declared')).toBe(true);
+    });
+
+    test('fails a LEGACY_READ format after its retireAfter deadline and accepts the boundary day', () => {
+        const root = track(makeTempRoot(
+            {
+                formats: [{
+                    ...baseFormat,
+                    id: 'legacy.expiring',
+                    status: 'LEGACY_READ',
+                    implementation: 'server/services/present.js',
+                    evidence: 'server/services/present.js',
+                    retireAfter: '2027-03-31',
+                    migrationTrigger: 'retired after the TTL drain',
+                }],
+            },
+            { 'server/services/present.js': 'module.exports = 1;\n' }
+        ));
+
+        const beforeDeadline = runAudit(root, ['--now', '2027-03-31T23:59:59.999Z']);
+        expect(beforeDeadline.status).toBe(0);
+
+        const afterDeadline = runAudit(root, ['--now', '2027-04-01T00:00:00.000Z']);
+        const report = JSON.parse(
+            fs.readFileSync(path.join(root, 'reports', 'security', 'crypto-format-audit.json'), 'utf8')
+        );
+        expect(afterDeadline.status).toBe(1);
+        expect(report.status).toBe('fail');
+        expect(report.evaluatedAt).toBe('2027-04-01T00:00:00.000Z');
+        expect(report.summary.overdueLegacy).toBe(1);
+        expect(report.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                severity: 'blocker',
+                code: 'legacy_retire_overdue',
+                evidence: expect.objectContaining({ retireAfter: '2027-03-31' }),
+            }),
+        ]));
+    });
+
+    test('fails an invalid retireAfter date', () => {
+        const root = track(makeTempRoot(
+            {
+                formats: [{
+                    ...baseFormat,
+                    id: 'legacy.bad-date',
+                    status: 'LEGACY_READ',
+                    implementation: 'server/services/present.js',
+                    evidence: 'server/services/present.js',
+                    retireAfter: '2027-02-31',
+                    migrationTrigger: 'retired after the TTL drain',
+                }],
+            },
+            { 'server/services/present.js': 'module.exports = 1;\n' }
+        ));
+
+        const result = runAudit(root);
+        const report = JSON.parse(
+            fs.readFileSync(path.join(root, 'reports', 'security', 'crypto-format-audit.json'), 'utf8')
+        );
+        expect(result.status).toBe(1);
+        expect(report.findings.map((f) => f.code)).toContain('legacy_invalid_retire_date');
+    });
+
+    test('fails the overdue admin v1 grant-hash drain while the read path or flag remains', () => {
+        const registry = {
+            formats: [{
+                id: 'hmac.admin-security.grant-hash.v1',
+                purpose: 'legacy admin hashes',
+                status: 'RETIRED',
+                implementation: 'server/services/adminRecoveryGrantService.js',
+                evidence: 'server/services/adminRecoveryGrantService.js',
+                retireAfter: '2027-03-31',
+                migrationTrigger: 'flip the drain flag and delete the v1 branch',
+            }],
+        };
+        const root = track(makeTempRoot(registry, {
+            'server/services/adminRecoveryGrantService.js': [
+                "const HASH_PROFILE_V1 = 'v1';",
+                '// Frozen: legacy v1 admin grant/authority hash retained for read-only drain.',
+                'if (profile === HASH_PROFILE_V1) return legacyHash();',
+                'if (config.hashLegacyV1Read) candidates.push(legacyHash());',
+            ].join('\n') + '\n',
+            'server/config/adminSecurityConfig.js': 'hashLegacyV1Read: parseBoolean(env.ADMIN_SECURITY_HASH_LEGACY_V1_READ, true),\n',
+            'config/environments/production.example.env': 'ADMIN_SECURITY_HASH_LEGACY_V1_READ=true\n',
+            'scripts/staging/03b-put-admin-security-ssm-params.sh': 'put_string ADMIN_SECURITY_HASH_LEGACY_V1_READ true\n',
+        }));
+
+        const result = runAudit(root, ['--now', '2027-04-01T00:00:00.000Z']);
+        const report = JSON.parse(
+            fs.readFileSync(path.join(root, 'reports', 'security', 'crypto-format-audit.json'), 'utf8')
+        );
+        expect(result.status).toBe(1);
+        const codes = report.findings.map((f) => f.code);
+        expect(codes).toContain('legacy_admin_hash_read_path_present');
+        expect(codes).toContain('legacy_admin_hash_flag_enabled');
+        const flagFiles = report.findings
+            .filter((f) => f.code === 'legacy_admin_hash_flag_enabled')
+            .map((f) => f.evidence.file);
+        expect(flagFiles).toEqual(expect.arrayContaining([
+            'server/config/adminSecurityConfig.js',
+            'config/environments/production.example.env',
+            'scripts/staging/03b-put-admin-security-ssm-params.sh',
+        ]));
+    });
+
+    test('passes the admin v1 grant-hash drain only after the branch and true defaults are removed', () => {
+        const registry = {
+            formats: [{
+                id: 'hmac.admin-security.grant-hash.v1',
+                purpose: 'legacy admin hashes',
+                status: 'RETIRED',
+                implementation: 'server/services/adminRecoveryGrantService.js',
+                evidence: 'server/services/adminRecoveryGrantService.js',
+                retireAfter: '2027-03-31',
+                migrationTrigger: 'flip the drain flag and delete the v1 branch',
+            }],
+        };
+        const root = track(makeTempRoot(registry, {
+            'server/services/adminRecoveryGrantService.js': "const HASH_PROFILE_V2 = 'v2';\nmodule.exports = { HASH_PROFILE_V2 };\n",
+            'server/config/adminSecurityConfig.js': '# ADMIN_SECURITY_HASH_LEGACY_V1_READ=true is no longer read\n',
+            'config/environments/production.example.env': 'ADMIN_SECURITY_HASH_LEGACY_V1_READ=false\n',
+            'scripts/staging/03b-put-admin-security-ssm-params.sh': 'put_string ADMIN_SECURITY_HASH_LEGACY_V1_READ false\n',
+        }));
+
+        const result = runAudit(root, ['--now', '2027-04-01T00:00:00.000Z']);
+        expect(result.status).toBe(0);
+    });
+
+    test('does not enforce the admin v1 drain checks before the deadline', () => {
+        const registry = {
+            formats: [{
+                id: 'hmac.admin-security.grant-hash.v1',
+                purpose: 'legacy admin hashes',
+                status: 'LEGACY_READ',
+                implementation: 'server/services/adminRecoveryGrantService.js',
+                evidence: 'server/services/adminRecoveryGrantService.js',
+                retireAfter: '2027-03-31',
+                migrationTrigger: 'flip the drain flag and delete the v1 branch',
+            }],
+        };
+        const root = track(makeTempRoot(registry, {
+            'server/services/adminRecoveryGrantService.js': "const HASH_PROFILE_V1 = 'v1';\nif (config.hashLegacyV1Read) candidates.push(legacyHash());\n",
+            'server/config/adminSecurityConfig.js': 'hashLegacyV1Read: parseBoolean(env.ADMIN_SECURITY_HASH_LEGACY_V1_READ, true),\n',
+        }));
+
+        const result = runAudit(root, ['--now', '2026-12-28T12:00:00.000Z']);
+        expect(result.status).toBe(0);
     });
 });

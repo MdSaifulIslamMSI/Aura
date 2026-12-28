@@ -177,7 +177,7 @@ Verification checks the HMAC chain first, then verifies every present PQ signatu
 
 ### 12.4 Key management and rotation
 
-The registry accepts `file:`, `ssm:`, `env:`, `base64-json:`, inline JSON, and inline key records. Private-key files must not be group/other readable on POSIX; the registry fails closed if they are. Key material can be rotated by pointing the current reference at a new key and listing old keys in the previous-reference variable. Old ciphertext and old signatures remain verifiable while new writes use the new key.
+The registry accepts `file:`, `ssm:`, `env:`, `base64-json:`, inline JSON, inline key records, and `kms:` references. A `kms:` reference (for example `kms:ssm:/aura/prod-pqc/admin-recovery-grant-kem`, `kms:file:/path/to/key.kms.json`, or `kms:env:<NAME>`) loads a versioned `aura.pqc.kms-wrapped-key` envelope from `ssm:`, `file:`, or `env:` storage and decrypts it in memory through AWS KMS `Decrypt`. It is only accepted for private records, fails closed on malformed envelopes or KMS errors, and never falls back to plaintext. A KMS key backed by a custom key store/CloudHSM uses the same API. Private-key files must not be group/other readable on POSIX; the registry fails closed if they are. Key material can be rotated by pointing the current reference at a new key and listing old keys in the previous-reference variable. Old ciphertext and old signatures remain verifiable while new writes use the new key.
 
 Generate keys with:
 
@@ -186,11 +186,13 @@ npm run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/field
 npm run security:pqc:keygen -- --type hybrid-signature --compact --out ./secrets/ledger-signing.json
 npm run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
 npm run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/admin-recovery-grant-kem.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
+# KMS-wrapped operator key: --kms-key-id requires --compact; writes only the KMS envelope to --out
+npm run security:pqc:keygen -- --type hybrid-kem --compact --kms-key-id alias/aura-prod-pqc-operator --out ./secrets/admin-recovery-grant-kem.kms.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
 
-The private record is written with owner-only permissions on POSIX and is never printed. Store it in SSM SecureString or an equivalent operator-controlled secret store; never commit it.
+The private record is written with owner-only permissions on POSIX and is never printed. Store it in SSM SecureString, a KMS-wrapped envelope, or an equivalent operator-controlled secret store; never commit it. Wrapping needs `kms:Encrypt`; loading a `kms:` record needs `kms:Decrypt` (plus `ssm:GetParameter` for `kms:ssm:` storage), and the envelope binds the canonical KMS key ARN returned by Encrypt when available so alias retargeting does not break old envelopes.
 
-Use `--compact` for SSM: the full hybrid-signature record is 8,460 bytes, above the 8,192-byte Advanced limit, while the compact record is 5,787 bytes. The KEM record is 3,647 bytes compact, which fits the 4,096-byte Standard tier. The loader derives the omitted public keys and rejects any mismatch. Store key records under a sibling hierarchy such as `/aura/staging-pqc`, not under the runtime parameter prefix, so the deploy renderer never copies private JSON into `runtime-secrets.env`.
+Use `--compact` for SSM and KMS: the full hybrid-signature record is 8,460 bytes, above the 8,192-byte Advanced limit, while the compact record is 5,787 bytes on disk. The compact KEM record is 3,647 bytes on disk (3,599 bytes compact JSON) and fits both the SSM Standard tier and direct KMS `Encrypt`'s 4,096-byte plaintext limit. Compact SLH-DSA also fits KMS, while compact hybrid-signature (5,739 bytes compact JSON) does not and must remain in SSM Advanced or offline storage. The loader derives the omitted public keys and rejects any mismatch. Store key records under a sibling hierarchy such as `/aura/staging-pqc`, not under the runtime parameter prefix, so the deploy renderer never copies private JSON into `runtime-secrets.env`.
 
 Staging activation is scripted in `scripts/staging/03d-put-pqc-ssm-params.sh`. It also enables the field-encryption and ledger feature flags, generates the ledger HMAC secret, and pre-creates the KMS-wrapped field-encryption DEK. A PQC mode alone is inert while its feature flag is off, and the production field-encryption contract rejects a local master key, so a KMS key is required.
 
@@ -200,7 +202,8 @@ Staging activation is scripted in `scripts/staging/03d-put-pqc-ssm-params.sh`. I
 npm run security:pqc:runtime:strict
 npm run security:pqc:cbom:strict
 npm run security:pqc:policy
-npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
+npm --prefix server run admin:recovery:drill
+npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
 `security:pqc:runtime:strict` validates native capability, mode values, key references, key loading, rotation references, and performs an ephemeral KEM/signature round-trip. It exits 0 for a default-safe unconfigured deployment and nonzero for an invalid or unloadable hard-mode configuration.
@@ -219,8 +222,8 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 ### 12.7 Residual risks
 
 - Node.js/OpenSSL supplies the FIPS 203/204/205 implementations, but the deployment is not a CMVP-validated cryptographic module. This is algorithm alignment, not a FIPS 140 certification claim.
-- Key material lives in process memory while in use. The security boundary is the SSM/KMS/file permission and process isolation, not an HSM.
-- TLS hybrid key exchange is measured per edge but is provider-controlled. CloudFront and Vercel accepted the hybrid group during measurement; Netlify selected classical X25519. The app cannot force a viewer-side group.
+- Key material lives in process memory while in use. For plain records the security boundary is SSM/file permission, IAM, and process isolation; for `kms:` records the stored ciphertext envelope is protected by KMS and plaintext is exposed only to processes allowed `kms:Decrypt`. This is AWS KMS custody, including optional HSM-backed custom key stores, not direct HSM/PKCS#11 integration.
+- TLS hybrid key exchange is measured per edge but is provider-controlled. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, but CloudFront still accepts TLS 1.0/1.1 under its default certificate, so `requirePqcHybridKex` remains off. The app cannot force a viewer-side group.
 - SLH-DSA checkpoint signing is an offline procedure. It is not automated on request paths.
 - Ledger PQ signatures protect record integrity only if the signing key is not compromised; the HMAC secret remains part of the trust boundary.
 - Field encryption hides plaintext but not record length, field presence, or access timing.
@@ -237,4 +240,6 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 
 Offline admin recovery grant issuance and decryption use `server/security/pqc/adminRecoveryGrantEnvelope.js` on top of the hybrid KEM runtime. Issuance emits only a sealed `pqc1` envelope to the operator public key (`npm --prefix server run admin:recovery:create -- ... --kem-public-key <ref>`); the operator decrypts it locally (`npm --prefix server run admin:recovery:decrypt -- ...`) and only the decoded token goes to stdout, while metadata goes to stderr. Context/AAD domain separation prevents cross-opening as field-encryption ciphertext. ML-KEM capability and the key record are preflighted before any grant is created, and sealing/metadata/audit failures revoke the grant. The old RSA-2048 OAEP wrapper is removed.
 
-Grant/authority hashing is versioned: active `v2` uses purpose-separated HMAC-SHA384; legacy raw HMAC-SHA256 (`v1`) is readable only during the drain window behind `ADMIN_SECURITY_HASH_LEGACY_V1_READ`, with previous-secret rotation via `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`. See `docs/security/admin-security-recovery-v2.md` and `docs/security/pqc-production-runbook.md` section I.9.
+Operator private keys can be stored directly in `ssm:`/`file:` storage or wrapped by a KMS key (`pqc-keygen.mjs --kms-key-id`, requiring `--compact`) and loaded through `kms:` references, with no plaintext fallback. The offline rehearsal command `npm --prefix server run admin:recovery:drill` exercises key generation, issuance, decryption, rejection cases, exchange, authority lookup, reservation, and consumption against isolated in-memory MongoDB without cloud calls and prints only a non-secret JSON report; it is the required local rehearsal while AWS staging is off. Production drills require explicit approval and the runbook in `docs/security/admin-security-recovery-v2.md`.
+
+Grant/authority hashing is versioned: active `v2` uses purpose-separated HMAC-SHA384; legacy raw HMAC-SHA256 (`v1`) is readable only during the drain window behind `ADMIN_SECURITY_HASH_LEGACY_V1_READ`, with previous-secret rotation via `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`. The v1 registry retirement deadline is 2027-03-31, enforced by the dated `security:crypto:formats` gate. See `docs/security/admin-security-recovery-v2.md` and `docs/security/pqc-production-runbook.md` section I.9.

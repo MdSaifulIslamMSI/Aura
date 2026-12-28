@@ -97,6 +97,7 @@
     "db:doctor": "npm --prefix server run db:doctor",
     "aws:ssm:sync": "powershell -ExecutionPolicy Bypass -File .\\infra\\aws\\sync-parameter-store-env.ps1 -SourceEnvFile .\\server\\.env.aws-secrets",
     "admin:recovery:create": "npm --prefix server run admin:recovery:create --",
+    "admin:recovery:drill": "npm --prefix server run admin:recovery:drill --",
     "credentials:setup:local-release-sso": "node scripts/credentials/setup-local-release-sso-profile.mjs",
     "credentials:check:local-release": "node scripts/credentials/check-local-release-credentials.mjs",
     "backend:origin": "node .\\app\\scripts\\print_hosted_backend_origin.mjs",

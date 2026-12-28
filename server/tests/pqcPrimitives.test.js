@@ -1,7 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,7 +10,14 @@ const algorithms = require('../security/pqc/algorithms');
 const keyMaterial = require('../security/pqc/keyMaterial');
 const kem = require('../security/pqc/hybridKem');
 const signature = require('../security/pqc/hybridSignature');
-const { PqcKeyRegistry } = require('../security/pqc/keyRegistry');
+const { PqcKeyRegistry, KMS_PREFIX } = require('../security/pqc/keyRegistry');
+const {
+    KMS_WRAPPED_KEY_KIND,
+    KMS_WRAPPED_KEY_VERSION,
+    decodeKmsKeyEnvelope,
+    unwrapKeyRecordFromKms,
+    wrapKeyRecordWithKms,
+} = require('../security/pqc/kmsKeyCustody');
 
 const capabilities = algorithms.getPqcCapabilities();
 const describeWithPqc = capabilities.fullyAvailable ? describe : describe.skip;
@@ -225,6 +232,224 @@ describeWithPqc('PQC primitives', () => {
         });
     });
 
+    describe('KMS key custody', () => {
+        const makeFakeKmsClient = ({ resolvedKeyId = '' } = {}) => {
+            const ciphertexts = new Map();
+            let sequence = 0;
+            const kmsClient = {
+                send: jest.fn(async (command) => {
+                    if (command.constructor.name === 'EncryptCommand') {
+                        const blob = Buffer.from(JSON.stringify({
+                            keyId: command.input.KeyId,
+                            n: sequence += 1,
+                        }));
+                        const ciphertext = command.input.Plaintext;
+                        ciphertexts.set(blob.toString('base64'), Buffer.from(ciphertext));
+                        return {
+                            CiphertextBlob: blob,
+                            ...(resolvedKeyId ? { KeyId: resolvedKeyId } : {}),
+                        };
+                    }
+                    if (command.constructor.name === 'DecryptCommand') {
+                        const key = Buffer.from(command.input.CiphertextBlob).toString('base64');
+                        if (!ciphertexts.has(key)) throw new Error('KMS key unavailable');
+                        return { Plaintext: Buffer.from(ciphertexts.get(key)) };
+                    }
+                    throw new Error(`Unexpected KMS command: ${command.constructor.name}`);
+                }),
+            };
+            return kmsClient;
+        };
+
+        const stripPublicKeys = (record) => {
+            const copy = JSON.parse(JSON.stringify(record));
+            for (const keyName of ['x25519', 'mlKem', 'ed25519', 'mlDsa', 'slhDsa']) {
+                if (copy[keyName]) delete copy[keyName].publicKey;
+            }
+            return copy;
+        };
+
+        test('wraps a compact record in a KMS-bound ciphertext envelope and unwraps it', async () => {
+            const kmsClient = makeFakeKmsClient();
+            const compactKem = stripPublicKeys(kemKey);
+            const envelope = await wrapKeyRecordWithKms(compactKem, {
+                kmsKeyId: 'alias/aura-operator-kem',
+                kmsClient,
+            });
+
+            expect(envelope).toMatchObject({
+                version: KMS_WRAPPED_KEY_VERSION,
+                kind: KMS_WRAPPED_KEY_KIND,
+                kmsKeyId: 'alias/aura-operator-kem',
+            });
+            expect(JSON.stringify(envelope)).not.toContain(kemKey.x25519.privateKey);
+            expect(JSON.stringify(envelope)).not.toContain(kemKey.mlKem.privateKey);
+            const encryptCall = kmsClient.send.mock.calls[0][0];
+            expect(encryptCall.constructor.name).toBe('EncryptCommand');
+            expect(encryptCall.input.KeyId).toBe('alias/aura-operator-kem');
+
+            const unwrapped = await unwrapKeyRecordFromKms(JSON.stringify(envelope), { kmsClient });
+            expect(unwrapped.keyId).toBe(kemKey.keyId);
+            const decryptCall = kmsClient.send.mock.calls[1][0];
+            expect(decryptCall.constructor.name).toBe('DecryptCommand');
+            expect(decryptCall.input.KeyId).toBe('alias/aura-operator-kem');
+        });
+
+        test('binds the KMS envelope to the canonical key ARN returned by Encrypt', async () => {
+            const resolvedKeyId = 'arn:aws:kms:ap-south-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab';
+            const kmsClient = makeFakeKmsClient({ resolvedKeyId });
+            const envelope = await wrapKeyRecordWithKms(stripPublicKeys(kemKey), {
+                kmsKeyId: 'alias/aura-operator-kem',
+                kmsClient,
+            });
+            expect(envelope.kmsKeyId).toBe(resolvedKeyId);
+
+            const unwrapped = await unwrapKeyRecordFromKms(JSON.stringify(envelope), { kmsClient });
+            expect(unwrapped.keyId).toBe(kemKey.keyId);
+            const decryptCall = kmsClient.send.mock.calls[1][0];
+            expect(decryptCall.constructor.name).toBe('DecryptCommand');
+            expect(decryptCall.input.KeyId).toBe(resolvedKeyId);
+        });
+
+        test('rejects records over the KMS Encrypt plaintext limit and malformed envelopes', async () => {
+            const kmsClient = makeFakeKmsClient();
+            const oversizedRecord = {
+                ...stripPublicKeys(signingKey),
+                padding: 'x'.repeat(4096),
+            };
+            await expect(wrapKeyRecordWithKms(oversizedRecord, {
+                kmsKeyId: 'alias/aura-operator-signing',
+                kmsClient,
+            })).rejects.toThrow(/at most 4096/);
+            expect(kmsClient.send).not.toHaveBeenCalled();
+
+            expect(() => decodeKmsKeyEnvelope('{"kind":"other"}')).toThrow(/unsupported version/);
+            expect(() => decodeKmsKeyEnvelope(JSON.stringify({
+                version: 1,
+                kind: KMS_WRAPPED_KEY_KIND,
+                kmsKeyId: 'alias/x',
+                ciphertext: 'not base64!',
+            }))).toThrow(/not valid base64/);
+            expect(() => decodeKmsKeyEnvelope(JSON.stringify({
+                version: 1,
+                kind: KMS_WRAPPED_KEY_KIND,
+                kmsKeyId: '',
+                ciphertext: 'AAAA',
+            }))).toThrow(/KMS key id/);
+        });
+
+        test('loads a kms:file reference through an injected KMS client without leaking material', async () => {
+            const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-pqc-kms-file-'));
+            try {
+                const kmsClient = makeFakeKmsClient();
+                const envelope = await wrapKeyRecordWithKms(stripPublicKeys(kemKey), {
+                    kmsKeyId: 'arn:aws:kms:ap-south-1:111122223333:key/test',
+                    kmsClient,
+                });
+                const envelopePath = path.join(directory, 'operator-kem.kms.json');
+                fs.writeFileSync(envelopePath, JSON.stringify(envelope), { mode: 0o600 });
+
+                const registry = new PqcKeyRegistry({ kmsClient });
+                const loaded = await registry.load('hybrid-kem', `${KMS_PREFIX}file:${envelopePath}`);
+                expect(loaded.keyId).toBe(kemKey.keyId);
+                expect(loaded.source).toBe('kms');
+                expect(loaded.permissionCheck).toEqual({ checked: false, reason: 'kms-decrypt-required' });
+
+                const status = JSON.stringify(registry.getStatus());
+                expect(status).toContain('"source":"kms"');
+                expect(status).not.toContain(kemKey.mlKem.privateKey);
+                expect(status).not.toContain(envelope.ciphertext);
+
+                // loadPublic is for verifier-held public records; a compact
+                // KMS-wrapped private record deliberately does not expose the
+                // public half without decrypting it.
+                await expect(registry.loadPublic('hybrid-kem', `${KMS_PREFIX}file:${envelopePath}`))
+                    .rejects.toThrow(/missing x25519\.publicKey/);
+            } finally {
+                fs.rmSync(directory, { recursive: true, force: true });
+            }
+        });
+
+        test('loads a kms:ssm reference with injected SSM and KMS clients', async () => {
+            const kmsClient = makeFakeKmsClient();
+            const kemEnvelope = await wrapKeyRecordWithKms(stripPublicKeys(kemKey), {
+                kmsKeyId: 'alias/aura-operator-kms',
+                kmsClient,
+            });
+            const ssmClient = {
+                send: jest.fn(async (command) => {
+                    expect(command.input).toMatchObject({
+                        Name: '/aura/prod-pqc/admin-recovery-grant-kem',
+                        WithDecryption: true,
+                    });
+                    return { Parameter: { Value: JSON.stringify(kemEnvelope) } };
+                }),
+            };
+            const registry = new PqcKeyRegistry({ ssmClient, kmsClient });
+            const loaded = await registry.load(
+                'hybrid-kem',
+                'kms:ssm:/aura/prod-pqc/admin-recovery-grant-kem'
+            );
+            expect(loaded.keyId).toBe(kemKey.keyId);
+            expect(loaded.source).toBe('kms');
+            expect(ssmClient.send).toHaveBeenCalledTimes(1);
+        });
+
+        test('loads a kms:env reference holding a raw wrapped envelope', async () => {
+            const kmsClient = makeFakeKmsClient();
+            const envelope = await wrapKeyRecordWithKms(stripPublicKeys(kemKey), {
+                kmsKeyId: 'alias/aura-operator-env',
+                kmsClient,
+            });
+            const previous = process.env.AURA_TEST_KMS_WRAPPED_KEY;
+            process.env.AURA_TEST_KMS_WRAPPED_KEY = JSON.stringify(envelope);
+            try {
+                const registry = new PqcKeyRegistry({ kmsClient });
+                const loaded = await registry.load('hybrid-kem', 'kms:env:AURA_TEST_KMS_WRAPPED_KEY');
+                expect(loaded.keyId).toBe(kemKey.keyId);
+                expect(loaded.sourceDetail).toBe('env:AURA_TEST_KMS_WRAPPED_KEY');
+            } finally {
+                if (previous === undefined) delete process.env.AURA_TEST_KMS_WRAPPED_KEY;
+                else process.env.AURA_TEST_KMS_WRAPPED_KEY = previous;
+            }
+        });
+
+        test('fails closed on KMS decrypt errors, bad envelopes, and invalid reference forms', async () => {
+            const kmsClient = makeFakeKmsClient();
+            const envelope = await wrapKeyRecordWithKms(stripPublicKeys(kemKey), {
+                kmsKeyId: 'alias/aura-operator-bad',
+                kmsClient,
+            });
+            const tampered = {
+                ...envelope,
+                ciphertext: Buffer.from('different-ciphertext').toString('base64'),
+            };
+            await expect(unwrapKeyRecordFromKms(JSON.stringify(tampered), { kmsClient }))
+                .rejects.toThrow(/KMS Decrypt failed/);
+
+            const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-pqc-kms-bad-'));
+            try {
+                const badPath = path.join(directory, 'bad.json');
+                fs.writeFileSync(badPath, JSON.stringify({
+                    version: 1,
+                    kind: KMS_WRAPPED_KEY_KIND,
+                    kmsKeyId: 'alias/aura-operator-bad',
+                    ciphertext: Buffer.from('unknown-ciphertext').toString('base64'),
+                }), { mode: 0o600 });
+                const registry = new PqcKeyRegistry({ kmsClient });
+                await expect(registry.load('hybrid-kem', `${KMS_PREFIX}file:${badPath}`))
+                    .rejects.toThrow(/KMS Decrypt failed/);
+            } finally {
+                fs.rmSync(directory, { recursive: true, force: true });
+            }
+
+            const registry = new PqcKeyRegistry();
+            await expect(registry.load('hybrid-kem', 'kms:')).rejects.toThrow(/missing a wrapped key location/);
+            await expect(registry.load('hybrid-kem', 'kms:base64-json:AAAA'))
+                .rejects.toThrow(/must wrap a KMS-encrypted key envelope/);
+        });
+    });
+
     describe('compact key records', () => {
         const stripPublicKeys = (record) => {
             const copy = JSON.parse(JSON.stringify(record));
@@ -275,6 +500,36 @@ describeWithPqc('PQC primitives', () => {
                         if (record[keyName]) expect(record[keyName].publicKey).toBeUndefined();
                     }
                 }
+            } finally {
+                fs.rmSync(directory, { recursive: true, force: true });
+            }
+        });
+
+        test('keygen requires --compact for --kms-key-id and never writes key material on refusal', () => {
+            const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-pqc-kms-cli-'));
+            const script = path.join(__dirname, '..', '..', 'scripts', 'security', 'pqc-keygen.mjs');
+            try {
+                const out = path.join(directory, 'operator-kem.json');
+                const result = spawnSync(process.execPath, [
+                    script,
+                    '--type', 'hybrid-kem',
+                    '--kms-key-id', 'alias/aura-operator-kem',
+                    '--out', out,
+                ], { encoding: 'utf8' });
+                expect(result.status).toBe(2);
+                expect(result.stderr).toMatch(/requires --compact/);
+                expect(fs.existsSync(out)).toBe(false);
+
+                const missingValue = spawnSync(process.execPath, [
+                    script,
+                    '--type', 'hybrid-kem',
+                    '--compact',
+                    '--out', out,
+                    '--kms-key-id',
+                ], { encoding: 'utf8' });
+                expect(missingValue.status).toBe(2);
+                expect(missingValue.stderr).toMatch(/requires a KMS key id/);
+                expect(fs.existsSync(out)).toBe(false);
             } finally {
                 fs.rmSync(directory, { recursive: true, force: true });
             }

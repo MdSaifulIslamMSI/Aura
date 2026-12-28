@@ -121,6 +121,11 @@ jobs:
       # the shipped production environment template contradicts the inventory.
       - name: Verify the security control inventory
         run: npm run security:controls
+      # Legacy crypto formats must carry a dated retirement route, and the
+      # admin v1 grant-hash drain fails once its retireAfter deadline passes
+      # while the legacy read path or v1 read flag is still active.
+      - name: Audit crypto format lifecycle and drain deadlines
+        run: npm run security:crypto:formats
       # An exact-pinned override silently reverts a Dependabot security bump,
       # and the release-cooldown gate cannot see it: the cooldown only ages new
       # versions, it says nothing about a pin that refuses them. This gate

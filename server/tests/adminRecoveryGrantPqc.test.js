@@ -226,6 +226,26 @@ describe('admin recovery grant PQC envelope and tooling', () => {
             }),
             { privateKeyRecord: keyA }
         ).payload.token).toBe(maxSizeToken);
+        // Non-canonical base64url (length inside 64-86 chars but trailing bits
+        // set, or a length that decodes outside 48-64 bytes) must not pass.
+        expect(() => sealGrantEnvelope({
+            ...payload,
+            token: `${payload.token}A`,
+        }, {
+            publicKeyRecord: toPublicRecord(keyA),
+        })).toThrow(/valid opaque grant token/);
+        expect(() => sealGrantEnvelope({
+            ...payload,
+            token: `${'A'.repeat(85)}B`,
+        }, {
+            publicKeyRecord: toPublicRecord(keyA),
+        })).toThrow(/valid opaque grant token/);
+        expect(() => sealGrantEnvelope({
+            ...payload,
+            token: 'A'.repeat(87),
+        }, {
+            publicKeyRecord: toPublicRecord(keyA),
+        })).toThrow(/valid opaque grant token/);
         expect(() => sealGrantEnvelope({
             ...payload,
             expiresAt: payload.issuedAt,

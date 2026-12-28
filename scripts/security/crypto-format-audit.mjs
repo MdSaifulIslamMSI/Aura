@@ -16,8 +16,12 @@
 //      liability and is rejected here.
 //   3. Every legacy key-derivation site found in production code must be
 //      registered. An unregistered frozen derivation is a hard failure.
+//   4. A LEGACY_READ format whose retireAfter has passed is a hard failure.
+//      Once the admin-security v1 grant-hash deadline passes, its legacy read
+//      branch and the ADMIN_SECURITY_HASH_LEGACY_V1_READ=true default/template
+//      must be gone too; changing the registry status alone is not a drain.
 //
-// Usage: node scripts/security/crypto-format-audit.mjs [--json] [--root <dir>]
+// Usage: node scripts/security/crypto-format-audit.mjs [--json] [--root <dir>] [--now <ISO date>]
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,15 +35,83 @@ const VALID_STATUSES = new Set(['ACTIVE', 'LEGACY_READ', 'RETIRED']);
 const parseArgs = (argv) => {
     let root = defaultRoot;
     let json = false;
+    let now = null;
     for (let i = 0; i < argv.length; i += 1) {
         if (argv[i] === '--root') {
             root = path.resolve(argv[i + 1] || defaultRoot);
+            i += 1;
+        } else if (argv[i] === '--now') {
+            now = argv[i + 1];
+            if (!now) throw new Error('--now requires an ISO date or timestamp');
             i += 1;
         } else if (argv[i] === '--json') {
             json = true;
         }
     }
-    return { root, json: json || !argv.includes('--quiet') };
+    return { root, now, json: json || !argv.includes('--quiet') };
+};
+
+const ADMIN_GRANT_HASH_V1_ID = 'hmac.admin-security.grant-hash.v1';
+const ADMIN_GRANT_HASH_V1_DEFAULT_IMPLEMENTATION = 'server/services/adminRecoveryGrantService.js';
+// Fallback only if the registry entry or its tombstone drops retireAfter; the
+// registry date wins when present so the deadline has one documented source.
+const ADMIN_GRANT_HASH_V1_FALLBACK_RETIRE_AFTER = '2027-03-31';
+const ADMIN_HASH_CONFIG_RELATIVE = 'server/config/adminSecurityConfig.js';
+// Files that must stop defaulting to or forcing the v1 read flag after the
+// dated drain deadline. Missing files in a temp fixture root are ignored.
+const ADMIN_LEGACY_FLAG_FILES = [
+    ADMIN_HASH_CONFIG_RELATIVE,
+    'server/.env.example',
+    'config/environments/production.example.env',
+    'config/environments/staging.example.env',
+    'scripts/staging/03b-put-admin-security-ssm-params.sh',
+    'scripts/staging/07-deploy-compose.sh',
+];
+const ADMIN_LEGACY_READ_PATH_MARKERS = [
+    { label: 'HASH_PROFILE_V1', regex: /\bHASH_PROFILE_V1\b/ },
+    { label: 'hashLegacyV1Read', regex: /\bhashLegacyV1Read\b/ },
+    { label: 'Frozen v1 grant-hash branch', regex: /Frozen:\s*legacy v1 admin grant/i },
+];
+
+const endOfIsoDay = (value) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+    if (!match) return null;
+    const isoDate = `${match[1]}-${match[2]}-${match[3]}`;
+    const date = new Date(`${isoDate}T23:59:59.999Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== isoDate) return null;
+    return date;
+};
+
+const resolveAuditNow = (now) => {
+    if (now === undefined || now === null || now === '') return new Date();
+    const date = now instanceof Date ? new Date(now.getTime()) : new Date(now);
+    if (Number.isNaN(date.getTime())) throw new Error(`Invalid audit clock value: ${now}`);
+    return date;
+};
+
+const readTextIfPresent = (root, relativePath) => {
+    const absolute = path.join(root, relativePath);
+    if (!existsSync(absolute)) return null;
+    try {
+        return readFileSync(absolute, 'utf8');
+    } catch {
+        return null;
+    }
+};
+
+const findAdminLegacyFlagSites = (content) => {
+    const sites = [];
+    const lines = content.split(/\r?\n/);
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index];
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
+        if (!line.includes('ADMIN_SECURITY_HASH_LEGACY_V1_READ')) continue;
+        if (/\btrue\b/i.test(line)) {
+            sites.push({ line: index + 1, text: trimmed.slice(0, 160) });
+        }
+    }
+    return sites;
 };
 
 // Markers that a derivation is frozen for reads only. A site carrying one of
@@ -155,10 +227,13 @@ const findLegacyKdfSites = (content) => {
     return sites;
 };
 
-export const auditCryptoFormats = ({ root = defaultRoot } = {}) => {
+export const auditCryptoFormats = ({ root = defaultRoot, now } = {}) => {
     const registryPath = path.join(root, REGISTRY_RELATIVE_PATH);
+    const evaluatedAt = resolveAuditNow(now);
+    const evaluatedAtIso = evaluatedAt.toISOString();
     const findings = [];
     const add = (severity, code, message, evidence) => findings.push({ severity, code, message, evidence });
+    let overdueLegacy = 0;
 
     let registry;
     try {
@@ -166,13 +241,14 @@ export const auditCryptoFormats = ({ root = defaultRoot } = {}) => {
     } catch (error) {
         return {
             status: 'fail',
+            evaluatedAt: evaluatedAtIso,
             findings: [{
                 severity: 'blocker',
                 code: 'registry_unreadable',
                 message: `Cannot read ${REGISTRY_RELATIVE_PATH}: ${error.message}`,
                 evidence: { file: REGISTRY_RELATIVE_PATH },
             }],
-            summary: { total: 0, active: 0, legacyRead: 0, retired: 0, blockers: 1 },
+            summary: { total: 0, active: 0, legacyRead: 0, retired: 0, overdueLegacy: 0, blockers: 1 },
         };
     }
 
@@ -200,13 +276,66 @@ export const auditCryptoFormats = ({ root = defaultRoot } = {}) => {
             add('blocker', 'registry_phantom_evidence', `Format "${format.id}" points at ${evidence}, which does not exist. A registry that drifts from the code reads as verified when it is not.`, { file: evidence });
         }
 
-        // 2. Every legacy format needs a retirement route.
+        const retireDeadline = format.retireAfter ? endOfIsoDay(format.retireAfter) : null;
+        if (format.retireAfter && !retireDeadline) {
+            add('blocker', 'legacy_invalid_retire_date', `Format "${format.id}" has an invalid retireAfter date "${format.retireAfter}"; use YYYY-MM-DD.`, { file: REGISTRY_RELATIVE_PATH });
+        }
+
+        // 2. Every legacy format needs a retirement route, and that route has a deadline.
         if (format.status === 'LEGACY_READ') {
             if (!format.retireAfter) {
                 add('blocker', 'legacy_no_retire_date', `LEGACY_READ format "${format.id}" has no retireAfter date. A frozen derivation with no end date is a permanent liability.`, { file: evidence });
             }
             if (!format.migrationTrigger) {
                 add('blocker', 'legacy_no_migration_trigger', `LEGACY_READ format "${format.id}" has no migrationTrigger. State the concrete mechanism that retires it.`, { file: evidence });
+            }
+            if (retireDeadline && evaluatedAt > retireDeadline) {
+                overdueLegacy += 1;
+                add(
+                    'blocker',
+                    'legacy_retire_overdue',
+                    `LEGACY_READ format "${format.id}" passed its retireAfter deadline (${format.retireAfter}) on ${evaluatedAtIso}. Retire the read path and mark the entry RETIRED.`,
+                    { file: evidence, retireAfter: format.retireAfter }
+                );
+            }
+        }
+    }
+
+    // 2b. Dated admin-security v1 grant-hash drain. A status flip or hidden flag
+    // is not enough: after the deadline the frozen read branch and every
+    // default/template that enables v1 reads must be gone.
+    const adminLegacy = formats.find((f) => f?.id === ADMIN_GRANT_HASH_V1_ID);
+    const adminRetireAfter = adminLegacy?.retireAfter || ADMIN_GRANT_HASH_V1_FALLBACK_RETIRE_AFTER;
+    const adminRetireDeadline = endOfIsoDay(adminRetireAfter);
+    if (!adminRetireDeadline) {
+        add('blocker', 'legacy_invalid_retire_date', `Admin v1 grant-hash deadline "${adminRetireAfter}" is invalid; use YYYY-MM-DD.`, { file: REGISTRY_RELATIVE_PATH });
+    } else if (evaluatedAt > adminRetireDeadline) {
+        const implementation = String(
+            adminLegacy?.implementation || ADMIN_GRANT_HASH_V1_DEFAULT_IMPLEMENTATION
+        ).split(path.sep).join('/');
+        const implementationText = readTextIfPresent(root, implementation);
+        if (implementationText) {
+            const marker = ADMIN_LEGACY_READ_PATH_MARKERS.find((entry) => entry.regex.test(implementationText));
+            if (marker) {
+                add(
+                    'blocker',
+                    'legacy_admin_hash_read_path_present',
+                    `Admin v1 grant-hash read path (${marker.label}) is still present in ${implementation} after the ${adminRetireAfter} drain deadline. New grants already write v2; delete the v1 read branch.`,
+                    { file: implementation, marker: marker.label, retireAfter: adminRetireAfter }
+                );
+            }
+        }
+        for (const relative of ADMIN_LEGACY_FLAG_FILES) {
+            const content = readTextIfPresent(root, relative);
+            if (!content) continue;
+            const sites = findAdminLegacyFlagSites(content);
+            if (sites.length) {
+                add(
+                    'blocker',
+                    'legacy_admin_hash_flag_enabled',
+                    `ADMIN_SECURITY_HASH_LEGACY_V1_READ still defaults to or is forced true in ${relative} after the ${adminRetireAfter} drain deadline. Remove the v1 read default/override.`,
+                    { file: relative, line: sites[0].line, retireAfter: adminRetireAfter }
+                );
             }
         }
     }
@@ -252,11 +381,12 @@ export const auditCryptoFormats = ({ root = defaultRoot } = {}) => {
         active: formats.filter((f) => f?.status === 'ACTIVE').length,
         legacyRead: formats.filter((f) => f?.status === 'LEGACY_READ').length,
         retired: formats.filter((f) => f?.status === 'RETIRED').length,
+        overdueLegacy,
         filesScanned: scanned.length,
         blockers: findings.filter((f) => f.severity === 'blocker').length,
     };
 
-    return { status: summary.blockers > 0 ? 'fail' : 'pass', findings, summary };
+    return { status: summary.blockers > 0 ? 'fail' : 'pass', evaluatedAt: evaluatedAtIso, findings, summary };
 };
 
 export const renderCryptoFormatAuditMarkdown = (result) => {
@@ -265,10 +395,12 @@ export const renderCryptoFormatAuditMarkdown = (result) => {
         '',
         `Status: **${result.status}**`,
         '',
+        `- Evaluated at: ${result.evaluatedAt ?? 'unknown'}`,
         `- Formats registered: ${result.summary.total}`,
         `- Active: ${result.summary.active}`,
         `- Legacy (read-only): ${result.summary.legacyRead}`,
         `- Retired: ${result.summary.retired}`,
+        `- Overdue legacy formats: ${result.summary.overdueLegacy ?? 0}`,
         `- Production files scanned: ${result.summary.filesScanned ?? 0}`,
         '',
     ];
@@ -284,19 +416,28 @@ export const renderCryptoFormatAuditMarkdown = (result) => {
 
 const main = () => {
     const options = parseArgs(process.argv.slice(2));
-    const result = auditCryptoFormats({ root: options.root });
+    const result = auditCryptoFormats({ root: options.root, now: options.now });
     const reportDir = path.join(options.root, 'reports', 'security');
     mkdirSync(reportDir, { recursive: true });
     writeFileSync(path.join(reportDir, 'crypto-format-audit.json'), `${JSON.stringify(result, null, 2)}\n`);
     writeFileSync(path.join(reportDir, 'crypto-format-audit.md'), renderCryptoFormatAuditMarkdown(result));
 
-    console.log(`[crypto-format-audit] ${result.status}: ${result.summary.total} format(s), ${result.summary.legacyRead} legacy, ${result.summary.blockers} blocker(s).`);
+    console.log(`[crypto-format-audit] ${result.status}: ${result.summary.total} format(s), ${result.summary.legacyRead} legacy (${result.summary.overdueLegacy} overdue), ${result.summary.blockers} blocker(s).`);
     for (const finding of result.findings.filter((f) => f.severity === 'blocker')) {
         console.error(`  blocker ${finding.code}: ${finding.message}`);
     }
     if (result.status === 'fail') process.exit(1);
 };
 
+const runMain = () => {
+    try {
+        main();
+    } catch (error) {
+        console.error(`[crypto-format-audit] ${error.message}`);
+        process.exit(2);
+    }
+};
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    main();
+    runMain();
 }
