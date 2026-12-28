@@ -73,6 +73,34 @@ describe('Auth API surface', () => {
         expect(res.body.success).toBe(true);
     });
 
+    test('POST /api/auth/logout succeeds with a revoked or expired bearer token while protected routes stay strict', async () => {
+        const res = await request(app)
+            .post('/api/auth/logout')
+            .set('Authorization', 'Bearer revoked-or-expired-token')
+            .set('Cookie', 'aura_sid=stale-session-cookie');
+        expect(res.statusCode).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.headers['set-cookie']).toEqual(expect.arrayContaining([
+            expect.stringMatching(/aura_sid=;/),
+        ]));
+
+        const protectedRes = await request(app)
+            .get('/api/auth/session')
+            .set('Authorization', 'Bearer revoked-or-expired-token');
+        expect(protectedRes.statusCode).toBe(401);
+    });
+
+    test('POST /api/auth/logout succeeds when a stale cookie session cannot be resolved', async () => {
+        const res = await request(app)
+            .post('/api/auth/logout')
+            .set('Cookie', 'aura_sid=expired-session-cookie');
+        expect(res.statusCode).toBe(200);
+        expect(res.body.success).toBe(true);
+        expect(res.headers['set-cookie']).toEqual(expect.arrayContaining([
+            expect.stringMatching(/aura_sid=;/),
+        ]));
+    });
+
     test('POST /api/auth/logout rejects oversized auth request bodies before controller work', async () => {
         const res = await request(app)
             .post('/api/auth/logout')

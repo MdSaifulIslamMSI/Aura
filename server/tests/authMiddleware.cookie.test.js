@@ -1246,4 +1246,209 @@ describe('authMiddleware cookie session authentication', () => {
             statusCode: 401,
         }));
     });
+
+    test('protectOptional swallows a revoked bearer token only on POST /api/auth/logout', async () => {
+        let protectOptional;
+        let verifyAccessToken;
+
+        jest.isolateModules(() => {
+            verifyAccessToken = jest.fn().mockRejectedValue(
+                new Error('The Firebase ID token has been revoked.')
+            );
+            jest.doMock('../services/auth/authProviderAdapter', () => ({
+                getAuthAdapter: () => ({
+                    verifyAccessToken,
+                }),
+            }));
+            jest.doMock('../config/redis', () => ({
+                getRedisClient: () => null,
+                flags: { redisPrefix: 'test' },
+            }));
+            jest.doMock('../services/browserSessionService', () => ({
+                getBrowserSessionFromRequest: jest.fn(),
+                resolveSessionIdFromRequest: jest.fn().mockReturnValue(''),
+                revokeBrowserSession: jest.fn(),
+                touchBrowserSession: jest.fn(),
+                getGlobalSessionRevokedAfter: jest.fn().mockResolvedValue(0),
+            }));
+            jest.doMock('../services/trustedDeviceChallengeService', () => ({
+                TRUSTED_DEVICE_SESSION_HEADER: 'x-aura-device-session',
+                extractTrustedDeviceContext: jest.fn().mockReturnValue({ deviceId: '', deviceLabel: '' }),
+                verifyTrustedDeviceSession: jest.fn().mockReturnValue({ success: false }),
+            }));
+
+            protectOptional = require('../middleware/authMiddleware').protectOptional;
+        });
+
+        const logoutHeaders = { authorization: 'Bearer revoked-id-token' };
+        const logoutReq = {
+            method: 'POST',
+            originalUrl: '/api/auth/logout',
+            headers: logoutHeaders,
+            get: (header) => logoutHeaders[String(header || '').toLowerCase()] || '',
+        };
+        const logoutNext = jest.fn();
+
+        await protectOptional(logoutReq, {}, logoutNext);
+
+        expect(verifyAccessToken).toHaveBeenCalledWith('revoked-id-token');
+        expect(logoutNext).toHaveBeenCalledWith();
+        expect(logoutReq.user).toBeUndefined();
+        expect(logoutReq.authUid).toBeUndefined();
+        expect(logoutReq.authToken).toBeUndefined();
+        expect(logoutReq.authSession).toBeUndefined();
+
+        const protectedHeaders = { authorization: 'Bearer revoked-id-token' };
+        const protectedReq = {
+            method: 'GET',
+            originalUrl: '/api/users/profile',
+            headers: protectedHeaders,
+            get: (header) => protectedHeaders[String(header || '').toLowerCase()] || '',
+        };
+        const protectedNext = jest.fn();
+
+        await protectOptional(protectedReq, {}, protectedNext);
+
+        expect(protectedNext).toHaveBeenCalledWith(expect.objectContaining({
+            statusCode: 401,
+            message: 'Not authorized, token failed',
+        }));
+    });
+
+    test('protectOptional tolerates an expired cookie session on POST /api/auth/logout', async () => {
+        let protectOptional;
+        let revokeBrowserSession;
+
+        jest.isolateModules(() => {
+            revokeBrowserSession = jest.fn();
+            jest.doMock('../config/redis', () => ({
+                getRedisClient: () => null,
+                flags: { redisPrefix: 'test' },
+            }));
+            jest.doMock('../services/browserSessionService', () => ({
+                getBrowserSessionFromRequest: jest.fn().mockResolvedValue(null),
+                resolveSessionIdFromRequest: jest.fn().mockReturnValue('expired-session'),
+                revokeBrowserSession,
+                touchBrowserSession: jest.fn(),
+                getGlobalSessionRevokedAfter: jest.fn().mockResolvedValue(0),
+            }));
+            jest.doMock('../services/trustedDeviceChallengeService', () => ({
+                TRUSTED_DEVICE_SESSION_HEADER: 'x-aura-device-session',
+                extractTrustedDeviceContext: jest.fn().mockReturnValue({ deviceId: '', deviceLabel: '' }),
+                verifyTrustedDeviceSession: jest.fn().mockReturnValue({ success: false }),
+            }));
+
+            protectOptional = require('../middleware/authMiddleware').protectOptional;
+        });
+
+        const headers = { cookie: 'aura_sid=expired-session' };
+        const req = {
+            method: 'POST',
+            originalUrl: '/api/auth/logout',
+            headers,
+            get: (header) => headers[String(header || '').toLowerCase()] || '',
+        };
+        const next = jest.fn();
+
+        await protectOptional(req, {}, next);
+
+        expect(next).toHaveBeenCalledWith();
+        expect(revokeBrowserSession).not.toHaveBeenCalled();
+        expect(req.authSession).toBeUndefined();
+        expect(req.user).toBeUndefined();
+    });
+
+    test('protectOptional preserves a live cookie session on POST /api/auth/logout for route CSRF validation', async () => {
+        let protectOptional;
+        const nowSeconds = Math.floor(Date.now() / 1000);
+        const sessionRecord = {
+            sessionId: 'session-logout-csrf',
+            userId: '507f1f77bcf86cd799439031',
+            firebaseUid: 'firebase-logout-csrf',
+            email: 'logout-csrf@example.com',
+            emailVerified: true,
+            displayName: 'Logout CSRF User',
+            phoneNumber: '+919876543210',
+            providerIds: ['password'],
+            authTimeSeconds: nowSeconds - 30,
+            issuedAtSeconds: nowSeconds - 30,
+            firebaseExpiresAtSeconds: nowSeconds + 3600,
+            amr: ['trusted_device'],
+            deviceMethod: 'browser_key',
+        };
+
+        jest.isolateModules(() => {
+            jest.doMock('../config/firebase', () => ({
+                auth: () => ({
+                    verifyIdToken: jest.fn(),
+                    getUser: jest.fn(),
+                }),
+            }));
+            jest.doMock('../models/User', () => ({
+                findById: jest.fn(() => ({
+                    lean: jest.fn().mockResolvedValue({
+                        _id: '507f1f77bcf86cd799439031',
+                        email: 'logout-csrf@example.com',
+                        name: 'Logout CSRF User',
+                        phone: '+919876543210',
+                        isAdmin: false,
+                        isVerified: true,
+                        authAssurance: 'none',
+                        authAssuranceAt: null,
+                        authAssuranceAuthTime: null,
+                        loginOtpAssuranceExpiresAt: null,
+                        isSeller: false,
+                        accountState: 'active',
+                        softDeleted: false,
+                        moderation: {},
+                    }),
+                })),
+                findOne: jest.fn(),
+                findOneAndUpdate: jest.fn(),
+            }));
+            jest.doMock('../config/redis', () => ({
+                getRedisClient: () => null,
+                flags: { redisPrefix: 'test' },
+            }));
+            jest.doMock('../services/browserSessionService', () => ({
+                getBrowserSessionFromRequest: jest.fn().mockResolvedValue(sessionRecord),
+                resolveSessionIdFromRequest: jest.fn().mockReturnValue('session-logout-csrf'),
+                revokeBrowserSession: jest.fn().mockResolvedValue(undefined),
+                touchBrowserSession: jest.fn().mockResolvedValue(sessionRecord),
+                getGlobalSessionRevokedAfter: jest.fn().mockResolvedValue(0),
+            }));
+            jest.doMock('../services/trustedDeviceChallengeService', () => ({
+                TRUSTED_DEVICE_SESSION_HEADER: 'x-aura-device-session',
+                extractTrustedDeviceContext: jest.fn().mockReturnValue({ deviceId: 'device-logout-csrf', deviceLabel: 'Logout Browser' }),
+                verifyTrustedDeviceSession: jest.fn().mockReturnValue({ success: true }),
+            }));
+            jest.doMock('../config/authTrustedDeviceFlags', () => ({
+                flags: { authDeviceChallengeMode: 'off' },
+                shouldRequireTrustedDevice: jest.fn().mockReturnValue(false),
+            }));
+
+            protectOptional = require('../middleware/authMiddleware').protectOptional;
+        });
+
+        const headers = { cookie: 'aura_sid=session-logout-csrf' };
+        const req = {
+            method: 'POST',
+            originalUrl: '/api/auth/logout',
+            headers,
+            get: (header) => headers[String(header || '').toLowerCase()] || '',
+        };
+        const next = jest.fn();
+
+        await protectOptional(req, {}, next);
+
+        expect(next).toHaveBeenCalledWith();
+        expect(req.authSession).toMatchObject({
+            sessionId: 'session-logout-csrf',
+            firebaseUid: 'firebase-logout-csrf',
+        });
+        expect(req.user).toMatchObject({
+            email: 'logout-csrf@example.com',
+            name: 'Logout CSRF User',
+        });
+    });
 });

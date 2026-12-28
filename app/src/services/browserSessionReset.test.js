@@ -8,12 +8,24 @@ import {
 } from './browserSessionReset';
 
 const createFakeStorage = (entries = {}) => {
-    const keys = Object.keys(entries);
+    const state = { ...entries };
     return {
-        length: keys.length,
-        key: (index) => keys[index] ?? null,
-        clear: vi.fn(),
-        getItem: (key) => entries[key] ?? null,
+        get length() {
+            return Object.keys(state).length;
+        },
+        key: (index) => Object.keys(state)[index] ?? null,
+        clear: vi.fn(() => {
+            Object.keys(state).forEach((key) => {
+                delete state[key];
+            });
+        }),
+        getItem: (key) => (Object.prototype.hasOwnProperty.call(state, key) ? state[key] : null),
+        setItem: vi.fn((key, value) => {
+            state[key] = String(value);
+        }),
+        removeItem: vi.fn((key) => {
+            delete state[key];
+        }),
     };
 };
 
@@ -34,6 +46,23 @@ describe('browserSessionReset', () => {
             const storage = createFakeStorage({ keep: '1' });
             storage.clear = vi.fn(() => { throw new Error('quota'); });
             expect(clearStorageArea(storage)).toEqual(['keep']);
+        });
+
+        it('removes every key except preserved ones without clearing the area', () => {
+            const storage = createFakeStorage({
+                aura_trusted_device_id_v1: 'device-1',
+                aura_trusted_device_session_v1: 'session-1',
+                theme: 'dark',
+            });
+
+            const cleared = clearStorageArea(storage, {
+                preserveKeys: ['aura_trusted_device_id_v1'],
+            });
+
+            expect(cleared).toEqual(['aura_trusted_device_session_v1', 'theme']);
+            expect(storage.clear).not.toHaveBeenCalled();
+            expect(storage.getItem('aura_trusted_device_id_v1')).toBe('device-1');
+            expect(storage.length).toBe(1);
         });
     });
 
@@ -115,6 +144,20 @@ describe('browserSessionReset', () => {
             expect(deleted).toEqual(['aura_trusted_device_keys']);
         });
 
+        it('skips preserved databases such as trusted device keys', async () => {
+            const indexedDBRef = createIndexedDbRef({
+                discoveredNames: ['aura_market_cache', 'aura_trusted_device_keys'],
+            });
+            const deleted = await clearSessionIndexedDb(indexedDBRef, {
+                preserveNames: ['aura_trusted_device_keys'],
+            });
+
+            expect(deleted).not.toContain('aura_trusted_device_keys');
+            expect(indexedDBRef.deleteDatabase).not.toHaveBeenCalledWith('aura_trusted_device_keys');
+            expect(deleted).toContain('aura_market_cache');
+            expect(deleted).toContain('aura_dpop_keys');
+        });
+
         it('returns an empty deletion list when indexedDB is unavailable', async () => {
             await expect(clearSessionIndexedDb(null)).resolves.toEqual([]);
         });
@@ -125,7 +168,11 @@ describe('browserSessionReset', () => {
             const registrations = [{ unregister: vi.fn(async () => true) }];
             return {
                 windowRef: {
-                    localStorage: createFakeStorage({ aura_token: 'x' }),
+                    localStorage: createFakeStorage({
+                        aura_token: 'x',
+                        aura_trusted_device_id_v1: 'aura_device_keep',
+                        aura_trusted_device_session_v1: 'legacy-session-token',
+                    }),
                     sessionStorage: createFakeStorage({ aura_temp: 'y' }),
                     caches: {
                         keys: vi.fn(async () => ['/shell']),
@@ -166,14 +213,20 @@ describe('browserSessionReset', () => {
             expect(result.backendLogout).toBe(true);
             expect(result.firebaseSignOut).toBe(true);
             expect(result.nativeSignOut).toBe(true);
-            expect(result.clearedLocalStorageKeys).toEqual(['aura_token']);
+            expect(result.clearedLocalStorageKeys).toEqual([
+                'aura_token',
+                'aura_trusted_device_session_v1',
+            ]);
             expect(result.clearedSessionStorageKeys).toEqual(['aura_temp']);
             expect(result.clearedCacheKeys).toEqual(['/shell']);
             expect(result.unregisteredServiceWorkerCount).toBe(registrations.length);
-            expect(result.deletedIndexedDbNames).toContain('aura_trusted_device_keys');
+            expect(result.deletedIndexedDbNames).not.toContain('aura_trusted_device_keys');
+            expect(result.deletedIndexedDbNames).toContain('aura_dpop_keys');
+            expect(windowRef.indexedDB.deleteDatabase).not.toHaveBeenCalledWith('aura_trusted_device_keys');
+            expect(windowRef.localStorage.getItem('aura_trusted_device_id_v1')).toBe('aura_device_keep');
+            expect(windowRef.localStorage.clear).not.toHaveBeenCalled();
             expect(result.redirectedTo).toBe('/login');
             expect(calls.redirectFn).toHaveBeenCalledWith('/login');
-            expect(windowRef.localStorage.clear).toHaveBeenCalled();
         });
 
         it('continues the reset when a sign-out step fails', async () => {
@@ -196,7 +249,11 @@ describe('browserSessionReset', () => {
             expect(result.firebaseSignOutError).toBe(failure);
             expect(result.nativeSignOut).toBe(false);
             expect(result.nativeSignOutError).toBe(failure);
-            expect(result.clearedLocalStorageKeys).toEqual(['aura_token']);
+            expect(result.clearedLocalStorageKeys).toEqual([
+                'aura_token',
+                'aura_trusted_device_session_v1',
+            ]);
+            expect(windowRef.localStorage.getItem('aura_trusted_device_id_v1')).toBe('aura_device_keep');
             expect(result.redirectedTo).toBe('');
         });
 

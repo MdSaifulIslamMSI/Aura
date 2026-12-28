@@ -1947,6 +1947,7 @@ describe('trustedDeviceChallengeService', () => {
                 webauthnCredentialIdBase64Url: toBase64Url(canonicalCredentialId),
                 credentialScope: 'admin',
                 adminEligibility: 'verified',
+                webauthnCounter: 0,
             },
         });
         expect(dbState.trustedDevices).toHaveLength(1);
@@ -1956,6 +1957,53 @@ describe('trustedDeviceChallengeService', () => {
             webauthnCredentialIdBase64Url: toBase64Url(canonicalCredentialId),
             credentialScope: 'admin',
             adminEligibility: 'verified',
+            webauthnCounter: 0,
         });
+
+        const postEnrollmentChallenge = await service.issueTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            deviceId,
+            deviceLabel: 'Canonical admin passkey',
+            req: { headers: { origin: canonicalOrigin } },
+            allowEnrollment: true,
+            challengeScope: 'mfa-passkey-login',
+            ...authContext,
+        });
+        expect(postEnrollmentChallenge).toMatchObject({
+            mode: 'assert',
+            preferredMethod: 'webauthn',
+            registeredMethod: 'webauthn',
+        });
+
+        const postEnrollmentAssertion = buildWebAuthnAssertionCredential({
+            challenge: postEnrollmentChallenge.challenge,
+            origin: canonicalOrigin,
+            rpId: canonicalRpId,
+            credentialIdBuffer: canonicalCredentialId,
+            privateKey: canonicalKeyPair.privateKey,
+            signCount: 1,
+        });
+        const postEnrollmentResult = await service.verifyTrustedDeviceChallenge({
+            user: { ...baseUser, trustedDevices: dbState.trustedDevices },
+            token: postEnrollmentChallenge.token,
+            method: 'webauthn',
+            credential: postEnrollmentAssertion,
+            deviceId,
+            deviceLabel: 'Canonical admin passkey',
+            expectedScope: 'mfa-passkey-login',
+            ...authContext,
+        });
+        expect(postEnrollmentResult).toMatchObject({
+            success: true,
+            mode: 'assert',
+            method: 'webauthn',
+            trustedDevice: {
+                deviceId,
+                webauthnCounter: 1,
+                credentialScope: 'admin',
+                adminEligibility: 'verified',
+            },
+        });
+        expect(dbState.trustedDevices[0].webauthnCounter).toBe(1);
     });
 });

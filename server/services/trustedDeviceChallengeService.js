@@ -981,7 +981,11 @@ const upsertTrustedDevice = async ({
             ? normalizeTransports(webauthnTransports.length ? webauthnTransports : existingDevice?.webauthnTransports)
             : [],
         webauthnCounter: normalizedMethod === PASSKEY_METHOD
-            ? Number(webauthnCounter || existingDevice?.webauthnCounter || 0)
+            ? Number(
+                replacingRegistration
+                    ? (webauthnCounter || 0)
+                    : (webauthnCounter || existingDevice?.webauthnCounter || 0)
+            )
             : 0,
         webauthnUserVerification: normalizedMethod === PASSKEY_METHOD
             ? String(webauthnUserVerification || existingDevice?.webauthnUserVerification || 'required')
