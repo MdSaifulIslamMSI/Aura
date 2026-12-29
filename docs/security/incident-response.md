@@ -1,11 +1,13 @@
 # Security Incident Response
 
-Status: needs-review
+Status: active
 Owner: security
-Last reviewed: 2026-05-25
+Last reviewed: 2026-12-29
 Review cadence: 180d
 
-> **Review overdue.** Last reviewed 2026-05-25; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
+> **Current context (2026-12-29):** Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (see [TLS edge readiness](./pqc-tls-edge-readiness.md) and [risk register R-028](./risk-register.md)).
+>
+> AWS staging is decommissioned; do not assume a live staging environment for containment or validation. All nine playbooks under `security/playbooks/` were verified present on 2026-12-29. A completed tabletop record and postmortem evidence bundle are still missing (R-015).
 
 ## Severity
 
@@ -30,10 +32,20 @@ Review cadence: 180d
 1. Assign incident owner.
 2. Preserve logs and request IDs.
 3. Identify affected users, tenants, files, or credentials.
-4. Contain using token revocation, IP block, feature flag, route disablement, or rollback.
+4. Contain using token revocation, IP block, approved feature flag change, route disablement, or rollback.
 5. Record timeline and evidence.
 6. Communicate internally.
 7. Complete post-incident review and add regression tests/detections.
+
+Do not bypass MFA, edit secrets, or modify MongoDB ad hoc during containment. Production MFA, admin-MFA, lockout, and field-encryption flags are contract-enforced; any emergency configuration change requires incident commander approval and a change record. For admin lockout, use [Admin Security Recovery V2](./admin-security-recovery-v2.md) rather than disabling MFA or editing user records.
+
+## Detection Inputs
+
+- Application/auth/upload telemetry and the auth security event outbox.
+- Security event ledger when `SECURITY_EVENT_LEDGER_ENABLED=true` (the code default is `false` and the flag is not set in the production example contract); verifier workflow exists at `server/scripts/verify-security-event-ledger.mjs`.
+- `security/detections/security-alert-rules.yml` and the Prometheus/Alertmanager assets under `infra/observability/`. Alert rules currently query `aura_security_events_total` while the server exposes `aura_auth_security_events_total` and `aura_upload_security_events_total`; emitter coverage and production alert delivery are unproven, so a silent alert stream is not evidence of safety (R-008).
+- CI security job results (secret scanning, SAST, dependency, filesystem/container scans) and backup workflow logs.
+- `security/detections/falco-runtime-rules.yml` exists, but runtime deployment and alert delivery are not proven (R-018).
 
 ## Incident Timeline Template
 
@@ -55,6 +67,8 @@ Review cadence: 180d
 - Store evidence with restricted access and retention appropriate to severity.
 
 ## Playbook Map
+
+All nine playbook files under `security/playbooks/` were verified present on 2026-12-29.
 
 | Alert | Playbook |
 |---|---|
@@ -130,3 +144,5 @@ Run one tabletop per month and rotate scenarios:
 - Dependency zero-day
 - Ransomware and backup restore
 - Production regression and rollback
+
+No completed tabletop record is retained yet (R-015). Retain the scenario, participants, timeline, decisions, gaps, and follow-up owners with due dates.
