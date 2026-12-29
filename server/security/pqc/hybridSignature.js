@@ -140,6 +140,9 @@ const parseSignature = (signatureOrToken) => {
             throw new Error(`PQC signature is missing ${field}`);
         }
     }
+    for (const field of ['ed25519', 'mlDsa']) {
+        fromBase64Url(signature[field], field);
+    }
     return {
         v: SIGNATURE_VERSION,
         alg: SIGNATURE_ALGORITHM,
@@ -242,7 +245,7 @@ const verifySlhDsa = (message, signatureOrToken, publicKeyRecord, { context } = 
             keyId: parts[1],
             slhDsa: parts[2],
         };
-    } else if (signatureOrToken && typeof signatureOrToken === 'object') {
+    } else if (signatureOrToken && typeof signatureOrToken === 'object' && !Array.isArray(signatureOrToken)) {
         signature = { ...signatureOrToken };
     } else {
         throw new Error('SLH-DSA signature must be a token string or object');

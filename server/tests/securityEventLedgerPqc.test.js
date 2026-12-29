@@ -1,6 +1,11 @@
 'use strict';
 
 const { generateHybridSigningKey } = require('../security/pqc/keyMaterial');
+const hybridSignature = require('../security/pqc/hybridSignature');
+const {
+    computeRecordIntegrity,
+    computePqcSignedMessage,
+} = require('../services/securityEventLedgerService');
 
 // This suite reloads the service with jest.resetModules() to exercise PQC key
 // rotation. The fresh module graph would otherwise pick up a second, unconnected
@@ -167,5 +172,132 @@ describe('securityEventLedgerService PQ signatures', () => {
         const outcome = await service.verifySecurityEventLedger({});
         expect(outcome.verified).toBe(true);
         expect(outcome.pqc).toMatchObject({ mode: 'off', checked: 0, unsigned: 2 });
+    });
+
+    test('require mode rejects unsigned records by default unless a floor permits a prefix', async () => {
+        const offline = loadService();
+        await offline.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
+        await offline.appendSecurityEventToLedger({ event: 'b', requestId: 'r2' });
+
+        const signingKey = generateHybridSigningKey();
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'require';
+        process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF = JSON.stringify(signingKey);
+        const verifier = loadService();
+
+        const strict = await verifier.verifySecurityEventLedger({});
+        expect(strict.verified).toBe(false);
+        expect(strict.reason).toBe('pqc_signature_missing');
+        expect(strict.brokenAt).toBe(1);
+
+        const floorStillEnforced = await verifier.verifySecurityEventLedger({ pqcRequiredFromSeq: 2 });
+        expect(floorStillEnforced.verified).toBe(false);
+        expect(floorStillEnforced.reason).toBe('pqc_signature_missing');
+        expect(floorStillEnforced.brokenAt).toBe(2);
+
+        const permitted = await verifier.verifySecurityEventLedger({ pqcRequiredFromSeq: 3 });
+        expect(permitted.verified).toBe(true);
+        expect(permitted.pqc).toMatchObject({ mode: 'require', checked: 0, unsigned: 2 });
+
+        process.env.SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ = '3';
+        const envPermitted = await verifier.verifySecurityEventLedger({});
+        expect(envPermitted.verified).toBe(true);
+
+        process.env.SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ = 'not-a-number';
+        const invalid = await verifier.verifySecurityEventLedger({});
+        expect(invalid.verified).toBe(false);
+        expect(invalid.reason).toBe('pqc_config_invalid');
+
+        delete process.env.SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ;
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'bogus';
+        process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF = '';
+        const invalidMode = await verifier.verifySecurityEventLedger({});
+        expect(invalidMode.verified).toBe(false);
+        expect(invalidMode.reason).toBe('pqc_config_invalid');
+    });
+
+    test('rejects stored PQC key metadata that does not match the signature token', async () => {
+        const signingKey = generateHybridSigningKey();
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'require';
+        process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF = JSON.stringify(signingKey);
+        const service = loadService();
+        await service.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
+
+        const record = mockLedgerState.records[0];
+        record.pqcKeyId = 'pqc-00000000000000000000000000000000';
+        const keyMismatch = await service.verifySecurityEventLedger({});
+        expect(keyMismatch.verified).toBe(false);
+        expect(keyMismatch.reason).toBe('pqc_metadata_mismatch');
+        expect(keyMismatch.brokenAt).toBe(1);
+
+        record.pqcKeyId = signingKey.keyId;
+        record.pqcAlgorithm = 'Ed25519+RSA-2048';
+        const algorithmMismatch = await service.verifySecurityEventLedger({});
+        expect(algorithmMismatch.verified).toBe(false);
+        expect(algorithmMismatch.reason).toBe('pqc_metadata_mismatch');
+    });
+
+    test('rejects a signature keyId that is not among the loaded verification keys', async () => {
+        const signingKey = generateHybridSigningKey();
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'require';
+        process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF = JSON.stringify(signingKey);
+        const service = loadService();
+        await service.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
+
+        const record = mockLedgerState.records[0];
+        const segments = record.pqcSignature.split('.');
+        segments[1] = 'pqc-11111111111111111111111111111111';
+        record.pqcSignature = segments.join('.');
+        record.pqcKeyId = segments[1];
+
+        const outcome = await service.verifySecurityEventLedger({});
+        expect(outcome.verified).toBe(false);
+        expect(outcome.reason).toBe('pqc_key_unavailable');
+        expect(outcome.brokenAt).toBe(1);
+    });
+
+    test('verifies legacy v1 PQC-signed records using the v1 message and context', async () => {
+        const signingKey = generateHybridSigningKey();
+        const payload = {
+            event: 'legacy-pq',
+            requestId: 'legacy-1',
+            metadata: { nested: { version: 1 } },
+        };
+        const integrity = computeRecordIntegrity({
+            seq: 1,
+            prevHash: 'genesis',
+            payload,
+            integrityVersion: 1,
+        });
+        const signed = hybridSignature.sign(
+            computePqcSignedMessage({
+                seq: 1,
+                prevHash: 'genesis',
+                hash: integrity.hash,
+                payload,
+                integrityVersion: 1,
+            }),
+            signingKey,
+            { context: 'aura:security-event-ledger:v1' }
+        );
+        mockLedgerState.seq = 1;
+        mockLedgerState.lastHash = integrity.hash;
+        mockLedgerState.records.push({
+            seq: 1,
+            eventId: 'legacy-1:1',
+            prevHash: 'genesis',
+            hash: integrity.hash,
+            signature: integrity.signature,
+            payload,
+            pqcSignature: hybridSignature.serializeSignature(signed),
+            pqcKeyId: signed.keyId,
+            pqcAlgorithm: signed.alg,
+        });
+
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'require';
+        process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF = JSON.stringify(signingKey);
+        const service = loadService();
+        const outcome = await service.verifySecurityEventLedger({});
+        expect(outcome.verified).toBe(true);
+        expect(outcome.pqc.checked).toBe(1);
     });
 });

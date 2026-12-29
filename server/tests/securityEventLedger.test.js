@@ -144,6 +144,69 @@ describe('securityEventLedgerService', () => {
         expect(first.hash).not.toBe(second.hash);
         expect(first.signature).toBeTruthy();
     });
+
+    it('writes v2 records and detects tampering inside nested payload metadata', async () => {
+        await appendSecurityEventToLedger({
+            event: 'nested',
+            requestId: 'r1',
+            metadata: { actor: { id: 'original' }, tags: ['a', 'b'] },
+        });
+        expect(mockLedgerState.records[0].integrityVersion).toBe(2);
+
+        expect((await verifySecurityEventLedger({})).verified).toBe(true);
+
+        mockLedgerState.records[0].payload.metadata.actor.id = 'tampered';
+        const outcome = await verifySecurityEventLedger({});
+        expect(outcome.verified).toBe(false);
+        expect(outcome.reason).toBe('integrity_mismatch');
+        expect(outcome.brokenAt).toBe(1);
+    });
+
+    it('rejects a v2 record downgraded to the legacy integrity version', async () => {
+        await appendSecurityEventToLedger({ event: 'downgrade', requestId: 'r1' });
+        mockLedgerState.records[0].integrityVersion = 1;
+
+        const outcome = await verifySecurityEventLedger({});
+        expect(outcome.verified).toBe(false);
+        expect(outcome.reason).toBe('integrity_mismatch');
+    });
+
+    it('rejects records with an unsupported integrity version', async () => {
+        await appendSecurityEventToLedger({ event: 'unknown-version', requestId: 'r1' });
+        mockLedgerState.records[0].integrityVersion = 3;
+
+        const outcome = await verifySecurityEventLedger({});
+        expect(outcome.verified).toBe(false);
+        expect(outcome.reason).toBe('integrity_version_unsupported');
+    });
+
+    it('still verifies legacy v1 records written without an integrityVersion field', async () => {
+        const legacyPayload = {
+            event: 'legacy',
+            requestId: 'legacy-1',
+            metadata: { nested: { ignoredByV1: true } },
+        };
+        const integrity = computeRecordIntegrity({
+            seq: 1,
+            prevHash: 'genesis',
+            payload: legacyPayload,
+            integrityVersion: 1,
+        });
+        mockLedgerState.seq = 1;
+        mockLedgerState.lastHash = integrity.hash;
+        mockLedgerState.records.push({
+            seq: 1,
+            eventId: 'legacy-1:1',
+            prevHash: 'genesis',
+            hash: integrity.hash,
+            signature: integrity.signature,
+            payload: legacyPayload,
+        });
+
+        const outcome = await verifySecurityEventLedger({});
+        expect(outcome.verified).toBe(true);
+        expect(outcome.checked).toBe(1);
+    });
 });
 
 describe('deviceFingerprintAttestationService', () => {

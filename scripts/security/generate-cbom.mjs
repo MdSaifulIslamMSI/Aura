@@ -167,7 +167,7 @@ export const buildCbom = ({ root = process.cwd(), now = new Date() } = {}) => {
     asset({
       bomRef: 'aura:crypto:algorithm:hybrid-kem',
       name: 'X25519 + ML-KEM-768',
-      description: 'Hybrid key encapsulation used for field-encryption data keys and per-record envelopes. Both shared secrets are required and combined with HKDF-SHA256.',
+      description: 'Hybrid key encapsulation used for field-encryption data keys and per-record envelopes. Both shared secrets are required and combined with an application-layer HKDF-SHA256 combiner using transcript-bound salt; this is not a standardized hybrid-KEM combiner.',
       assetType: 'algorithm',
       algorithmProperties: {
         primitive: 'kem',
@@ -312,7 +312,7 @@ export const buildCbom = ({ root = process.cwd(), now = new Date() } = {}) => {
     asset({
       bomRef: 'aura:crypto:algorithm:hkdf-sha256',
       name: 'HKDF-SHA256',
-      description: 'Domain-separated key derivation combining the X25519 and ML-KEM shared secrets and deriving DEKs.',
+      description: 'Domain-separated key derivation for the application-layer combiner over the X25519 and ML-KEM shared secrets, with transcript-bound salt, and for deriving DEKs.',
       assetType: 'algorithm',
       algorithmProperties: {
         primitive: 'kdf',
@@ -329,7 +329,7 @@ export const buildCbom = ({ root = process.cwd(), now = new Date() } = {}) => {
     asset({
       bomRef: 'aura:crypto:algorithm:hmac-sha256',
       name: 'HMAC-SHA256',
-      description: 'Tamper-evident security-event ledger chain. PQ signatures are additive, not a replacement.',
+      description: 'Tamper-evident security-event ledger chain. New records use v2 recursive canonicalization and versioned messages; legacy v1 verification is retained. PQ signatures are additive, not a replacement.',
       assetType: 'algorithm',
       algorithmProperties: {
         primitive: 'mac',

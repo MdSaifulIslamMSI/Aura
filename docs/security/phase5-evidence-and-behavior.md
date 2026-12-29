@@ -10,13 +10,27 @@ across requests**.
 durable Mongo ledger: `server/models/SecurityEventLedger.js` +
 `server/services/securityEventLedgerService.js`.
 
-- Each record carries `seq`, `prevHash`, `hash`, `signature`. The chain head
-  (`seq` + `lastHash`) lives in one counter document. Reserving `seq`,
-  inserting the record, and advancing `lastHash` run in one transaction
+- Each record carries `seq`, `integrityVersion`, `prevHash`, `hash`, `signature`.
+  The chain head (`seq` + `lastHash`) lives in one counter document. Reserving
+  `seq`, inserting the record, and advancing `lastHash` run in one transaction
   (`readConcern: snapshot`, `writeConcern: majority`), so concurrent writers
   cannot fork the chain.
-- `hash` and `signature` are HMAC-SHA256 (`SECURITY_EVENT_LEDGER_SECRET`)
-  over `seq|prevHash|canonicalPayload` and `...|hash` respectively.
+- New records use `integrityVersion: 2`: `hash` and `signature` are
+  HMAC-SHA256 (`SECURITY_EVENT_LEDGER_SECRET`) over
+  `v2|seq|prevHash|canonicalPayload` and `...|hash`, where the payload is
+  recursively canonicalized so nested fields (including event metadata) are
+  covered. Legacy v1 records without `integrityVersion` remain verifiable with
+  the frozen legacy canonicalizer and message format; they never covered
+  nested payload fields and should be aged out. Unknown/malformed versions fail
+  verification.
+- Optional hybrid Ed25519+ML-DSA-65 signatures (`pqcSignature`, `pqcKeyId`,
+  `pqcAlgorithm`) sign the versioned record value under
+  `aura:security-event-ledger:v2` (or the legacy `:v1` context for v1 records).
+  Verification cross-checks stored metadata and fails closed on key/signature
+  mismatches. `require` mode blocks unsigned appends and fails verification on
+  unsigned records by default; a positive
+  `SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ` explicitly permits an unsigned
+  prefix below that sequence.
 - Editing, deleting, or reordering records in the database breaks the chain;
   `server/scripts/verify-security-event-ledger.mjs` replays and validates it
   (exit 1 on tampering, gap, or misconfiguration).
@@ -82,8 +96,11 @@ active immediately.
 
 ## Tests
 
-`server/tests/securityEventLedger.test.js` — 15 tests: ledger chain build and
+`server/tests/securityEventLedger.test.js` covers ledger chain build and
 tamper detection (payload edit → `integrity_mismatch` at the edited seq),
-canonicalization, attestation sign/verify (rotation, session binding, forged
-signature, disabled flag), baseline IP diversity and flag-off inertness, and
-wiring contracts including a live CSP drift run.
+recursive v2 canonicalization (nested metadata tamper, v2→v1 downgrade, and
+legacy v1 verification), attestation sign/verify (rotation, session binding,
+forged signature, disabled flag), baseline IP diversity and flag-off
+inertness, and wiring contracts including a live CSP drift run;
+`server/tests/securityEventLedgerPqc.test.js` covers PQ signature
+verification, metadata/key binding, require-mode floors, and config failures.

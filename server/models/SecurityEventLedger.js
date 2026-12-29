@@ -5,6 +5,10 @@ const mongoose = require('mongoose');
 // number, so DB-only tampering (edit, delete, reorder, splice) is detectable.
 const securityEventLedgerSchema = new mongoose.Schema({
     seq: { type: Number, required: true, unique: true, index: true },
+    // Version 2 binds nested payload fields into the HMAC chain with recursive
+    // canonicalization. Version 1 (records written before v2, field absent) is
+    // still verifiable for dual-read compatibility.
+    integrityVersion: { type: Number, required: false, enum: [1, 2] },
     eventId: { type: String, required: true, index: true },
     prevHash: { type: String, required: true },
     hash: { type: String, required: true, index: true },

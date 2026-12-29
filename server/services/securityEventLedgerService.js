@@ -30,8 +30,15 @@ const isSecurityEventLedgerEnabled = () => (
 const getLedgerSecret = () => String(process.env.SECURITY_EVENT_LEDGER_SECRET || '').trim();
 
 const PQC_MODES = new Set(['off', 'auto', 'require']);
-const PQC_SIGNATURE_CONTEXT = 'aura:security-event-ledger:v1';
+const PQC_SIGNATURE_CONTEXT_V1 = 'aura:security-event-ledger:v1';
+const PQC_SIGNATURE_CONTEXT = 'aura:security-event-ledger:v2';
 const PQC_REQUIRED_FROM_SEQ_ENV = 'SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ';
+const LEDGER_INTEGRITY_VERSION = 2;
+const LEGACY_LEDGER_INTEGRITY_VERSION = 1;
+const SUPPORTED_LEDGER_INTEGRITY_VERSIONS = new Set([
+    LEGACY_LEDGER_INTEGRITY_VERSION,
+    LEDGER_INTEGRITY_VERSION,
+]);
 
 let ledgerPqcState = null;
 let ledgerPqcPrimingPromise = null;
@@ -62,12 +69,102 @@ const assertValidLedgerPqcMode = () => {
     return mode;
 };
 
-const computePqcSignedMessage = ({ seq, prevHash, hash, payload }) => canonicalize({
+// Version 1 canonicalization used JSON.stringify's array replacer, which
+// filters object keys at every nesting level and silently dropped nested
+// payload fields. It is frozen for verifying records written before v2.
+const canonicalizeLegacy = (payload) => JSON.stringify(payload, Object.keys(payload || {}).sort());
+
+const canonicalizeValue = (value) => {
+    if (value === null) return 'null';
+    if (typeof value !== 'object') {
+        const encoded = JSON.stringify(value);
+        return encoded === undefined ? undefined : encoded;
+    }
+    if (typeof value.toJSON === 'function') {
+        const converted = value.toJSON();
+        if (converted !== value) return canonicalizeValue(converted);
+    }
+    if (Array.isArray(value)) {
+        const entries = value.map((entry) => {
+            const encoded = canonicalizeValue(entry);
+            return encoded === undefined ? 'null' : encoded;
+        });
+        return `[${entries.join(',')}]`;
+    }
+    const entries = [];
+    for (const key of Object.keys(value).sort()) {
+        const encoded = canonicalizeValue(value[key]);
+        if (encoded === undefined) continue;
+        entries.push(`${JSON.stringify(key)}:${encoded}`);
+    }
+    return `{${entries.join(',')}}`;
+};
+
+const canonicalize = (payload) => {
+    const encoded = canonicalizeValue(payload);
+    return encoded === undefined ? 'null' : encoded;
+};
+
+const parseIntegrityVersion = (value) => (
+    typeof value === 'number'
+    && Number.isInteger(value)
+    && SUPPORTED_LEDGER_INTEGRITY_VERSIONS.has(value)
+        ? value
+        : null
+);
+
+const normalizeIntegrityVersion = (value, fallback = LEDGER_INTEGRITY_VERSION) => {
+    if (value === undefined || value === null) return fallback;
+    const version = parseIntegrityVersion(value);
+    if (version === null) {
+        throw new Error(`Unsupported security event ledger integrity version: ${value}`);
+    }
+    return version;
+};
+
+const resolveRecordIntegrityVersion = (record) => {
+    const raw = record?.integrityVersion;
+    if (raw === undefined || raw === null) return LEGACY_LEDGER_INTEGRITY_VERSION;
+    return parseIntegrityVersion(raw);
+};
+
+const parseRequiredFromSeq = (value) => {
+    if (value === undefined || value === null || value === '') return 0;
+    if (typeof value === 'number') {
+        return Number.isSafeInteger(value) && value >= 0 ? value : null;
+    }
+    if (typeof value !== 'string') return null;
+    const text = value.trim();
+    if (!/^\d+$/.test(text)) return null;
+    const parsed = Number(text);
+    return Number.isSafeInteger(parsed) ? parsed : null;
+};
+
+const getPqcSignatureContext = (integrityVersion) => (
+    integrityVersion === LEGACY_LEDGER_INTEGRITY_VERSION
+        ? PQC_SIGNATURE_CONTEXT_V1
+        : PQC_SIGNATURE_CONTEXT
+);
+
+const computePqcSignedMessage = ({
     seq,
     prevHash,
     hash,
     payload,
-});
+    integrityVersion = LEDGER_INTEGRITY_VERSION,
+}) => {
+    const version = normalizeIntegrityVersion(integrityVersion);
+    if (version === LEGACY_LEDGER_INTEGRITY_VERSION) {
+        return canonicalizeLegacy({ seq, prevHash, hash, payload });
+    }
+    return canonicalize({
+        integrityVersion: version,
+        seq,
+        prevHash,
+        hash,
+        payload,
+    });
+};
 
 /**
  * Load ledger signing keys once. `auto` signs when key material is present and
@@ -186,11 +283,20 @@ const getSecurityLedgerPqcStatus = () => {
     };
 };
 
-const canonicalize = (payload) => JSON.stringify(payload, Object.keys(payload || {}).sort());
-
-const computeRecordIntegrity = ({ seq, prevHash, payload }) => {
+const computeRecordIntegrity = ({
+    seq,
+    prevHash,
+    payload,
+    integrityVersion = LEDGER_INTEGRITY_VERSION,
+}) => {
+    const version = normalizeIntegrityVersion(integrityVersion);
     const secret = getLedgerSecret();
-    const canonical = `${seq}|${prevHash}|${canonicalize(payload)}`;
+    const payloadCanonical = version === LEGACY_LEDGER_INTEGRITY_VERSION
+        ? canonicalizeLegacy(payload)
+        : canonicalize(payload);
+    const canonical = version === LEGACY_LEDGER_INTEGRITY_VERSION
+        ? `${seq}|${prevHash}|${payloadCanonical}`
+        : `v${version}|${seq}|${prevHash}|${payloadCanonical}`;
     const hash = crypto.createHmac('sha256', secret).update(canonical).digest('hex');
     const signature = crypto.createHmac('sha256', secret).update(`${canonical}|${hash}`).digest('hex');
     return { hash, signature };
@@ -326,7 +432,13 @@ const appendSecurityEventToLedger = async (event) => {
             );
             const seq = Number(counter?.seq || 0) + 1;
             const prevHash = String(counter?.lastHash || '') || GENESIS_HASH;
-            const { hash, signature } = computeRecordIntegrity({ seq, prevHash, payload: event });
+            const integrityVersion = LEDGER_INTEGRITY_VERSION;
+            const { hash, signature } = computeRecordIntegrity({
+                seq,
+                prevHash,
+                payload: event,
+                integrityVersion,
+            });
 
             // PQ signatures are an additive layer over the HMAC chain. `require`
             // blocks the append instead of silently writing an unsigned record;
@@ -338,9 +450,15 @@ const appendSecurityEventToLedger = async (event) => {
                     const state = prePrimedState || await primeSecurityEventLedgerPqc();
                     if (state.effectiveMode === 'sign' && state.current) {
                         const signed = hybridSignature.sign(
-                            computePqcSignedMessage({ seq, prevHash, hash, payload: event }),
+                            computePqcSignedMessage({
+                                seq,
+                                prevHash,
+                                hash,
+                                payload: event,
+                                integrityVersion,
+                            }),
                             state.current,
-                            { context: PQC_SIGNATURE_CONTEXT }
+                            { context: getPqcSignatureContext(integrityVersion) }
                         );
                         pqcDoc.pqcSignature = hybridSignature.serializeSignature(signed);
                         pqcDoc.pqcKeyId = signed.keyId;
@@ -365,6 +483,7 @@ const appendSecurityEventToLedger = async (event) => {
 
             const [created] = await SecurityEventLedger.create([{
                 seq,
+                integrityVersion,
                 eventId: String(event?.requestId || '') + ':' + seq,
                 prevHash,
                 hash,
@@ -430,20 +549,40 @@ const verifySecurityEventLedger = async (options = {}) => {
     let pqcChecked = 0;
     let pqcUnsigned = 0;
     const configuredMode = resolveLedgerPqcMode();
+    if (!PQC_MODES.has(configuredMode)) {
+        return {
+            verified: false,
+            reason: 'pqc_config_invalid',
+            checked: 0,
+            pqc: { mode: configuredMode, checked: 0, unsigned: records.length },
+        };
+    }
     const hasPqcSignatures = records.some((record) => Boolean(record.pqcSignature));
+
+    // Fail closed on malformed rollout settings rather than silently disabling
+    // the signature requirement. Omitting the floor means every record must be
+    // signed in require mode; a positive floor explicitly permits an unsigned
+    // legacy prefix below it.
+    const hasOption = Object.prototype.hasOwnProperty.call(options, 'pqcRequiredFromSeq')
+        && options.pqcRequiredFromSeq !== undefined;
+    const requiredFromRaw = hasOption
+        ? options.pqcRequiredFromSeq
+        : process.env[PQC_REQUIRED_FROM_SEQ_ENV];
+    const requiredFromSeq = parseRequiredFromSeq(requiredFromRaw);
+    if (requiredFromSeq === null) {
+        return {
+            verified: false,
+            reason: 'pqc_config_invalid',
+            checked: 0,
+            error: `${PQC_REQUIRED_FROM_SEQ_ENV} must be a non-negative integer`,
+            pqc: { mode: configuredMode, checked: 0, unsigned: records.length },
+        };
+    }
 
     // A record that carries a PQ signature must be checked: skipping it would
     // turn the strongest layer into decoration. Load keys on demand so the
     // verifier CLI works without a server boot.
     if (hasPqcSignatures || configuredMode === 'require' || resolveLedgerPqcSigningKeyRef()) {
-        if (!PQC_MODES.has(configuredMode)) {
-            return {
-                verified: false,
-                reason: 'pqc_config_invalid',
-                checked: 0,
-                pqc: { mode: configuredMode, checked: 0, unsigned: records.length },
-            };
-        }
         try {
             await primeSecurityEventLedgerPqc();
         } catch (error) {
@@ -459,10 +598,6 @@ const verifySecurityEventLedger = async (options = {}) => {
         }
     }
 
-    const requiredFromRaw = options.pqcRequiredFromSeq
-        ?? process.env[PQC_REQUIRED_FROM_SEQ_ENV]
-        ?? 0;
-    const requiredFromSeq = Number.isFinite(Number(requiredFromRaw)) ? Number(requiredFromRaw) : 0;
     const pqcKeys = ledgerPqcState?.current
         ? [ledgerPqcState.current, ...(ledgerPqcState.previous || [])]
         : [];
@@ -471,7 +606,21 @@ const verifySecurityEventLedger = async (options = {}) => {
         if (Number(record.seq) !== previousSeq + 1) {
             return { verified: false, reason: 'sequence_gap', brokenAt: record.seq, checked: previousSeq };
         }
-        const expected = computeRecordIntegrity({ seq: record.seq, prevHash, payload: record.payload });
+        const integrityVersion = resolveRecordIntegrityVersion(record);
+        if (integrityVersion === null) {
+            return {
+                verified: false,
+                reason: 'integrity_version_unsupported',
+                brokenAt: record.seq,
+                checked: previousSeq,
+            };
+        }
+        const expected = computeRecordIntegrity({
+            seq: record.seq,
+            prevHash,
+            payload: record.payload,
+            integrityVersion,
+        });
         if (record.prevHash !== prevHash || record.hash !== expected.hash || record.signature !== expected.signature) {
             return {
                 verified: false,
@@ -490,22 +639,55 @@ const verifySecurityEventLedger = async (options = {}) => {
                     checked: previousSeq,
                 };
             }
+            let parsedSignature;
+            try {
+                parsedSignature = hybridSignature.parseSignature(record.pqcSignature);
+            } catch {
+                return {
+                    verified: false,
+                    reason: 'pqc_signature_mismatch',
+                    brokenAt: record.seq,
+                    checked: previousSeq,
+                    pqc: { mode: configuredMode, checked: pqcChecked, unsigned: pqcUnsigned },
+                };
+            }
+            if (
+                record.pqcKeyId !== parsedSignature.keyId
+                || record.pqcAlgorithm !== parsedSignature.alg
+            ) {
+                return {
+                    verified: false,
+                    reason: 'pqc_metadata_mismatch',
+                    brokenAt: record.seq,
+                    checked: previousSeq,
+                    pqc: { mode: configuredMode, checked: pqcChecked, unsigned: pqcUnsigned },
+                };
+            }
+            const candidates = pqcKeys.filter((key) => key.keyId === parsedSignature.keyId);
+            if (!candidates.length) {
+                return {
+                    verified: false,
+                    reason: 'pqc_key_unavailable',
+                    brokenAt: record.seq,
+                    checked: previousSeq,
+                    pqc: { mode: configuredMode, checked: pqcChecked, unsigned: pqcUnsigned },
+                };
+            }
             const message = computePqcSignedMessage({
                 seq: record.seq,
                 prevHash,
                 hash: record.hash,
                 payload: record.payload,
+                integrityVersion,
             });
-            const preferred = pqcKeys.filter((key) => key.keyId === record.pqcKeyId);
-            const candidates = preferred.length ? preferred : pqcKeys;
             let signatureValid = false;
             for (const key of candidates) {
                 try {
                     signatureValid = hybridSignature.verify(
                         message,
-                        record.pqcSignature,
+                        parsedSignature,
                         key,
-                        { context: PQC_SIGNATURE_CONTEXT }
+                        { context: getPqcSignatureContext(integrityVersion) }
                     ).valid;
                 } catch {
                     signatureValid = false;
@@ -524,7 +706,7 @@ const verifySecurityEventLedger = async (options = {}) => {
             pqcChecked += 1;
         } else {
             pqcUnsigned += 1;
-            if (configuredMode === 'require' && requiredFromSeq > 0 && Number(record.seq) >= requiredFromSeq) {
+            if (configuredMode === 'require' && Number(record.seq) >= requiredFromSeq) {
                 return {
                     verified: false,
                     reason: 'pqc_signature_missing',

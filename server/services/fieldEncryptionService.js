@@ -3,6 +3,7 @@ const { deriveAes256GcmKey } = require('../utils/cryptoKdf');
 const logger = require('../utils/logger');
 const { getPqcCapabilities } = require('../security/pqc/algorithms');
 const hybridKem = require('../security/pqc/hybridKem');
+const { fromBase64Url } = require('../security/pqc/keyMaterial');
 const { PqcKeyRegistry, parseReferenceList } = require('../security/pqc/keyRegistry');
 
 // Envelope encryption for sensitive fields at rest.
@@ -480,20 +481,12 @@ const encryptWithKeyWrap = (plaintext) => {
 };
 
 const encryptWithPqc = (plaintext) => {
-    try {
-        requirePqcCurrentKey();
-        if (pqcState.effectiveMode === 'key-wrap') return encryptWithKeyWrap(plaintext);
-        return hybridKem.sealToken(plaintext, {
-            publicKeyRecord: pqcState.current,
-            context: PQC_FIELD_CONTEXT,
-        });
-    } catch (error) {
-        if (pqcState?.configuredMode === 'auto') {
-            logger.warn('field_encryption.pqc_encrypt_fallback', { reason: error.message });
-            return encryptClassical(plaintext);
-        }
-        throw error;
-    }
+    requirePqcCurrentKey();
+    if (pqcState.effectiveMode === 'key-wrap') return encryptWithKeyWrap(plaintext);
+    return hybridKem.sealToken(plaintext, {
+        publicKeyRecord: pqcState.current,
+        context: PQC_FIELD_CONTEXT,
+    });
 };
 
 const encrypt = (plaintext) => {
@@ -510,11 +503,17 @@ const encrypt = (plaintext) => {
 
 const decryptWithKey = (ciphertext, key) => {
     const [, , ivRaw, tagRaw, ctRaw] = ciphertext.split('.');
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivRaw, 'base64url'), {
+    const iv = fromBase64Url(ivRaw, 'field-encryption iv');
+    const tag = fromBase64Url(tagRaw, 'field-encryption tag');
+    const encrypted = fromBase64Url(ctRaw, 'field-encryption ciphertext');
+    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) {
+        throw new Error('Field encryption record has invalid IV or auth tag length');
+    }
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, {
         authTagLength: TAG_BYTES,
     });
-    decipher.setAuthTag(Buffer.from(tagRaw, 'base64url'));
-    return Buffer.concat([decipher.update(Buffer.from(ctRaw, 'base64url')), decipher.final()]).toString('utf8');
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
 };
 
 const decryptPqcRecord = (ciphertext) => {
@@ -541,7 +540,19 @@ const decryptKeyWrap = (ciphertext) => {
     if (version !== KEY_WRAP_VERSION || kind !== KEY_WRAP_KIND || !wrappedRaw || !ivRaw || !tagRaw || !ctRaw) {
         return null;
     }
-    const wrappedToken = Buffer.from(wrappedRaw, 'base64url').toString('utf8');
+    let wrappedToken;
+    let iv;
+    let tag;
+    let encrypted;
+    try {
+        wrappedToken = fromBase64Url(wrappedRaw, 'key-wrap wrapped token').toString('utf8');
+        iv = fromBase64Url(ivRaw, 'key-wrap iv');
+        tag = fromBase64Url(tagRaw, 'key-wrap tag');
+        encrypted = fromBase64Url(ctRaw, 'key-wrap ciphertext');
+    } catch {
+        return null;
+    }
+    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES) return null;
     const seen = new Set();
     for (const key of getPqcDecryptKeys()) {
         if (!key?.keyId || seen.has(key.keyId)) continue;
@@ -551,12 +562,12 @@ const decryptKeyWrap = (ciphertext) => {
                 privateKeyRecord: key,
                 context: PQC_WRAP_CONTEXT,
             });
-            const decipher = crypto.createDecipheriv('aes-256-gcm', dek, Buffer.from(ivRaw, 'base64url'), {
+            const decipher = crypto.createDecipheriv('aes-256-gcm', dek, iv, {
                 authTagLength: TAG_BYTES,
             });
             decipher.setAAD(buildKeyWrapAad(wrappedToken));
-            decipher.setAuthTag(Buffer.from(tagRaw, 'base64url'));
-            return Buffer.concat([decipher.update(Buffer.from(ctRaw, 'base64url')), decipher.final()]).toString('utf8');
+            decipher.setAuthTag(tag);
+            return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
         } catch {
             // Wrong key or tampered envelope; try the next key.
         }
@@ -570,12 +581,23 @@ const decrypt = (ciphertext) => {
 
     if (ciphertext.startsWith(PQC_RECORD_PREFIX)) return decryptPqcRecord(ciphertext);
     if (ciphertext.startsWith(`${KEY_WRAP_VERSION}.${KEY_WRAP_KIND}.`)) return decryptKeyWrap(ciphertext);
-    if (!ciphertext.startsWith(`${FORMAT_VERSION}.`)) return ciphertext; // legacy plaintext (dual-read)
+    if (!ciphertext.startsWith(`${FORMAT_VERSION}.`)) {
+        // A string that looks like an envelope version we do not implement
+        // must not fall through as legacy plaintext; only truly unrecognized
+        // values keep the historical dual-read pass-through behavior.
+        if (/^(?:pqc\d+|v\d+(?:\.kw)?)\./.test(ciphertext)) return null;
+        return ciphertext; // legacy plaintext (dual-read)
+    }
 
     const [version, keyVersionRaw, ivRaw, tagRaw, ctRaw] = ciphertext.split('.');
     if (version !== FORMAT_VERSION || !keyVersionRaw || !ivRaw || !tagRaw || !ctRaw) return null;
 
-    const keyVersion = Buffer.from(keyVersionRaw, 'base64url').toString('utf8');
+    let keyVersion;
+    try {
+        keyVersion = fromBase64Url(keyVersionRaw, 'field-encryption key version').toString('utf8');
+    } catch {
+        return null;
+    }
 
     // Ordered candidates: exact version match first, then any previous key, then
     // the current key as a last resort. GCM authentication decides which is

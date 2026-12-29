@@ -224,6 +224,40 @@ describe('fieldEncryptionService PQC modes', () => {
         await expect(service.primeFieldEncryption()).rejects.toThrow(/requires FIELD_ENCRYPTION_PQC_KEM_KEY_REF/);
     });
 
+    test('auto mode propagates encrypt-time sealing failures instead of falling back to v1', async () => {
+        const kemKey = generateHybridKemKey();
+        process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+        process.env.FIELD_ENCRYPTION_MASTER_KEY = 'o'.repeat(48);
+        process.env.FIELD_ENCRYPTION_PQC_MODE = 'auto';
+        process.env.FIELD_ENCRYPTION_PQC_KEM_KEY_REF = JSON.stringify(kemKey);
+
+        const service = loadService();
+        const hybridKem = require('../security/pqc/hybridKem');
+        const originalSealToken = hybridKem.sealToken;
+        const primed = await service.primeFieldEncryption();
+        expect(primed.pqc.effectiveMode).toBe('per-record');
+
+        hybridKem.sealToken = () => {
+            throw new Error('simulated sealing failure');
+        };
+        try {
+            expect(() => service.encrypt('must not downgrade')).toThrow(/simulated sealing failure/);
+        } finally {
+            hybridKem.sealToken = originalSealToken;
+        }
+    });
+
+    test('does not treat unknown envelope versions as legacy plaintext', async () => {
+        process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+        process.env.FIELD_ENCRYPTION_MASTER_KEY = 'p'.repeat(48);
+        const service = loadService();
+        await service.primeFieldEncryption();
+
+        expect(service.decrypt('pqc2.unknown.envelope')).toBeNull();
+        expect(service.decrypt('v9.unknown.envelope')).toBeNull();
+        expect(service.decrypt('legacy plaintext value')).toBe('legacy plaintext value');
+    });
+
     test('rejects an unknown PQC mode instead of silently disabling it', async () => {
         process.env.FIELD_ENCRYPTION_ENABLED = 'true';
         process.env.FIELD_ENCRYPTION_MASTER_KEY = 'n'.repeat(48);
