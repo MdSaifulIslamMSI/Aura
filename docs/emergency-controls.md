@@ -1,5 +1,10 @@
 # Emergency Controls
 
+Status: active
+Owner: platform
+Last reviewed: 2026-12-29
+Review cadence: 180d
+
 This system is a defensive production safety layer. It is not a backdoor, does not delete data, does not bypass authentication, and does not expose secret public routes.
 
 ## Access

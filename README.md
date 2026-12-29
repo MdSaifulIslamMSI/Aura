@@ -9,7 +9,7 @@
 [![Nightly tests](https://img.shields.io/github/actions/workflow/status/MdSaifulIslamMSI/Aura/nightly-tests.yml?branch=main&label=nightly&style=flat-square)](https://github.com/MdSaifulIslamMSI/Aura/actions/workflows/nightly-tests.yml)
 [![License](https://img.shields.io/github/license/MdSaifulIslamMSI/Aura?style=flat-square)](LICENSE)
 
-[Storefront](https://dip82eloip5zb.cloudfront.net) &middot; [Gateway](https://aura-gateway.vercel.app) &middot; [Status](https://dip82eloip5zb.cloudfront.net/status) &middot; [Architecture](docs/system-architecture.md) &middot; [Security](SECURITY.md) &middot; [Documentation](docs/)
+[Storefront](https://dip82eloip5zb.cloudfront.net) &middot; [Gateway](https://aura-gateway.vercel.app) &middot; [Status](https://dip82eloip5zb.cloudfront.net/status) &middot; [Architecture](docs/system-architecture.md) &middot; [Security](SECURITY.md) &middot; [Documentation](docs/README.md)
 
 </div>
 
@@ -104,7 +104,7 @@ Stop the Windows services with `npm run dev:off` (`dev:off:force` only if someth
 | [`packages/`](packages/) | The two CI gate engines that are also published to npm. |
 | [`infra/`](infra/) | AWS and edge deployment, rollback scripts, Docker Compose stacks, OpenTofu, PQC lab. |
 | [`scripts/`](scripts/) | CI doctors, validators, generators, smoke and release tooling. |
-| [`docs/`](docs/) | Architecture, security, payments, SRE, runbooks, ADRs. Start at [system architecture](docs/system-architecture.md). |
+| [`docs/`](docs/README.md) | Architecture, security, payments, SRE, runbooks, ADRs. Start at the [documentation index](docs/README.md) or [system architecture](docs/system-architecture.md). |
 | [`config/`](config/) | Test tiers, dependency policy, environment examples, and runtime guard configs. |
 
 ## Architecture

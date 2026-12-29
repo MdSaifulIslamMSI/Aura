@@ -1,5 +1,10 @@
 # Disaster Recovery Runbook
 
+Status: active
+Owner: platform
+Last reviewed: 2026-12-29
+Review cadence: 180d
+
 This runbook is intentionally non-destructive by default. Do not run production restore commands from a laptop or CI job unless an incident commander approves the exact target and scope.
 
 ## Safe Verifier

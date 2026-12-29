@@ -1,6 +1,11 @@
 # God-Level Negative Test Design Plan
 
-Last updated: 2026-06-14
+Status: needs-review
+Owner: security
+Last reviewed: 2026-06-14
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-06-14; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 This plan adapts the universal negative-testing standard to Aura Marketplace. It is a test-design source of truth, not a claim that the app is bug-free. The goal is to make invalid actors, invalid resources, invalid states, invalid tokens, invalid sequences, replay, races, and side effects fail before dangerous code runs.
 

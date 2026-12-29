@@ -201,6 +201,8 @@
     "test:nuclei-baseline": "node --test scripts/security/nuclei-baseline.test.mjs",
     "test:workflow-token-permissions": "node --test scripts/security/check-workflow-token-permissions.test.mjs",
     "test:codeql-sarif": "node --test scripts/security/check-codeql-sarif.test.mjs",
+    "docs:check": "node scripts/docs/check-docs-freshness.mjs",
+    "test:docs": "node --test scripts/docs/check-docs-freshness.test.mjs",
     "security:csp-drift": "node scripts/security/check-csp-drift.mjs",
     "security:admin-chunk-isolation": "node scripts/security/check-admin-chunk-isolation.mjs",
     "security:artifact-posture": "node scripts/security/check-artifact-security-posture.mjs",

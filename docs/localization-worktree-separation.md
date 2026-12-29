@@ -105,7 +105,7 @@ or recommendation-auth work and are not part of the localization commit:
 
 ## Verification Run So Far
 
-- `python C:\Users\mdsai\.codex_new\skills\project-bootstrap\scripts\bootstrap_repo.py ... --no-agents-body`: passed.
+- `python <project-bootstrap>/scripts/bootstrap_repo.py ... --no-agents-body`: passed.
 - `npm --prefix app run i18n:check`: passed with 26 ICU messages and 0 warnings.
 - `npm run i18n:legacy-report`: passed, reporting 86 files with remaining legacy usage.
 - `npm run test:i18n`: passed, including 18 backend tests and 34 frontend focused tests.

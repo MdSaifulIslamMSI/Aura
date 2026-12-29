@@ -1,5 +1,10 @@
 # AWS Frontend Deployment
 
+Status: active
+Owner: platform
+Last reviewed: 2026-12-29
+Review cadence: 180d
+
 AWS S3 behind CloudFront is the single authoritative production storefront lane,
 managed by [`deploy-frontend-aws.yml`](../.github/workflows/deploy-frontend-aws.yml),
 [`rollback-frontend-aws.yml`](../.github/workflows/rollback-frontend-aws.yml), and

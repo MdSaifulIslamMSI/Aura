@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "rootDocs": [
+    "README.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "AURA-STORY.md",
+    "AGENTS.md"
+  ],
+  "criticalDocs": [
+    "docs/README.md",
+    "SECURITY.md",
+    "docs/security/risk-register.md",
+    "docs/security/threat-model.md",
+    "docs/security/admin-security-recovery-v2.md",
+    "docs/security/pqc-tls-edge-readiness.md",
+    "docs/security/pqc-production-runbook.md",
+    "docs/security/passkey-authentication.md",
+    "docs/security/authenticated-dast-local-runbook.md",
+    "docs/security/nuclei-policy.md",
+    "docs/security/disaster-recovery-runbook.md",
+    "docs/aws-frontend-deployment.md",
+    "docs/aws-backend-deployment.md",
+    "docs/emergency-controls.md"
+  ],
+  "retiredDocs": [
+    "docs/cloudflare-pages-frontend-deployment.md",
+    "docs/github-pages-frontend-deployment.md",
+    "docs/railway-frontend-deployment.md",
+    "docs/render-frontend-deployment.md"
+  ],
+  "historicalDocs": [
+    "docs/security/admin-security-staging-preflight-2026-07-22.md"
+  ]
+}

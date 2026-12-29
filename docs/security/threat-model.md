@@ -1,9 +1,12 @@
 # Threat Model
 
-Last updated: 2026-12-28
+Status: active
+Owner: security
+Last reviewed: 2026-12-28
+Review cadence: 180d
 
-This document is the anchor for the whole defense model. It was last reviewed
-on 2026-05-25, which predates the authorization PDP (Auth Shield), the ALIEN
+This document is the anchor for the whole defense model. The previous review
+was on 2026-05-25, which predated the authorization PDP (Auth Shield), the ALIEN
 OTP action-proof layer, DPoP sender-constraint, the Trust Fabric, the Invisible
 App Fabric, the AI shopping assistant and its retrieval path, and the
 multi-host release train. A threat model that does not describe the system's

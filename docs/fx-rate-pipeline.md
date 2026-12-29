@@ -24,16 +24,16 @@ flowchart LR
 ## 2. Full Code
 
 ### Key Files
-- Scheduler + provider + cache + fallback logic: [`server/services/payments/fxRateService.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/services/payments/fxRateService.js)
-- Durable snapshot model: [`server/models/FxRateSnapshot.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/models/FxRateSnapshot.js)
-- Public cached read endpoint: [`server/controllers/marketController.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/controllers/marketController.js)
-- Secure cron endpoint: [`server/routes/internalOpsRoutes.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/routes/internalOpsRoutes.js)
-- One-shot cron/script entrypoint: [`server/scripts/refresh_fx_rates.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/scripts/refresh_fx_rates.js)
-- Startup wiring: [`server/index.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/index.js)
+- Scheduler + provider + cache + fallback logic: [`server/services/payments/fxRateService.js`](../server/services/payments/fxRateService.js)
+- Durable snapshot model: [`server/models/FxRateSnapshot.js`](../server/models/FxRateSnapshot.js)
+- Public cached read endpoint: [`server/controllers/marketController.js`](../server/controllers/marketController.js)
+- Secure cron endpoint: [`server/routes/internalOpsRoutes.js`](../server/routes/internalOpsRoutes.js)
+- One-shot cron/script entrypoint: [`server/scripts/refresh_fx_rates.js`](../server/scripts/refresh_fx_rates.js)
+- Startup wiring: [`server/index.js`](../server/index.js)
 
 ## 3. Setup Instructions
 
-1. Copy [`server/.env.example`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/.env.example) to `server/.env`.
+1. Copy [`server/.env.example`](../server/.env.example) to `server/.env`.
 2. Set `OPEN_EXCHANGE_RATES_APP_ID`.
 3. Keep `PAYMENT_FX_SCHEDULER_ENABLED=true`.
 4. Keep `PAYMENT_FX_REFRESH_CRON=0 * * * *`.
@@ -72,7 +72,7 @@ flowchart LR
 - Unlimited reads: client requests are served from memory or the persisted snapshot, not from the provider.
 - Cost control: `PAYMENT_FX_MAX_CALLS_PER_DAY` prevents a failing paid provider from burning through the free tier.
 - Reliability: the system falls back in this order: primary provider -> ECB -> last successful snapshot.
-- Extensibility: add more providers by extending the provider sequence in [`server/services/payments/fxRateService.js`](/c:/Users/mdsai/Downloads/Kimi_Agent_Flipkart-Style Frontend/server/services/payments/fxRateService.js).
+- Extensibility: add more providers by extending the provider sequence in [`server/services/payments/fxRateService.js`](../server/services/payments/fxRateService.js).
 
 ## 6. Common Mistakes To Avoid
 

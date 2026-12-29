@@ -1,6 +1,9 @@
 # Nuclei Scan Policy
 
-Last updated: 2026-10-11
+Status: active
+Owner: security
+Last reviewed: 2026-10-11
+Review cadence: 180d
 
 Live, template-driven vulnerability scanning for the AURA Marketplace storefront
 and API. Nuclei complements — it does not replace — the existing gates: OWASP ZAP

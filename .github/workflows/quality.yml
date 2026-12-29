@@ -206,6 +206,12 @@ jobs:
       - name: Check generated routing configs are in sync
         run: npm run vercel:routing:check
 
+      - name: Check documentation freshness and links
+        run: npm run docs:check
+
+      - name: Run documentation checker unit tests
+        run: npm run test:docs
+
       - name: Validate shell scripts
         run: npm run quality:shell
 

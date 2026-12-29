@@ -1,6 +1,11 @@
 # Control Gap Tracker
 
-Last updated: 2026-05-25
+Status: needs-review
+Owner: security
+Last reviewed: 2026-05-25
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-05-25; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 This tracker connects threats to controls, tests, CI gates, logs, alerts, playbooks, and evidence. A control is not production-complete until every column has a concrete artifact.
 

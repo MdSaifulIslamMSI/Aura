@@ -1,5 +1,10 @@
 # Security Policy
 
+Status: active
+Owner: security
+Last reviewed: 2026-12-29
+Review cadence: 180d
+
 Aura Marketplace treats security reports as production-sensitive. Please report vulnerabilities privately and give maintainers time to investigate before public disclosure.
 
 ## Supported Scope

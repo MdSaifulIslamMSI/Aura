@@ -1,6 +1,9 @@
 # Passkey Authentication
 
-Last updated: 2026-12-27
+Status: active
+Owner: security
+Last reviewed: 2026-12-27
+Review cadence: 180d
 
 Aura passkey MFA uses the existing trusted-device WebAuthn challenge service.
 

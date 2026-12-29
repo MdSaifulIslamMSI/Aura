@@ -1,5 +1,10 @@
 # AWS Backend Deployment
 
+Status: active
+Owner: platform
+Last reviewed: 2026-12-29
+Review cadence: 180d
+
 ## Production Architecture
 
 - The backend runs on one EC2 host as API and worker containers built from the same immutable image.
@@ -44,7 +49,7 @@ The Compose file retains an `ollama` profile only for non-production compatibili
    powershell -ExecutionPolicy Bypass -File infra\aws\bootstrap-free-tier.ps1 `
      -InstanceType t4g.xlarge `
      -RootVolumeSizeGiB 32 `
-     -FrontendOrigin https://aurapilot.vercel.app `
+     -FrontendOrigin https://dip82eloip5zb.cloudfront.net `
      -SecondaryFrontendOrigin https://aurapilot.netlify.app
    ```
 

@@ -1,6 +1,11 @@
 # Aura Way MFA
 
-Last updated: 2026-06-04
+Status: needs-review
+Owner: security
+Last reviewed: 2026-06-04
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-06-04; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 Aura MFA is a feature-flagged second-factor layer for login and sensitive actions. It supports passkeys, authenticator app TOTP, and single-use recovery codes.
 

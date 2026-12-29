@@ -1,5 +1,12 @@
 # Admin security recovery V2
 
+Status: active
+Owner: security
+Last reviewed: 2026-12-29
+Review cadence: 90d
+
+> **Current production status (2026-12-29):** The live production browser drill passed on 2026-12-28, and drill cleanup was completed and verified (drill identity removed, allowlist restored, sessions revoked, active grants cleared, audit trail preserved). Production activation remains **NO-GO** solely because the CloudFront default hostname still accepts legacy TLS 1.0/1.1. See [TLS edge readiness](./pqc-tls-edge-readiness.md) and [risk register R-028](./risk-register.md).
+
 This design removes the circular admin lockout without weakening the existing admin checkpoint. A recovery grant can authorize one passkey enrollment ceremony; it can never authorize an admin route. Admin access still requires a short-lived, server-side passkey or Duo assurance after a fresh sign-in.
 
 ## Security invariants
@@ -211,7 +218,8 @@ Production activation is a hard **NO-GO** until every item is evidenced:
 - Current database backup plus a successful restore test.
 - Redis is healthy and `AUTH_SESSION_ALLOW_MEMORY_FALLBACK=false`.
 - Additive migration audit and apply evidence are retained.
-- Local drill report is passing; if staging is off, the security owner explicitly accepted the local drill plus mocked-KMS unit tests as compensating rehearsal evidence. Production drill evidence is captured when required.
+- Local drill report is passing; if staging is off, the security owner explicitly accepted the local drill plus mocked-KMS unit tests as compensating rehearsal evidence. The live production browser drill passed on 2026-12-28, cleanup was verified, and its non-secret report and change record are retained.
+- CloudFront legacy TLS is remediated and a fresh `npm run security:tls:posture` passes without weakening `minExpected` or removing the CloudFront probe target. **Open — production remains NO-GO.**
 - At least two independent owner/admin accounts have working approved factors.
 - A backup admin method is tested without using recovery authority as admin access.
 - Operator recovery-grant hybrid KEM key pair(s) are provisioned and recorded by `keyId`; KMS custody permissions are verified if `kms:` references are used; `ADMIN_SECURITY_HASH_PROFILE=v2` with `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true` during the drain window is confirmed in Parameter Store.
@@ -227,7 +235,7 @@ Production activation is a hard **NO-GO** until every item is evidenced:
 3. Enable the backend flags in staging, validate the full recovery and fresh-sign-in path, then enable the staging UI flag.
 4. Repeat the production migration audit. Apply only after the go/no-go list passes.
 5. Enable the production backend flags as one reviewed Parameter Store change and redeploy. The deploy performs an image-level admin security contract check before activation.
-6. Enable the Vercel UI flag only after the backend status and challenge endpoints are healthy.
+6. Enable the production frontend flag and deploy through the authoritative AWS S3/CloudFront lane only after the backend status and challenge endpoints are healthy.
 
 Rollback order:
 
