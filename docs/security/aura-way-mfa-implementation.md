@@ -1,26 +1,26 @@
 # Aura Way MFA Implementation Note
 
-Status: needs-review
+Status: active
 Owner: security
-Last reviewed: 2026-06-04
+Last reviewed: 2026-12-29
 Review cadence: 180d
-
-> **Review overdue.** Last reviewed 2026-06-04; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 ## Scope
 
-This implementation adds feature-flagged MFA to the existing Aura auth stack without replacing Firebase, legacy bearer auth, trusted-device challenges, Duo, or enterprise OIDC. The default rollout state is rollback-safe: MFA is disabled unless `MFA_ENABLED=true`.
+This implementation adds feature-flagged MFA to the existing Aura auth stack without replacing Firebase, legacy bearer auth, trusted-device challenges, Duo, or enterprise OIDC. Code defaults leave MFA off for isolated/local runs, while the production example contract requires MFA and admin MFA and production boot refuses unsafe admin-MFA or lockout settings. Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (R-028).
 
 ## Server Architecture
 
-- `server/config/mfaConfig.js` resolves and validates MFA flags, challenge TTLs, freshness windows, and the TOTP encryption key.
-- `server/models/User.js` now stores public MFA state, TOTP enrollment metadata, passkey metadata, and recovery-code readiness while marking encrypted TOTP secrets and passkey secret material `select: false`.
-- `server/services/mfaPolicyService.js` decides login and sensitive-action MFA requirements by role, risk, available methods, and freshness.
+- `server/config/mfaConfig.js` resolves and validates MFA flags, challenge TTLs, freshness windows, and the TOTP encryption key (minimum 32 strong characters; rejects placeholders and weak values).
+- `server/config/authEnvironment.js` enforces provider-independent production invariants: `AUTH_REQUIRE_MFA_FOR_ADMIN=false` is refused, `MFA_REQUIRED_FOR_ADMINS=false` is refused while admin MFA is required, and `AUTH_LOCKOUT_MODE` off/unset/invalid is refused.
+- `server/models/User.js` stores public MFA state, TOTP enrollment metadata, passkey metadata, recovery-code readiness, and `mfa.totp.lastUsedTimeStep`, while marking encrypted TOTP secrets and passkey secret material `select: false`.
+- `server/services/mfaPolicyService.js` decides login and sensitive-action MFA requirements by role, risk, available methods, and freshness, and produces public step-up policy data.
 - `server/services/mfaChallengeService.js` issues one-time opaque MFA challenges with Redis storage and non-production memory fallback.
-- `server/services/totpMfaService.js` implements RFC 6238 TOTP locally, encrypts secrets with AES-256-GCM, returns QR/manual setup payloads, and only enables TOTP after a valid code.
-- `server/services/recoveryCodeService.js` and `server/services/authRecoveryCodeService.js` support single-use recovery codes for MFA login and backup regeneration after either passkey or TOTP enrollment.
-- `server/controllers/mfaController.js` owns security-center state, TOTP setup/verify/disable, passkey register/login/remove, step-up challenges, and MFA recovery-code verify/regenerate.
+- `server/services/totpMfaService.js` implements RFC 6238 SHA-256 TOTP locally with a plus/minus one-step window, timing-safe comparison, an atomic time-step replay guard, and versioned v2 HKDF-derived AES-256-GCM secret encryption with legacy v1 decrypt and best-effort forward re-encryption.
+- `server/services/recoveryCodeService.js` and `server/services/authRecoveryCodeService.js` support single-use HMAC-digest recovery codes for MFA login and regeneration after factor enrollment.
+- `server/controllers/mfaController.js` owns security-center state, TOTP setup/verify/disable, passkey register/login/remove, step-up challenges, and MFA recovery-code verify/regenerate. Recovery-code verification emits `mfa.recovery.used` failure on an invalid code and success only after code and challenge consumption.
 - `server/middleware/requireFreshMfa.js` plugs MFA freshness into sensitive actions through `server/middleware/sensitiveActionMiddleware.js`.
+- Admin lockout recovery is a separate path documented in [Admin Security Recovery V2](./admin-security-recovery-v2.md); a recovery grant permits one passkey enrollment ceremony and never authorizes an admin route.
 
 ## Auth Flow
 
@@ -32,11 +32,11 @@ This implementation adds feature-flagged MFA to the existing Aura auth stack wit
 6. The client verifies one allowed factor through `/api/auth/mfa/totp/verify-login`, `/api/auth/mfa/passkey/login/verify`, or `/api/auth/mfa/recovery/verify`.
 7. Only after a valid MFA proof does Aura consume the challenge and create or rotate the browser session.
 
-Existing trusted-device challenges still work independently. The previous premature session issuance path remains closed: challenge responses do not create final sessions before proof.
+Existing trusted-device challenges still work independently. Challenge responses do not create final sessions before proof.
 
 ## Client Architecture
 
-- `app/src/context/authSessionState.js` now preserves `mfaChallenge` and `mfaPolicy` and treats `mfa_challenge_required` as unauthenticated.
+- `app/src/context/authSessionState.js` preserves `mfaChallenge` and `mfaPolicy` and treats `mfa_challenge_required` as unauthenticated.
 - `app/src/services/api/authApi.js` exposes MFA security-center, TOTP, passkey, step-up, and recovery-code endpoints.
 - `app/src/context/AuthContext.jsx` exposes MFA operations and applies successful MFA session payloads.
 - `app/src/components/shared/ProtectedRoute.jsx` blocks protected routes while an MFA challenge is pending.
@@ -45,7 +45,7 @@ Existing trusted-device challenges still work independently. The previous premat
 
 ## Feature Flags
 
-Rollback-safe defaults:
+Code defaults in `server/config/mfaConfig.js` keep isolated/local stacks safe without cloud dependencies:
 
 ```sh
 MFA_ENABLED=false
@@ -60,7 +60,22 @@ MFA_FRESH_WINDOW_SECONDS=900
 MFA_SECRET_ENCRYPTION_KEY=
 ```
 
-`MFA_SECRET_ENCRYPTION_KEY` is required only when TOTP is enabled. Use a high-entropy 32-byte base64/hex value or a strong 32-plus character secret managed by the secret manager.
+Production contract (`config/environments/production.example.env`):
+
+```sh
+MFA_ENABLED=true
+MFA_TOTP_ENABLED=true
+MFA_PASSKEY_ENABLED=true
+MFA_RECOVERY_CODES_ENABLED=true
+MFA_REQUIRED_FOR_ADMINS=true
+MFA_REQUIRED_FOR_SELLERS=false
+MFA_CHALLENGE_TTL_SECONDS=300
+MFA_FRESH_WINDOW_SECONDS=900
+```
+
+Production also sets `AUTH_REQUIRE_MFA_FOR_ADMIN=true` and `AUTH_LOCKOUT_MODE=enforce`. Deploy/rollback scripts (`infra/aws/deploy-release.sh`, `infra/aws/rollback-backend.sh`) and production compose files force `MFA_ENABLED=true`, `MFA_TOTP_ENABLED=true`, `MFA_PASSKEY_ENABLED=true`, `MFA_REQUIRED_FOR_ADMINS=true`, and `AUTH_LOCKOUT_MODE=enforce`.
+
+`MFA_SECRET_ENCRYPTION_KEY` is required when TOTP is enabled and must come from the secret manager/SSM Parameter Store (never a committed value). Use a high-entropy 32-byte base64/hex value or a strong 32-plus character secret; weak/placeholder values fail validation.
 
 ## API Surface
 
@@ -81,21 +96,21 @@ MFA_SECRET_ENCRYPTION_KEY=
 
 ## Rollout
 
-1. Ship with all MFA flags off.
-2. Enable `MFA_ENABLED=true` and `MFA_TOTP_ENABLED=true` in development with a local encryption key.
-3. Validate TOTP setup, login challenge, recovery-code verify, and sensitive-action step-up.
-4. Enable passkeys where WebAuthn RP ID/origin are configured correctly.
-5. Turn on `MFA_REQUIRED_FOR_ADMINS=true` for staging admins.
-6. Roll to production admin accounts first, then sellers, then optional buyer enrollment.
+1. Production contract requires admin MFA (admins required, `AUTH_REQUIRE_MFA_FOR_ADMIN=true`, lockout enforced); deploy/rollback scripts and compose files persist those values.
+2. AWS staging is decommissioned. Verify MFA in isolated/local environments with production-like flags and a local encryption key, then run the focused smoke (`tests/mfaRolloutSmoke.test.js`) before production-affecting changes.
+3. Roll to production admin accounts first with live admin MFA/passkey roster evidence; that live proof remains open under R-001.
+4. Sellers remain optional (`MFA_REQUIRED_FOR_SELLERS=false`) with a staged control expiring 2026-12-31; enable only after seller enrollment/recovery evidence and update `config/security/control-inventory.json`.
+5. Buyers can enroll voluntarily once MFA is enabled.
 
-Use `docs/security/aura-mfa-staging-rollout-verification.md` for the staging secret, manual device matrix, rollback command, and admin lockout recovery procedure.
+Production activation itself remains NO-GO solely on the CloudFront legacy TLS issue (R-028); see [TLS edge readiness](./pqc-tls-edge-readiness.md) and [Aura MFA Staging Rollout Verification](./aura-mfa-staging-rollout-verification.md) for the verification matrix.
 
 ## Rollback
 
-- Disable enforcement with `MFA_ENABLED=false`.
-- Disable one factor with `MFA_TOTP_ENABLED=false` or `MFA_PASSKEY_ENABLED=false`.
+- Do not use `MFA_ENABLED=false` as a production rollback. Production boot refuses `AUTH_REQUIRE_MFA_FOR_ADMIN=false`, `MFA_REQUIRED_FOR_ADMINS=false` while admin MFA is required, and disabled lockout; deploy/rollback scripts and production compose files force MFA/TOTP/passkey/admin-MFA/lockout values on.
+- In isolated/local environments only, disable enforcement with `MFA_ENABLED=false`, or disable one factor with `MFA_TOTP_ENABLED=false` / `MFA_PASSKEY_ENABLED=false`.
 - Keep recovery codes enabled unless incident response requires a temporary freeze.
 - Do not delete stored MFA metadata during rollback; keeping it allows re-enable without forcing re-enrollment.
+- Admin lockout recovery uses [Admin Security Recovery V2](./admin-security-recovery-v2.md), not a flag flip or database edit.
 
 ## Verification
 
@@ -105,7 +120,7 @@ Focused server:
 npm --prefix server test -- --runTestsByPath tests/mfaPolicyService.test.js tests/mfaChallengeService.test.js tests/totpMfaService.test.js tests/authRecoveryCodeService.test.js tests/authEnvironment.test.js tests/sensitiveActionMiddleware.test.js tests/authRoutes.integration.test.js --forceExit
 ```
 
-Staging rollout smoke:
+Isolated smoke:
 
 ```sh
 npm --prefix server test -- --runTestsByPath tests/mfaRolloutSmoke.test.js --forceExit

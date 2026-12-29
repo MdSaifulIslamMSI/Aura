@@ -60,24 +60,31 @@ These documents are checked by `npm run docs:check` and must stay within their r
 | [AWS Backend Deployment](./aws-backend-deployment.md) | platform | 2026-12-29 | 180d |
 | [Emergency Controls](./emergency-controls.md) | platform | 2026-12-29 | 180d |
 
+## Reviewed Security Documents
+
+These security documents were reviewed against the repository and production example contract on 2026-12-29.
+
+| Document | Owner | Last reviewed | Cadence |
+|---|---|---|---|
+| [Control Gap Tracker](./security/control-gap-tracker.md) | security | 2026-12-29 | 180d |
+| [Security Inventory](./security/security-inventory.md) | security | 2026-12-29 | 180d |
+| [Data Flow Map](./security/data-flow-map.md) | security | 2026-12-29 | 180d |
+| [Security Incident Response](./security/incident-response.md) | security | 2026-12-29 | 180d |
+| [Admin Step-Up MFA](./security/admin-step-up-mfa.md) | security | 2026-12-29 | 180d |
+| [MFA Recovery Runbook](./security/mfa-recovery-runbook.md) | security | 2026-12-29 | 180d |
+| [TOTP Authenticator](./security/totp-authenticator.md) | security | 2026-12-29 | 180d |
+| [Aura Way MFA](./security/aura-way-mfa.md) | security | 2026-12-29 | 180d |
+| [Aura Way MFA Implementation](./security/aura-way-mfa-implementation.md) | security | 2026-12-29 | 180d |
+| [Aura MFA Staging Rollout Verification](./security/aura-mfa-staging-rollout-verification.md) | security | 2026-12-29 | 180d |
+| [Negative Test Design Plan](./security/negative-test-design-plan.md) | security | 2026-12-29 | 180d |
+
 ## Overdue Review Queue
 
 These documents are explicitly marked `needs-review` with a top-of-file warning. Review them against current code and production evidence before returning them to `active`.
 
 | Document | Owner | Last reviewed |
 |---|---|---|
-| [Access Review](./security/access-review.md) | security | 2026-05-25 |
-| [Control Gap Tracker](./security/control-gap-tracker.md) | security | 2026-05-25 |
-| [Security Inventory](./security/security-inventory.md) | security | 2026-05-25 |
-| [Data Flow Map](./security/data-flow-map.md) | security | 2026-05-25 |
-| [Security Incident Response](./security/incident-response.md) | security | 2026-05-25 |
-| [Admin Step-Up MFA](./security/admin-step-up-mfa.md) | security | 2026-06-04 |
-| [MFA Recovery Runbook](./security/mfa-recovery-runbook.md) | security | 2026-06-04 |
-| [TOTP Authenticator](./security/totp-authenticator.md) | security | 2026-06-04 |
-| [Aura Way MFA](./security/aura-way-mfa.md) | security | 2026-06-04 |
-| [Aura Way MFA Implementation](./security/aura-way-mfa-implementation.md) | security | 2026-06-04 |
-| [Aura MFA Staging Rollout Verification](./security/aura-mfa-staging-rollout-verification.md) | security | 2026-06-04 |
-| [Negative Test Design Plan](./security/negative-test-design-plan.md) | security | 2026-06-14 |
+| [Access Review](./security/access-review.md) | security | 2026-12-29 |
 
 ## Historical and Retired Documents
 

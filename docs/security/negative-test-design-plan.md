@@ -1,13 +1,11 @@
 # God-Level Negative Test Design Plan
 
-Status: needs-review
+Status: active
 Owner: security
-Last reviewed: 2026-06-14
+Last reviewed: 2026-12-29
 Review cadence: 180d
 
-> **Review overdue.** Last reviewed 2026-06-14; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
-
-This plan adapts the universal negative-testing standard to Aura Marketplace. It is a test-design source of truth, not a claim that the app is bug-free. The goal is to make invalid actors, invalid resources, invalid states, invalid tokens, invalid sequences, replay, races, and side effects fail before dangerous code runs.
+This plan adapts the universal negative-testing standard to Aura Marketplace. It is a test-design source of truth, not a claim that the app is bug-free. The goal is to make invalid actors, invalid resources, invalid states, invalid tokens, invalid sequences, replay, races, and side effects fail before dangerous code runs. Paths, helper exports, matrix files, and gate scripts referenced here were checked against the repository on 2026-12-29.
 
 Use it with:
 
@@ -40,7 +38,7 @@ A strong negative test does not stop at `403`. It proves:
 | Login, sessions, recovery, OTP, MFA, passkeys | `authRoutes`, `otpRoutes`, `auth.*`, `session.revoke` | Anonymous only for proof establishment; authenticated user with required freshness/MFA for changes | User, session, OTP, recovery grant, trusted device | `authUid`, `userId`, role, assurance, `auth_time`, OTP purpose, consumed flags | Password or factor change without a fresh valid proof; wrong-purpose grant; replayed recovery code; deleted/suspended user acts | `npm run security:auth`, `npm run security:tokens`, `npm run security:otp-reset`, `npm run test:auth:critical` |
 | Admin control plane | `admin*Routes`, `admin.*`, `database.maintenance`, `status.adminupdate` | Active admin/support role with required step-up for the action | Users, products, payments, fraud decisions, status incidents, maintenance jobs | `isAdmin`, `adminRoles`, admin reason, audit actor, target tenant | Normal user or inactive admin mutates data; lower admin performs super-admin action; mutation happens before permission check | `npm run security:admin`, `npm run security:access-control`, `npm run security:routes:coverage:strict` |
 | Orders, checkout, refunds, payment intents | `orderRoutes`, `paymentRoutes`, `order.cancel`, `payment.create`, `payment.refund` | Owner for customer actions; admin/support for privileged refund flows | Order, product stock, payment intent, payment method, refund request | Price, tax, stock, owner, currency, payment state, settlement values | Client-set price/payment state wins; wrong owner refunds/cancels; invalid state transition; duplicate order or refund side effect | `npm run security:business-logic`, `npm run security:idor`, `npm run payment:test` |
-| Payment webhooks | `/api/payments/webhooks/*`, `payment.webhook.receive` | Verified provider webhook only | Payment intent, order, provider event, replay store | Signature result, event id, amount, currency, provider order/payment binding | Missing/invalid signature mutates state; amount/currency/order mismatch captures; replay creates duplicate effect | `npm run security:webhooks` |
+| Payment webhooks | `/api/payments/webhooks/*`, `payment.webhook.receive` | Verified provider webhook only | Payment intent, order, provider event, replay store | Signature result, event id, amount, currency, provider order/payment binding | Missing/invalid signature mutates state; amount/currency/order mismatch captures; replay creates duplicate effect | `npm run security:webhooks`, `webhookDuplicateDelivery.test.js` |
 | Listings, trade-ins, saved methods, user resources | `listingRoutes`, `tradeInRoutes`, `userRoutes`, payment-method routes | Authenticated owner or seller where required | Listing, trade-in request, address, saved payment method | Owner, seller id, computed estimated value, default flag | IDOR/BOLA; user attaches another seller listing; attacker-controlled valuation accepted | `npm run security:idor` |
 | Upload and review media | `uploadRoutes`, `upload.create`, `upload.remotefetch` | Authenticated owner passing upload policy | Upload intent, object metadata, review media | MIME, magic bytes, size, owner, storage key, public/private state | Executable or oversize file stored; metadata created after validation failure; private object exposed | `npm run security:malware-runtime`, upload security tests |
 | AI, internal, data export, status operations | `aiRoutes`, `internal*Routes`, `data.export`, `ai.privilegedaction` | Authenticated owner, authorized service, or stepped-up admin depending on action | AI session, internal job, export, status incident | Service identity, tenant, export scope, action policy | Tool call mutates unauthorized resource; internal route exposed; export crosses tenant boundary | `npm run security:invisible-fabric`, `npm run security:internal-exposure`, `npm run security:logging` |

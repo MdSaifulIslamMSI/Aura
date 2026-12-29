@@ -1,149 +1,81 @@
 # Security Inventory
 
-Status: needs-review
+Status: active
 Owner: security
-Last reviewed: 2026-05-25
+Last reviewed: 2026-12-29
 Review cadence: 180d
 
-> **Review overdue.** Last reviewed 2026-05-25; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
+This inventory records what is visible in the repository and production example contract as of 2026-12-29. "Verified" means code, configuration, tests, or docs exist in the repository; it does not prove live production activation. Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1; see [TLS edge readiness](./pqc-tls-edge-readiness.md) and [risk register R-028](./risk-register.md).
 
-This inventory records what is visible in the repository at the time of the zero-trust architecture branch. "Present" means code, config, tests, or docs exist in this repo; it does not prove live production activation.
+## Current Snapshot
 
-| Area | Present? | Current Protection | Missing | Risk |
-|---|---:|---|---|---|
-| Auth | Yes | Firebase token verification, browser session service, CSRF middleware, trusted-device/WebAuthn signals, Duo step-up tests, admin access policy, auth telemetry | Prove production MFA/passkey enforcement and refresh-token rotation from live config | High |
-| Uploads | Yes | Upload token checks, size/MIME/extension checks, magic-byte verification, unsafe filename block, malware scan integration, upload telemetry, runtime malware validation script | Prove production ClamAV/YARA availability and quarantine storage policy | Critical |
-| API | Yes | Helmet/CSP, CORS allowlist, request IDs, body limits, Redis-backed rate limiting, origin protection, timeout middleware, validation helpers | Per-route proof matrix for every public/admin/AI/search endpoint | High |
-| Database | Partial | Mongoose models, owner checks in security tests, Redis health checks, production DB contract audits, local isolated restore drill | DB-level RLS is not applicable to Mongo; document app-layer tenant guarantees, managed-backup restore evidence, DB audit export | High |
-| CI/CD | Yes | Existing security workflow, free scanner workflow, dependency audit scripts, secret scan script, Semgrep, Trivy, ZAP, Hadolint, Checkov/tfsec/Terrascan reports, SBOM, supply-chain pin check, security test suites | Cosign signature verification before deploy, external staging DAST URL, explicit high-risk manual review proof | Critical |
-| Logs | Yes | Request IDs, HTTP request logs, auth security events, upload security telemetry, admin notifications, Prometheus metrics | SIEM export proof, tamper-resistant storage, alert delivery evidence | High |
-| Runtime | Partial | Dockerfile, compose files, observability compose, edge assets, Trivy image scan script | Non-root/read-only/container capability proof and Falco runtime detection deployment | High |
-| Incident Response | Partial | Incident and emergency docs, rollback workflows, status-watch workflow | Security-specific playbooks mapped to every critical alert | High |
-| Threat Modeling | Yes | Assets, trust boundaries, abuse cases, STRIDE matrix, risk register mapping | Review cadence evidence | High |
-| Zero Trust Internal | Partial | Service mesh policy, egress/SSRF policy targets, least-privilege requirements | mTLS/service identity deployment proof | High |
-| Data Governance | Partial | Data classification, PII map, DLP/tokenization policy | DLP test, export/delete test, field-level encryption review | High |
-| Vulnerability Management | Partial | Patch SLA and review cadence policy | Weekly review records and retest artifacts | High |
-
-## Default-Off Security Flags
-
-These flags ship `false`. That is a deliberate operational choice, not an oversight:
-each one is staged behind an activation gate so it can be enabled after evidence
-exists, and each has an owner. Do not enable any of them as a code change — enabling
-them is a production decision with a readiness requirement.
-
-| Flag | Default | Controls | Enable when | Owner |
-| --- | --- | --- | --- | --- |
-| `MFA_ENABLED`, `MFA_TOTP_ENABLED`, `MFA_PASSKEY_ENABLED` | `false` | Customer/seller MFA. Admin step-up is enforced separately and is not covered by this flag. | Staging rollout verification is complete and passkey recovery is proven. See `admin-step-up-mfa.md`, `aura-mfa-staging-rollout-verification.md`. | Security owner |
-| `MFA_REQUIRED_FOR_ADMINS`, `MFA_REQUIRED_FOR_SELLERS` | `false` | Makes MFA mandatory rather than available. | After `MFA_ENABLED=true` is proven and an account-recovery path exists for locked-out sellers. | Security owner |
-| `SECURITY_EVENT_LEDGER_ENABLED` | `false` | Tamper-evident hash-chained security event ledger. Without it, a database attacker can alter or delete audit rows undetected. | `SECURITY_EVENT_LEDGER_SECRET` is provisioned and `.github/workflows/security-ledger-integrity.yml` runs `server/scripts/verify-security-event-ledger.mjs` daily at 04:17 UTC through SSM. See `phase5-evidence-and-behavior.md`. | Platform owner |
-| `FIELD_ENCRYPTION_ENABLED` | `false` | AES-256-GCM field-level encryption via KMS envelope keys. Phone numbers currently rely on the blind-index scheme in `server/models/User.js`; plaintext values may exist where this is off. | KMS key and previous-key rotation path are provisioned and `server/services/fieldEncryptionService.js` is load-tested. | Data owner |
-
-`SECURITY_EVENT_LEDGER_ENABLED` and `FIELD_ENCRYPTION_ENABLED` are the two with real
-audit-forensics and data-at-rest exposure while off. Neither is asserted at startup,
-so a production deploy with them unset starts cleanly. That is intentional for
-rollout; it also means the posture is invisible unless someone checks.
+| Area | Repo/contract status | Current protection and verified evidence | Remaining gap |
+|---|---|---|---|
+| Auth | Verified in repo/contract | Firebase and legacy bearer verification, OIDC/Keycloak and Duo paths, browser session service, CSRF middleware, trusted-device/WebAuthn, TOTP/passkey/recovery MFA, sensitive-action middleware, auth telemetry. Production contract sets `MFA_ENABLED=true`, `MFA_TOTP_ENABLED=true`, `MFA_PASSKEY_ENABLED=true`, `MFA_RECOVERY_CODES_ENABLED=true`, `MFA_REQUIRED_FOR_ADMINS=true`, `AUTH_REQUIRE_MFA_FOR_ADMIN=true`, and `AUTH_LOCKOUT_MODE=enforce`. | Live production admin/user MFA and passkey proof remains R-001; production activation is NO-GO on legacy TLS. |
+| Admin and recovery | Verified in repo | Admin middleware, sensitive-action registry and fresh-MFA middleware, audit/security events, Admin Security Recovery V2 with PQC `pqc1` grant transport. Live production recovery-grant browser drill passed on 2026-12-28 and cleanup was verified. A recovery grant permits one passkey enrollment ceremony and never authorizes an admin route. | Live access roster and provider exports remain in [Access Review](./access-review.md); branch protection has review/code-owner/environment gaps (R-007). |
+| Uploads | Partial | Upload token checks, size/MIME/extension checks, magic-byte verification, unsafe-filename blocking, malware-scan integration, upload telemetry, runtime validation script, and local quarantine behavior. | Production contract keeps `UPLOAD_MALWARE_SCAN_ENABLED=false` staged until 2026-12-31; scanner and quarantine proof in production is R-002. |
+| API and edge | Partial | Helmet/CSP, CORS allowlist, request IDs, body limits, Redis-backed distributed rate limiting, validators, Auth Shield enforced (no shadow mode, replay guard on, critical audit fail-closed), Invisible Fabric enabled with trusted-edge header required, and CloudFront as canonical edge. | CloudFront default hostname still accepts legacy TLS 1.0/1.1 (R-028, production NO-GO); live edge/WAF/DAST proof is incomplete (R-010); DNSSEC is not proven in repo. |
+| SSRF and egress | Verified in repo | Central `guardedFetch` in `server/security/remoteFetchGuardService.js` with per-hop redirect re-validation, private-IP blocking, and connect-time pinning; operator-mode adoption covers outbound service HTTP; source-contract tests enforce use. R-012 is closed. | New or changed outbound integrations must stay on `guardedFetch` and pass source-contract review. |
+| Database and backup | Partial | Mongoose models, owner/admin checks, IDOR and route tests, production contract requires `MONGO_REQUIRE_TLS=true` and `MONGO_REQUIRE_REPLICA_SET=true`; production backup workflow, SSM-dispatched restore script, local isolated restore drill, and `npm run security:backup-restore-drill` exist. | Retained managed-backup restore proof is still missing (R-006); object-by-object owner/tenant matrix is incomplete (R-003, R-016). |
+| Field encryption | Verified in repo/contract | Production contract requires `FIELD_ENCRYPTION_ENABLED=true` unless explicit `ALLOW_PLAINTEXT_AT_REST_IN_PRODUCTION` acknowledgement is set; boot fails closed otherwise. `server/services/fieldEncryptionService.js` uses a KMS data-key envelope with AES-256-GCM and optional PQC modes. `defineEncryptedField` covers account phone, address name/phone/street address, order shipping street address, email delivery recipient email, client diagnostic IP/user-agent, OTP request metadata, and assistant thread content. The backfill script and field-encryption tests exist. | Live production backfill/ciphertext coverage and KMS rotation evidence are not captured in the repo; privacy lifecycle and DLP gaps remain under R-019. |
+| Data governance and privacy | Partial | Classification, PII data-flow map, logging redaction rules, account privacy export/deactivation/deletion routes and services, idempotency and fail-closed activation gate (`ACCOUNT_CENTER_V2_PRIVACY`, policy approval, private bucket, KMS key), plus privacy service tests. | Production example contract does not define the privacy activation/policy variables; live export/delete completion and DLP/sensitive-read evidence are missing (R-019). |
+| Runtime | Partial | `server/Dockerfile` runs as non-root `USER node` and Trivy image scanning exists; Falco rule file `security/detections/falco-runtime-rules.yml` and notes under `infra/runtime-security/falco/` exist. | Production compose files have no read-only filesystem, capability drop, seccomp/AppArmor, or no-new-privileges settings; Falco deployment and alert proof are missing (R-005, R-018). |
+| Incident response | Verified docs | [Incident Response](./incident-response.md) is current and all nine playbooks under `security/playbooks/` exist; rollback and emergency controls are documented. | Tabletop exercise and postmortem evidence bundle are still missing (R-015). |
+| Threat modeling | Verified | Threat model, assets, trust boundaries, abuse cases, STRIDE, and active risk register exist. | Keep review cadence and high-risk change mapping current. |
+| Zero trust internal | Partial | Auth Shield enforced as authorization PDP; Invisible Fabric trusted-edge mode enforced by production contract. | mTLS/service identity, network segmentation, service-account inventory, and internal caller tests are not proven. |
+| Vulnerability management | Partial | Scheduled dependency and security scanners plus patch-SLA policy exist. | Weekly review records, retest artifacts, and SLA dashboard evidence are missing (R-020). |
 
 ## Edge
 
-- DNSSEC: Not proven in repo. Track with DNS provider evidence.
-- CDN: Present via Vercel/Netlify/CloudFront-facing docs and routing config.
-- WAF: Present as Cloudflare and AWS WAF planning/config assets.
-- Bot protection: Partial; Cloudflare/Turnstile readiness scripts and tests exist.
-- Rate limiting: Present; Redis-backed distributed rate limiter plus edge rate-limit config.
-- Secure headers: Present; Helmet/CSP in `server/index.js` and header security tests.
+- CloudFront (`https://dip82eloip5zb.cloudfront.net`) is the canonical production origin. The AWS deploy script persists the canonical WebAuthn origin/RP ID and the legacy Vercel passkey origin (`https://aurapilot.vercel.app`) for continuity during origin migration.
+- CloudFront's default hostname still accepts legacy TLS 1.0/1.1 under its default certificate; this is the sole production activation blocker (see [TLS edge readiness](./pqc-tls-edge-readiness.md) and R-028).
+- Helmet/CSP, CORS allowlist, request IDs, body limits, Redis-backed rate limiting, Auth Shield (enabled, non-shadow, replay guard, critical audit fail-closed), and Invisible Fabric with trusted-edge enforcement are configured in the production contract and code.
+- Turnstile readiness scripts and tests exist; live bot/WAF/DAST coverage is not proven in repository evidence (R-010). DNSSEC is not proven in repo.
 
 ## Identity
 
-- MFA: Partial; Duo/OIDC and trusted-device/passkey signals exist. Production enforcement needs environment evidence.
-- OAuth/OIDC: Present through Firebase auth and Duo OIDC-related tests.
-- Passkeys: Partial; WebAuthn trusted-device service exists.
-- Session rotation: Partial; browser session service and token/session tests exist.
-- Refresh token rotation: Not fully proven from repo inventory.
-- RBAC: Present for admin middleware and route tests.
-- ABAC: Partial; admin policy and risk/assurance services exist.
-- Tenant isolation: Partial; IDOR tests exist, but a full object-by-object route matrix is still required.
-- Admin access controls: Present; strict admin policy supports MFA/passkey/allowlist/fresh-login gates.
-
-## App Security
-
-- Input validation: Present across validators with Zod and route validators.
-- Output encoding: Partial; frontend escaping is React-default, XSS sanitizer exists server-side.
-- SQL injection protection: Not applicable for Mongo paths; NoSQL injection sanitizer exists.
-- XSS protection: Present via CSP and XSS sanitizer; keep tests current.
-- SSRF protection: Partial; remote media/catalog tests exist, but a single allowlisted egress client remains a target.
-- CSRF protection: Present with CSRF middleware and tests.
-- Upload scanning: Present through upload security pipeline and malware scan service.
-- File quarantine: Partial; failed scans are blocked, but quarantine storage evidence is not yet complete.
-
-## Data
-
-- Encryption at rest: Not proven in repo; must be collected from Mongo/object-store provider.
-- TLS in transit: Partial; production DB/TLS evidence needed.
-- Row-level security: Not applicable to Mongo; app-layer owner/tenant checks required.
-- Audit logs: Partial; auth/upload/admin/support/status audit-style events exist.
-- Backups: Documented with configuration checks; managed-provider backup restore still needs retained evidence.
-- Restore drill: Local isolated fixture drill exists; real managed-backup restore evidence is still required.
-- Retention/deletion: Partial; soft-delete and account governance paths exist.
+- Auth supports Firebase and legacy bearer verification, Keycloak/Duo OIDC paths, browser session cookies with CSRF protection, trusted-device/WebAuthn, and MFA (passkey, TOTP, single-use recovery codes).
+- TOTP secrets use `v2` AES-256-GCM ciphertext with an HKDF-derived key (`mfa.totp.secret` context); legacy ciphertext is decrypted with the pre-HKDF key and re-encrypted best-effort after a successful read. Recovery codes are stored only as HMAC digests. See [TOTP Authenticator](./totp-authenticator.md).
+- Production contract and deploy/rollback scripts force MFA on, including admin MFA (`MFA_REQUIRED_FOR_ADMINS=true`, `AUTH_REQUIRE_MFA_FOR_ADMIN=true`) and `AUTH_LOCKOUT_MODE=enforce`. Production boot refuses `AUTH_REQUIRE_MFA_FOR_ADMIN=false`, `MFA_REQUIRED_FOR_ADMINS=false` while admin MFA is required, and lockout mode `off`/unset/invalid.
+- Admin Security Recovery V2 uses a single-use offline-issued `pqc1` grant that authorizes only one passkey enrollment ceremony; it never authorizes an admin route. Live production browser drill passed on 2026-12-28 and cleanup was verified; see [Admin Security Recovery V2](./admin-security-recovery-v2.md).
+- Fresh-MFA step-up is layered onto sensitive actions via `server/middleware/requireFreshMfa.js` and `sensitiveActionMiddleware`; see [Admin Step-Up MFA](./admin-step-up-mfa.md).
 
 ## Supply Chain
 
-- Protected branch: Must be enabled in GitHub settings; document evidence after activation.
-- CODEOWNERS: Added in this branch.
-- SAST: Present via Semgrep scripts/workflows.
-- SCA: Present via npm audit and OSV/free scanner scripts.
-- Secret scanning: Present via Gitleaks scripts/workflows.
-- Container scanning: Present via Trivy scripts/workflows.
-- SBOM: Added to security-gates workflow in this branch.
-- Provenance: Partial; SBOM provenance attestation is configured for main branch pushes.
-- Image signing: Policy added; Cosign/Sigstore signature verification remains a release gap.
-- IaC scanning: Present via Trivy config plus Checkov, tfsec, and Terrascan report artifacts.
-- Action/image pinning: Partial; mutable workflow refs and latest scanner image tags are checked.
-- DAST: Present via ZAP baseline with local preview fallback; external staging URL improves live coverage.
-- Manual review gate: Partial; CODEOWNERS and branch protection still need GitHub activation.
-
-## Runtime
-
-- Non-root containers: Not proven; server Dockerfile must be reviewed and hardened if needed.
-- Read-only filesystem: Not proven.
-- Seccomp/AppArmor: Not proven.
-- Network policies: Not proven.
-- Runtime detection: Falco-style rules exist; deployment and alert evidence still required.
-- Container escape detection: Rules exist; tabletop/drill evidence still required.
+- GitHub `main` protection queried via API on 2026-12-29: nine required status checks, stale approving reviews dismissed, force pushes and branch deletion blocked.
+- Remaining branch-protection gaps: zero required approving reviews, code-owner review disabled, admin enforcement off, strict status checks off, and deployment environments returned no protection rules or deployment branch policy. `.github/CODEOWNERS` exists but approval is not enforced (R-007).
+- Repository gates cover Semgrep SAST, npm audit/OSV dependency scanning, Gitleaks secret scanning, Trivy filesystem/container scanning, SBOM generation, and workflow/image pin checks. Cosign/Sigstore image verification is not implemented and provenance is partial (R-009, R-017).
 
 ## Monitoring
 
-- Structured logs: Present in backend logger and request pipeline.
-- Auth logs: Present through auth security telemetry.
-- Upload logs: Present through upload security telemetry.
-- Admin audit logs: Partial; admin actions and notifications exist, but a central admin audit evidence query is needed.
-- DB audit logs: Not proven.
-- SIEM: Not proven.
-- Alerts: Partial; Prometheus alert files exist for login/upload security.
-- Incident playbooks: Added in this branch.
+- Structured request/auth/upload telemetry, auth security event outbox, a security event ledger service with verifier workflow, Prometheus/Alertmanager assets, and alert rules exist.
+- `SECURITY_EVENT_LEDGER_ENABLED` defaults to `false` and is not set in the production example contract.
+- `security/detections/security-alert-rules.yml` queries `aura_security_events_total`, while the server exposes `aura_auth_security_events_total` and `aura_upload_security_events_total`; alert-event emitter coverage and production alert delivery are unproven (R-008).
+- The Alertmanager template routes to the Aura status webhook; production notification-route proof is missing (R-008).
+- `security/detections/falco-runtime-rules.yml` and `infra/runtime-security/falco/README.md` exist; runtime deployment and alert drill evidence are missing (R-018).
+- [Incident Response](./incident-response.md) and all nine files under `security/playbooks/` exist; tabletop exercise evidence is missing (R-015).
 
-## Threat Modeling
+## Data
 
-- Assets: Present in threat model.
-- Trust boundaries: Present in threat model.
-- Abuse cases: Present for account takeover, tenant crossing, upload bypass, SSRF, webhooks, signup/OTP abuse, admin misuse, supply-chain tampering, and runtime escape.
-- STRIDE: Present in threat model.
-- Risk register: Present and mapped to threat areas.
+- Field-level encryption protects the restricted identity/contact fields listed in the snapshot at the application layer using a KMS data-key envelope with AES-256-GCM. `server/scripts/backfill-field-encryption.js` and field-encryption tests exist.
+- The account privacy lifecycle routes and services implement export, deactivation, deletion request, cancellation, idempotency, and fresh-MFA checks, gated by `requireAccountPrivacyLifecycle`. Mutations fail closed with `503 ACCOUNT_PRIVACY_POLICY_BLOCKED` unless `ACCOUNT_CENTER_V2_PRIVACY`, `ACCOUNT_PRIVACY_POLICY_APPROVED`, policy windows, private bucket, and KMS key configuration are all present.
+- The production example contract does not define the privacy activation/policy variables. Backups, managed MongoDB encryption at rest, and object-storage encryption still require provider evidence. See [Data Flow Map](./data-flow-map.md) and [Data Governance](./data-governance.md).
 
-## Zero Trust Internal Security
+## Code Defaults, Production Contract, And Staged Controls
 
-- mTLS between services: Policy target; production proof missing.
-- Service identity: Policy target; service account inventory needed.
-- Network segmentation: Policy target; security group/compose/network-policy proof needed.
-- Egress control: Partial through SSRF requirements and tests.
-- Internal API authorization: Policy target; service caller tests needed.
-- Least-privilege service accounts: Policy target; monthly access review required.
+Several controls ship disabled in code so isolated and development runs start safely. That is not the production posture:
 
-## Vulnerability Management
+- `server/config/mfaConfig.js` defaults `MFA_ENABLED`, `MFA_TOTP_ENABLED`, `MFA_PASSKEY_ENABLED`, `MFA_REQUIRED_FOR_ADMINS`, and `MFA_REQUIRED_FOR_SELLERS` to `false`; recovery codes default to `true`. `FIELD_ENCRYPTION_ENABLED` also defaults to `false` in code. These defaults let isolated environments run without cloud dependencies.
+- `config/environments/production.example.env` sets `MFA_ENABLED=true`, TOTP/passkey/recovery codes enabled, `MFA_REQUIRED_FOR_ADMINS=true`, `AUTH_REQUIRE_MFA_FOR_ADMIN=true`, `MFA_REQUIRED_FOR_SELLERS=false`, `AUTH_LOCKOUT_MODE=enforce`, `AUTH_SHIELD_ENABLED=true`, `AUTH_SHIELD_SHADOW_MODE=false`, `AUTH_SHIELD_REPLAY_GUARD_ENABLED=true`, `AUTH_SHIELD_AUDIT_FAIL_CLOSED_CRITICAL=true`, `INVISIBLE_FABRIC_ENABLED=true`, `INVISIBLE_REQUIRE_TRUSTED_EDGE=true`, and `FIELD_ENCRYPTION_ENABLED=true`.
+- `infra/aws/deploy-release.sh`, `infra/aws/rollback-backend.sh`, `infra/aws/docker-compose.ec2.yml`, and `infra/aws/docker-compose.slot.yml` force MFA, passkey, TOTP, admin-MFA-required, and lockout-enforce values on deploy/rollback. `server/config/authEnvironment.js` refuses `AUTH_REQUIRE_MFA_FOR_ADMIN=false` in production and refuses `MFA_REQUIRED_FOR_ADMINS=false` while admin MFA is required, independent of auth provider.
+- Staged controls in `config/security/control-inventory.json` remain explicitly dark with an expiry of `2026-12-31`: Auth Shield DPoP, Auth Shield device trust, Auth Shield step-up consumer, ALIEN OTP, Trust Fabric enforcement, seller MFA requirement, `AUTH_DPOP_REQUIRED`, risk-engine enforce mode, abuse-shield blocking, upload malware scanning, and trusted-device V2 writes. `AUTH_RISK_ENGINE_MODE=monitor`, `ABUSE_SHIELD_BLOCKING_ENABLED=false`, `UPLOAD_MALWARE_SCAN_ENABLED=false`, and `AUTH_TRUSTED_DEVICE_V2_WRITE_MODE=off` in the production template match that staging.
+- `SECURITY_EVENT_LEDGER_ENABLED` and the account privacy lifecycle flags are not enabled by the production template; both require external configuration and live proof. The security-event ledger verifier workflow and privacy tests exist, but production activation is not evidenced.
 
-- Scheduled dependency scans: Present in CI; scheduled review evidence needed.
-- Weekly vulnerability review: Policy target.
-- CVE triage: Policy target.
-- Patch SLA: Present in policy.
-- Exploitability ranking: Policy target.
-- Security backlog: Required for open/accepted findings.
-- Retesting after fixes: Required before closing findings.
+## Verification References
+
+- Control inventory: `npm run security:controls`
+- Evidence presence: `npm run security:evidence`
+- Auth/MFA tests: `npm run security:auth`
+- Route enforcement coverage: `npm run security:routes:coverage:strict`
+- Restore drill: `npm run security:backup-restore-drill`
+- Docs metadata and links: `npm run docs:check`
