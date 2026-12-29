@@ -29,7 +29,7 @@ A fresh `node scripts/security/tls-posture-probe.cjs --json` run (report at `rep
 
 - The pure-group `X25519MLKEM768` handshake is now accepted by every audited edge, including Netlify (the 2026-11 probe had observed a classical X25519 fallback there). The Netlify expectation in `config/security/tls-edge-posture.json` is now `pqcHybridKexExpected: true`.
 - The overall posture status remains **fail**: CloudFront still accepts TLS 1.0 and 1.1 (`legacy_tls_accepted`, `minimum_regressed`) because of the default-certificate viewer policy described above. `minExpected` stays TLSv1.2 and the CloudFront target stays in the probe.
-- `requirePqcHybridKex` remains `false`. All four edges currently select hybrid, but the gate is still blocked on CloudFront legacy TLS; enabling the global hybrid requirement is a separate tightening to revisit after CloudFront viewer-policy remediation and another fresh probe.
+- `requirePqcHybridKex` is now `true`: all four audited edges select hybrid, so the hybrid requirement passes for every edge. The overall gate remains **fail** solely because CloudFront still accepts TLS 1.0/1.1 under its default-certificate viewer policy; this tightening does not weaken or bypass the open R-028 finding.
 - These measurements show negotiated key exchange capability, not post-quantum certificate authentication or full-path PQC.
 
 Do not lower `minExpected`, remove the CloudFront target, or mark a failed gate green while the default-certificate exposure remains unresolved.

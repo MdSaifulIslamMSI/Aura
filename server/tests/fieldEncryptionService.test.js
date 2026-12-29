@@ -4,6 +4,11 @@ const ENV_KEYS = [
     'FIELD_ENCRYPTION_MASTER_KEY',
     'FIELD_ENCRYPTION_KEY_VERSION',
     'FIELD_ENCRYPTION_PREVIOUS_KEYS',
+    'FIELD_ENCRYPTION_PQC_MODE',
+    'FIELD_ENCRYPTION_PQC_KEM_KEY_REF',
+    'FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS',
+    'PQC_KEM_KEY_REF',
+    'PQC_KEM_PREVIOUS_KEY_REFS',
 ];
 
 const loadService = () => {
@@ -18,6 +23,9 @@ describe('fieldEncryptionService', () => {
     beforeEach(() => {
         process.env.NODE_ENV = 'test';
         ENV_KEYS.forEach((key) => delete process.env[key]);
+        // Classical v1 expectations in this suite opt out explicitly; the
+        // default fail-closed require mode is covered separately below.
+        process.env.FIELD_ENCRYPTION_PQC_MODE = 'off';
     });
 
     afterEach(() => {
@@ -33,6 +41,16 @@ describe('fieldEncryptionService', () => {
         expect(service.encrypt('home address line')).toBe('home address line');
         expect(service.decrypt('home address line')).toBe('home address line');
         expect(service.isEncrypted('home address line')).toBe(false);
+    });
+
+    test('leaves disabled field encryption inert without a key ref under the require default', async () => {
+        delete process.env.FIELD_ENCRYPTION_PQC_MODE;
+        const service = loadService();
+
+        const primed = await service.primeFieldEncryption();
+        expect(primed.enabled).toBe(false);
+        expect(service.getPqcStatus().configuredMode).toBe('require');
+        expect(service.encrypt('still plaintext')).toBe('still plaintext');
     });
 
     test('round-trips with a local master key and fresh IVs per record', async () => {

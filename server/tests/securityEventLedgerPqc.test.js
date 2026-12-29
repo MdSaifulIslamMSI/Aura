@@ -55,6 +55,8 @@ const ENV_KEYS = [
     'SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF',
     'SECURITY_EVENT_LEDGER_PQC_PREVIOUS_KEY_REFS',
     'SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ',
+    'PQC_SIGNING_KEY_REF',
+    'PQC_SIGNING_PREVIOUS_KEY_REFS',
 ];
 
 const loadService = () => {
@@ -164,6 +166,7 @@ describe('securityEventLedgerService PQ signatures', () => {
     });
 
     test('off mode keeps the legacy HMAC path and reports unsigned records', async () => {
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'off';
         const service = loadService();
         await service.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
         await service.appendSecurityEventToLedger({ event: 'b', requestId: 'r2' });
@@ -174,7 +177,41 @@ describe('securityEventLedgerService PQ signatures', () => {
         expect(outcome.pqc).toMatchObject({ mode: 'off', checked: 0, unsigned: 2 });
     });
 
+    test('defaults to require mode and blocks unsigned appends without a signing key reference', async () => {
+        const service = loadService();
+        expect(service.resolveLedgerPqcMode()).toBe('require');
+        const outcome = await service.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
+
+        expect(outcome).toMatchObject({
+            enabled: true,
+            appended: false,
+            error: 'pqc_signing_unavailable',
+            pqc: { mode: 'require', signed: false },
+        });
+        expect(mockLedgerState.records).toHaveLength(0);
+        expect(mockLedgerState.seq).toBe(0);
+    });
+
+    test('default mode signs and verifies when a signing key reference is configured', async () => {
+        const signingKey = generateHybridSigningKey();
+        process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF = JSON.stringify(signingKey);
+
+        const service = loadService();
+        expect(service.resolveLedgerPqcMode()).toBe('require');
+        const appended = await service.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
+        expect(appended).toMatchObject({
+            appended: true,
+            pqc: { mode: 'require', signed: true, keyId: signingKey.keyId },
+        });
+        expect(mockLedgerState.records[0].pqcSignature.startsWith('pqcsig1.')).toBe(true);
+
+        const verified = await service.verifySecurityEventLedger({});
+        expect(verified.verified).toBe(true);
+        expect(verified.pqc).toMatchObject({ mode: 'require', checked: 1, unsigned: 0 });
+    });
+
     test('require mode rejects unsigned records by default unless a floor permits a prefix', async () => {
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'off';
         const offline = loadService();
         await offline.appendSecurityEventToLedger({ event: 'a', requestId: 'r1' });
         await offline.appendSecurityEventToLedger({ event: 'b', requestId: 'r2' });

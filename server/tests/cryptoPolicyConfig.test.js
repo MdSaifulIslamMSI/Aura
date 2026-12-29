@@ -31,12 +31,20 @@ describe('cryptoPolicy config', () => {
             tlsEdge: 'tls13-hardened-provider-dependent-pqc',
             backups: 'symmetric-strong-key-agility',
         });
+        expect(policy.runtimePqc).toMatchObject({
+            status: 'implemented-require-by-default',
+            defaultMode: 'require',
+        });
     });
 
     test('keeps the required edge policy strict despite an unsafe measured floor', () => {
         const root = path.resolve(__dirname, '..', '..');
         const posture = JSON.parse(fs.readFileSync(path.join(root, 'config', 'security', 'tls-edge-posture.json'), 'utf8'));
-        expect(posture.requirements).toMatchObject({ rejectLegacyTls: true, requireTls13Available: true });
+        expect(posture.requirements).toMatchObject({
+            rejectLegacyTls: true,
+            requireTls13Available: true,
+            requirePqcHybridKex: true,
+        });
         expect(posture.edges.find((edge) => edge.provider === 'AWS CloudFront').minExpected).toBe('TLSv1.2');
     });
 
@@ -69,6 +77,7 @@ describe('cryptoPolicy config', () => {
         });
 
         expect(policy.minimumTlsVersion).toBe('TLSv1.3');
+        expect(policy.runtimePqc.defaultMode).toBe('require');
         expect(policy.deploymentProof.tls13RequiredWhereAppControlled).toBe(true);
         expect(logger.warn).toHaveBeenCalledWith('crypto_policy.load_failed', expect.any(Object));
     });

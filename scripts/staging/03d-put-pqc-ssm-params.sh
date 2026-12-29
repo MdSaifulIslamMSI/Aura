@@ -21,7 +21,7 @@ case "$PQC_SSM_PREFIX" in
   *) die "PQC_SSM_PREFIX must be a sibling of $STAGING_SSM_PREFIX (for example ${STAGING_SSM_PREFIX}-pqc)" ;;
 esac
 
-field_mode="${PQC_FIELD_MODE:-per-record}"
+field_mode="${PQC_FIELD_MODE:-require}"
 ledger_mode="${PQC_LEDGER_MODE:-require}"
 case "$field_mode" in
   off|auto|key-wrap|per-record|require) ;;

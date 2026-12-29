@@ -29,9 +29,9 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const DEK_BYTES = 32;
 
-// PQC additions are additive and default-off. v1 ciphertext remains readable
-// forever; PQ modes write self-describing records so a later mode change never
-// strands data.
+// PQC additions are fail-closed by default (`require`). v1 ciphertext remains
+// readable forever; PQ modes write self-describing records so a later mode
+// change never strands data.
 const PQC_RECORD_PREFIX = 'pqc1.';
 const KEY_WRAP_VERSION = 'v2';
 const KEY_WRAP_KIND = 'kw';
@@ -58,7 +58,7 @@ const resolveKmsKeyId = () => String(process.env.FIELD_ENCRYPTION_KMS_KEY_ID || 
 
 const resolveLocalMasterKey = () => String(process.env.FIELD_ENCRYPTION_MASTER_KEY || '').trim();
 
-const resolvePqcMode = () => String(process.env.FIELD_ENCRYPTION_PQC_MODE || 'off').trim().toLowerCase() || 'off';
+const resolvePqcMode = () => String(process.env.FIELD_ENCRYPTION_PQC_MODE || 'require').trim().toLowerCase() || 'require';
 
 const resolvePqcKemKeyRef = () => String(
     process.env.FIELD_ENCRYPTION_PQC_KEM_KEY_REF || process.env.PQC_KEM_KEY_REF || ''
@@ -110,6 +110,12 @@ const primePqcState = async () => {
     const capabilities = getPqcCapabilities();
 
     if (!reference) {
+        if (isPqcHardMode(configuredMode)) {
+            throw new Error(
+                `FIELD_ENCRYPTION_PQC_MODE=${configuredMode} requires FIELD_ENCRYPTION_PQC_KEM_KEY_REF `
+                + '(file:/path/key.json, ssm:/parameter/name, or an inline JSON key record)'
+            );
+        }
         pqcState = {
             configuredMode,
             effectiveMode: 'off',

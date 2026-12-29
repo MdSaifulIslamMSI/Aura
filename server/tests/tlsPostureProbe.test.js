@@ -17,6 +17,8 @@ const fakeProbe = (acceptedByHost) => async (host, version) => (
     (acceptedByHost[host] || []).includes(version) ? 'accepted' : 'rejected'
 );
 
+const hybridProbe = async () => ({ status: 'hybrid-accepted', group: 'X25519MLKEM768' });
+
 const config = () => loadPostureConfig(repoRoot);
 const edge = (host, minExpected = 'TLSv1.2') => ({
     label: host, host, provider: 'test', minExpected,
@@ -249,21 +251,22 @@ describe('production TLS edge posture', () => {
         expect(config().edges.length).toBeGreaterThan(0);
     });
 
-    test('passes when every edge is TLS 1.2+ with 1.3 available', async () => {
+    test('passes when every edge is TLS 1.2+ with 1.3 available and hybrid KEX', async () => {
         const good = { 'edge.test': ['TLSv1.2', 'TLSv1.3'] };
-        const measured = await probeEdge(edge('edge.test'), { probe: fakeProbe(good) });
+        const measured = await probeEdge(edge('edge.test'), { probe: fakeProbe(good), pqcProbe: hybridProbe });
         const result = evaluatePosture([measured], config());
 
         expect(result.status).toBe('pass');
         expect(measured.minimum).toBe('TLSv1.2');
         expect(measured.tls13Available).toBe(true);
+        expect(measured.pqcKex).toBe('hybrid-accepted');
         expect(result.summary.blockers).toBe(0);
     });
 
     test('fails an edge that accepts legacy TLS', async () => {
 
         const legacy = { 'edge.test': ['TLSv1', 'TLSv1.1', 'TLSv1.2', 'TLSv1.3'] };
-        const measured = await probeEdge(edge('edge.test'), { probe: fakeProbe(legacy) });
+        const measured = await probeEdge(edge('edge.test'), { probe: fakeProbe(legacy), pqcProbe: hybridProbe });
         const result = evaluatePosture([measured], config());
 
         expect(result.status).toBe('fail');
@@ -299,7 +302,7 @@ describe('production TLS edge posture', () => {
                 TLSv1: 'rejected', 'TLSv1.1': 'rejected', 'TLSv1.2': 'accepted', 'TLSv1.3': 'accepted',
             },
             accepted: ['TLSv1.2', 'TLSv1.3'], minimum: 'TLSv1.2',
-            acceptsLegacy: false, tls13Available: true,
+            acceptsLegacy: false, tls13Available: true, pqcKex: 'hybrid-accepted',
         };
         const result = evaluatePosture([measured], config());
 
@@ -325,7 +328,7 @@ describe('production TLS edge posture', () => {
             if (requested === version) return outcome;
             return ['TLSv1.2', 'TLSv1.3'].includes(requested) ? 'accepted' : 'rejected';
         };
-        const measured = await probeEdge(edge('edge.test'), { probe });
+        const measured = await probeEdge(edge('edge.test'), { probe, pqcProbe: hybridProbe });
         const result = evaluatePosture([measured], config());
 
         expect(measured.minimum).toBe('TLSv1.2');
@@ -341,6 +344,7 @@ describe('production TLS edge posture', () => {
     test('does not treat missing legacy results as proof of rejection', async () => {
         const measured = await probeEdge(edge('edge.test'), {
             probe: fakeProbe({ 'edge.test': ['TLSv1.2', 'TLSv1.3'] }),
+            pqcProbe: hybridProbe,
         });
         delete measured.results;
         const result = evaluatePosture([measured], config());
@@ -352,6 +356,7 @@ describe('production TLS edge posture', () => {
     test('keeps a declared TLS 1.3 minimum strict', async () => {
         const measured = await probeEdge(edge('edge.test', 'TLSv1.3'), {
             probe: fakeProbe({ 'edge.test': ['TLSv1.2', 'TLSv1.3'] }),
+            pqcProbe: hybridProbe,
         });
         const result = evaluatePosture([measured], config());
 
@@ -365,6 +370,7 @@ describe('production TLS edge posture', () => {
             probe: async (_host, version) => (
                 ['TLSv1.2', 'TLSv1.3'].includes(version) ? 'accepted' : 'timeout'
             ),
+            pqcProbe: hybridProbe,
         });
         const markdown = renderPostureMarkdown(evaluatePosture([measured], config()));
 
@@ -387,11 +393,11 @@ describe('production TLS edge posture', () => {
         expect(PROBE_VERSIONS).toEqual(['TLSv1', 'TLSv1.1', 'TLSv1.2', 'TLSv1.3']);
     });
 
-    test('records hybrid PQ key exchange without failing when it is not required', async () => {
+    test('records hybrid PQ key exchange on a compliant edge', async () => {
         const good = { 'edge.test': ['TLSv1.2', 'TLSv1.3'] };
         const measured = await probeEdge(edge('edge.test'), {
             probe: fakeProbe(good),
-            pqcProbe: async () => ({ status: 'hybrid-accepted', group: 'X25519MLKEM768' }),
+            pqcProbe: hybridProbe,
         });
         const result = evaluatePosture([measured], config());
 
@@ -400,31 +406,32 @@ describe('production TLS edge posture', () => {
         expect(result.summary.pqcHybridEdges).toBe(1);
     });
 
-    test('reports a provider classical fallback as a warning, not a blocker', async () => {
+    test('reports a provider classical fallback as a warning when hybrid KEX is not required', async () => {
         const good = { 'edge.test': ['TLSv1.2', 'TLSv1.3'] };
         const measured = await probeEdge({ ...edge('edge.test'), pqcHybridKexExpected: true }, {
             probe: fakeProbe(good),
             pqcProbe: async () => ({ status: 'classical-fallback', group: 'X25519MLKEM768:X25519' }),
         });
-        const result = evaluatePosture([measured], config());
+        const optionalHybrid = {
+            ...config(),
+            requirements: { ...config().requirements, requirePqcHybridKex: false },
+        };
+        const result = evaluatePosture([measured], optionalHybrid);
 
         expect(result.status).toBe('pass');
         expect(result.findings.map((f) => f.code)).toContain('pqc_hybrid_kex_fallback');
         expect(result.summary.pqcFallbackEdges).toBe(1);
     });
 
-    test('fails a PQ-required edge that negotiates only classical key exchange', async () => {
+    test('fails a non-hybrid edge under the default hybrid-required posture', async () => {
         const good = { 'edge.test': ['TLSv1.2', 'TLSv1.3'] };
         const measured = await probeEdge(edge('edge.test'), {
             probe: fakeProbe(good),
             pqcProbe: async () => ({ status: 'unsupported', group: null }),
         });
-        const pqcRequired = {
-            ...config(),
-            requirements: { ...config().requirements, requirePqcHybridKex: true },
-        };
-        const result = evaluatePosture([measured], pqcRequired);
+        const result = evaluatePosture([measured], config());
 
+        expect(config().requirements.requirePqcHybridKex).toBe(true);
         expect(result.status).toBe('fail');
         expect(result.findings.map((f) => f.code)).toContain('pqc_hybrid_kex_unavailable');
     });

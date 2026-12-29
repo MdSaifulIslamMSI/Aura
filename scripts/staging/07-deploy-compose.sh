@@ -315,8 +315,9 @@ ENV
 if staging_admin_security_requires_isolated_firebase; then
   append_env_if_set FIREBASE_SERVICE_ACCOUNT "$firebase_service_account"
 fi
-# PQC stays absent unless explicitly provisioned, so an unconfigured staging
-# deployment keeps the default-safe classical behavior.
+# PQC modes default to fail-closed require in the service. Forward explicitly
+# provisioned SSM values; an enabled surface without a key reference refuses to
+# boot rather than silently downgrading to classical crypto.
 append_env_if_set FIELD_ENCRYPTION_PQC_MODE "$field_encryption_pqc_mode"
 append_env_if_set FIELD_ENCRYPTION_PQC_KEM_KEY_REF "$field_encryption_pqc_kem_key_ref"
 append_env_if_set FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS "$field_encryption_pqc_kem_previous_key_refs"

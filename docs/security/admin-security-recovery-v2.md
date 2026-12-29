@@ -145,7 +145,7 @@ Deliver the token once to the administrator through the approved out-of-band cha
 
 The browser exchange still accepts the short-lived opaque token over HTTPS; the `pqc1` envelope protects only offline transport to the operator. Application-layer PQC is not yet applied to the browser-to-API leg because:
 
-- Viewer TLS is provider-controlled and optional hybrid KEX is not enforced globally. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, but CloudFront still accepts legacy TLS 1.0/1.1 under its default certificate, `requirePqcHybridKex` stays off, and the app cannot force a browser-side group.
+- Viewer TLS is provider-controlled. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, and the edge gate now requires hybrid KEX (`requirePqcHybridKex: true`). However, CloudFront still accepts legacy TLS 1.0/1.1 under its default certificate (the unresolved R-028 waiver), so the edge posture gate remains failing and the app cannot force a browser-side group.
 - WebCrypto does not expose ML-KEM in all target browsers, so an application-layer PQC exchange would require either shipping a WASM implementation (new supply-chain and side-channel surface) or failing closed for unsupported browsers.
 - The bounded risk is short-lived and single-use: grants expire in at most 30 minutes (default 10), require fresh primary auth and an allowlisted admin, bind to one user, `adminSecurityVersion`, and browser session, and yield only passkey enrollment authority for at most 10 minutes (default 5). A passive TLS capture would need a future quantum break of TLS while the grant is still valid and unused.
 

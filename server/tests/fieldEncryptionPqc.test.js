@@ -11,6 +11,8 @@ const ENV_KEYS = [
     'FIELD_ENCRYPTION_PQC_MODE',
     'FIELD_ENCRYPTION_PQC_KEM_KEY_REF',
     'FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS',
+    'PQC_KEM_KEY_REF',
+    'PQC_KEM_PREVIOUS_KEY_REFS',
 ];
 
 const loadService = () => {
@@ -129,6 +131,7 @@ describe('fieldEncryptionService PQC modes', () => {
     test('keeps v1 records readable after switching to per-record mode', async () => {
         process.env.FIELD_ENCRYPTION_ENABLED = 'true';
         process.env.FIELD_ENCRYPTION_MASTER_KEY = 'j'.repeat(48);
+        process.env.FIELD_ENCRYPTION_PQC_MODE = 'off';
         const legacy = loadService();
         await legacy.primeFieldEncryption();
         const v1Ciphertext = legacy.encrypt('written before PQC');
@@ -224,6 +227,35 @@ describe('fieldEncryptionService PQC modes', () => {
         await expect(service.primeFieldEncryption()).rejects.toThrow(/requires FIELD_ENCRYPTION_PQC_KEM_KEY_REF/);
     });
 
+    test('defaults to require mode and fails closed without a KEM key reference', async () => {
+        process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+        process.env.FIELD_ENCRYPTION_MASTER_KEY = 'm'.repeat(48);
+
+        const service = loadService();
+        expect(service.resolvePqcMode()).toBe('require');
+        expect(service.getPqcStatus().configuredMode).toBe('require');
+        await expect(service.primeFieldEncryption()).rejects.toThrow(/requires FIELD_ENCRYPTION_PQC_KEM_KEY_REF/);
+    });
+
+    test('default mode with a key reference primes per-record PQ envelopes', async () => {
+        const kemKey = generateHybridKemKey();
+        process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+        process.env.FIELD_ENCRYPTION_MASTER_KEY = 'm'.repeat(48);
+        process.env.FIELD_ENCRYPTION_PQC_KEM_KEY_REF = JSON.stringify(kemKey);
+
+        const service = loadService();
+        const primed = await service.primeFieldEncryption();
+        expect(primed.pqc).toMatchObject({
+            configuredMode: 'require',
+            effectiveMode: 'per-record',
+            active: true,
+            keyId: kemKey.keyId,
+        });
+        const ciphertext = service.encrypt('default protected');
+        expect(ciphertext.startsWith('pqc1.')).toBe(true);
+        expect(service.decrypt(ciphertext)).toBe('default protected');
+    });
+
     test('auto mode propagates encrypt-time sealing failures instead of falling back to v1', async () => {
         const kemKey = generateHybridKemKey();
         process.env.FIELD_ENCRYPTION_ENABLED = 'true';
@@ -250,6 +282,7 @@ describe('fieldEncryptionService PQC modes', () => {
     test('does not treat unknown envelope versions as legacy plaintext', async () => {
         process.env.FIELD_ENCRYPTION_ENABLED = 'true';
         process.env.FIELD_ENCRYPTION_MASTER_KEY = 'p'.repeat(48);
+        process.env.FIELD_ENCRYPTION_PQC_MODE = 'off';
         const service = loadService();
         await service.primeFieldEncryption();
 

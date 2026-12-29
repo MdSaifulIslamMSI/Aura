@@ -25,6 +25,11 @@ describe('fieldEncryption production readiness', () => {
         delete process.env.FIELD_ENCRYPTION_MASTER_KEY;
         delete process.env.FIELD_ENCRYPTION_KEY_VERSION;
         delete process.env.FIELD_ENCRYPTION_PREVIOUS_KEYS;
+        delete process.env.FIELD_ENCRYPTION_PQC_MODE;
+        delete process.env.FIELD_ENCRYPTION_PQC_KEM_KEY_REF;
+        delete process.env.FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS;
+        delete process.env.PQC_KEM_KEY_REF;
+        delete process.env.PQC_KEM_PREVIOUS_KEY_REFS;
         delete process.env.ALLOW_PLAINTEXT_AT_REST_IN_PRODUCTION;
     };
 
@@ -44,6 +49,7 @@ describe('fieldEncryption production readiness', () => {
             expect(status.mode).toBe('disabled');
             expect(status.plaintextAtRest).toBe(true);
             expect(status.acknowledgedPlaintextAtRest).toBe(false);
+            expect(status.pqc.configuredMode).toBe('require');
         });
 
         test('reports kms mode when a KMS key id is configured', () => {

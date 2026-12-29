@@ -131,7 +131,8 @@ const {
 } = require('./services/fieldEncryptionService');
 const {
     primeSecurityEventLedgerPqc,
-    resolveLedgerPqcMode,
+    isSecurityEventLedgerEnabled,
+    resolveLedgerPqcSigningKeyRef,
     getSecurityLedgerPqcStatus,
 } = require('./services/securityEventLedgerService');
 const { assertAuthEnvironmentConfig } = require('./config/authEnvironment');
@@ -1043,7 +1044,8 @@ const logFieldEncryptionPostureAtStartup = () => {
 
 const logSecurityLedgerPqcPostureAtStartup = () => {
     const status = getSecurityLedgerPqcStatus();
-    if (status.configuredMode === 'off' && !status.active) return;
+    const enabled = isSecurityEventLedgerEnabled();
+    if ((!enabled && !status.active) || (status.configuredMode === 'off' && !status.active)) return;
     const payload = {
         configuredMode: status.configuredMode,
         effectiveMode: status.effectiveMode,
@@ -1054,7 +1056,7 @@ const logSecurityLedgerPqcPostureAtStartup = () => {
         previousKeys: status.previousKeys,
         unavailableReason: status.unavailableReason,
     };
-    if (status.configuredMode === 'require' && !status.active) {
+    if (enabled && status.configuredMode === 'require' && !status.active) {
         logger.error('security_ledger.pqc_posture', payload);
         return;
     }
@@ -1093,7 +1095,7 @@ assertProductionRedisConfig();
         if (isFieldEncryptionEnabled()) {
             await primeFieldEncryption();
         }
-        if (resolveLedgerPqcMode() !== 'off' || process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF) {
+        if (isSecurityEventLedgerEnabled() || resolveLedgerPqcSigningKeyRef()) {
             await primeSecurityEventLedgerPqc();
         }
         await initRedis();

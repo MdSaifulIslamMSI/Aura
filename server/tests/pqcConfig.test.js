@@ -36,4 +36,17 @@ describe('expanded PQC config', () => {
 
         expect(() => loadCryptoPolicy({ policyPath })).toThrow('controlledSurfaces.tlsEdge');
     });
+
+    test('rejects a runtime PQC defaultMode other than require', () => {
+        const { loadCryptoPolicy } = require('../config/cryptoPolicy');
+        const base = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'security', 'post-quantum-policy.json'), 'utf8'));
+        const policyPath = writePolicy({
+            runtimePqc: {
+                ...base.runtimePqc,
+                defaultMode: 'off',
+            },
+        });
+
+        expect(() => loadCryptoPolicy({ policyPath })).toThrow('runtimePqc.defaultMode must be require');
+    });
 });

@@ -32,7 +32,7 @@ const fallbackPolicy = {
         hashSignatureStandard: 'FIPS 205',
         symmetric: 'AES-256-GCM',
         kdf: 'HKDF-SHA256',
-        defaultMode: 'off',
+        defaultMode: 'require',
         modes: ['off', 'auto', 'key-wrap', 'per-record', 'require'],
         keySources: ['file', 'ssm', 'kms', 'inline-json', 'inline-base64-json', 'env'],
     },
@@ -88,8 +88,8 @@ const assertRuntimePqc = (policy) => {
     });
     assertStringArray(policy.runtimePqc, 'modes');
     assertStringArray(policy.runtimePqc, 'keySources');
-    if (policy.runtimePqc.defaultMode !== 'off') {
-        throw new Error('PQC crypto policy runtimePqc.defaultMode must remain off so unconfigured deployments stay backward compatible');
+    if (policy.runtimePqc.defaultMode !== 'require') {
+        throw new Error('PQC crypto policy runtimePqc.defaultMode must be require so enabled PQ surfaces fail closed');
     }
     if (!policy.runtimePqc.modes.includes('require')) {
         throw new Error('PQC crypto policy runtimePqc.modes must include require');

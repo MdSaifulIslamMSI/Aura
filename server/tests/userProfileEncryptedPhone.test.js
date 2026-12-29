@@ -1,4 +1,5 @@
 process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+process.env.FIELD_ENCRYPTION_PQC_MODE = 'off';
 // Deterministic test-only key; master keys are rejected in production.
 process.env.FIELD_ENCRYPTION_MASTER_KEY = 'user-profile-encrypted-phone-regression-key-0'; // nosemgrep: generic.secrets.security.detected-generic-secret.detected-generic-secret -- deterministic test-only key
 
