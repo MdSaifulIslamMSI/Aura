@@ -355,6 +355,9 @@ const parseEnvelope = (envelopeOrToken) => {
             throw new Error(`PQC KEM envelope is missing ${field}`);
         }
     }
+    for (const field of ['epk', 'kemCiphertext', 'iv', 'tag', 'ciphertext']) {
+        fromBase64Url(envelope[field], field);
+    }
     return {
         v: ENVELOPE_VERSION,
         alg: KEM_ALGORITHM,
@@ -402,9 +405,9 @@ const describeEnvelope = (envelopeOrToken) => {
         v: envelope.v,
         alg: envelope.alg,
         keyId: envelope.keyId,
-        ephemeralPublicKeyBytes: Buffer.from(envelope.epk, 'base64url').length,
-        mlKemCiphertextBytes: Buffer.from(envelope.kemCiphertext, 'base64url').length,
-        ciphertextBytes: Buffer.from(envelope.ciphertext, 'base64url').length,
+        ephemeralPublicKeyBytes: fromBase64Url(envelope.epk, 'epk').length,
+        mlKemCiphertextBytes: fromBase64Url(envelope.kemCiphertext, 'kemCiphertext').length,
+        ciphertextBytes: fromBase64Url(envelope.ciphertext, 'ciphertext').length,
     };
 };
 

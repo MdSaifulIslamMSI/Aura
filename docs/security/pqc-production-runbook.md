@@ -155,8 +155,9 @@ npm run security:pqc:keygen -- --type hybrid-kem --compact \
 
 KMS custody notes:
 
-- `--kms-key-id <id|alias|arn>` calls KMS `Encrypt` and writes only the versioned `aura.pqc.kms-wrapped-key` envelope to `--out`. The plaintext private record is never written to disk or printed, stdout contains metadata only (`kmsWrapped`, `kmsKeyId`, `storage`, `keyId`), and a KMS error aborts before writing any file.
-- Load the envelope with `kms:ssm:<parameter>`, `kms:file:<path>`, or `kms:env:<NAME>` (where the environment variable holds the wrapped envelope JSON). `kms:` references also work for runtime field-encryption and ledger key references. Malformed envelopes, wrong keys, or denied KMS calls fail closed; there is no plaintext fallback.
+- `--kms-key-id <id|alias|arn>` calls KMS `Encrypt` and writes only the versioned `aura.pqc.kms-wrapped-key` envelope to `--out`. New wraps use version 2 with the fixed `EncryptionContext` `{ purpose: 'aura.pqc.kms-wrapped-key', schema: 'v2' }`. The plaintext private record is never written to disk or printed, stdout contains metadata only (`kmsWrapped`, `kmsKeyId`, `storage`, `keyId`), and a KMS error aborts before writing any file.
+- Load the envelope with `kms:ssm:<parameter>`, `kms:file:<path>`, or `kms:env:<NAME>` (where the environment variable holds the wrapped envelope JSON). `kms:` references also work for runtime field-encryption and ledger key references. Malformed envelopes, unsupported or non-integer versions, non-canonical base64url fields, wrong keys, mismatched `EncryptionContext`, or denied KMS calls fail closed; there is no plaintext fallback.
+- Version 2 envelopes require the same `EncryptionContext` at decrypt time. Legacy version 1 envelopes remain readable without an `EncryptionContext` for migration; rotate them to a fresh version 2 wrap when convenient.
 - Wrapping needs `kms:Encrypt`. Loading/decrypting needs `kms:Decrypt`, plus `ssm:GetParameter` when the envelope is stored in SSM (and the SecureString KMS decrypt permission if separately encrypted). A KMS key backed by a custom key store/CloudHSM uses the same API.
 - The envelope records the canonical key ARN returned by KMS when available so alias retargeting does not break existing envelopes. Do not disable or delete the KMS key while an envelope or unexpired grant may still need decryption.
 
@@ -168,7 +169,7 @@ SSM SecureString limits are measured in UTF-8 bytes, not characters:
 | hybrid-signature | 8,460 | 5,787 | no | yes |
 | slh-dsa | 369 | — | yes | yes |
 
-- Never commit the private record. On POSIX the generator writes it as `0600`.
+- Never commit the private record. On POSIX the generator writes it as `0600`, and the loader parses JSON recursively and rejects group/other-readable files that contain `privateKey` even under nested or escaped property names.
 - Store the private record in SSM SecureString or an equivalent operator-controlled secret store. Use `--tier Advanced` for the ledger signing key; the KEM key fits `Standard`.
 - Record only the returned `keyId` and algorithm in change tickets. Do not paste key material into tickets, chat, or logs.
 - Publish the public record only through the channel that distributes keys to the services that must verify or encrypt.
@@ -259,7 +260,7 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 ### I.3 Staged field-encryption rollout
 
 1. **Observe-only**: set `FIELD_ENCRYPTION_PQC_MODE=off` with `FIELD_ENCRYPTION_PQC_KEM_KEY_REF` set. New writes stay classical v1; existing PQ records can be decrypted. Verify the service starts and health/status shows the key loaded in decrypt-only mode.
-2. **Canary writes**: set `FIELD_ENCRYPTION_PQC_MODE=auto` with the same key reference. When PQ is available this becomes effective `per-record`; when it is not, writes stay classical v1. Verify a canary record starts with `pqc1.` and decrypts.
+2. **Canary writes**: set `FIELD_ENCRYPTION_PQC_MODE=auto` with the same key reference. When PQ is available at priming this becomes effective `per-record`; when it is not available at priming, writes stay classical v1 until restart. Once primed, an encryption-time PQ failure fails the write instead of falling back to classical v1. Verify a canary record starts with `pqc1.` and decrypts.
 3. **Explicit envelope**: choose `key-wrap` when you need the per-process DEK embedded in each record, or `per-record` for a fresh encapsulation per record.
 4. **Hard requirement**: move to `require` only after the canary window and a tested restore/read path. `require` fails startup if PQ or key material is unavailable.
 5. Keep `FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS` populated during every rotation so old records remain readable.
@@ -267,10 +268,11 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 ### I.4 Ledger rollout
 
 1. Set `SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF` and start with `SECURITY_EVENT_LEDGER_PQC_MODE=auto`.
-2. Confirm new records carry `pqcSignature`, `pqcKeyId`, and `pqcAlgorithm`, and that verification still passes for the HMAC chain.
-3. Move to `SECURITY_EVENT_LEDGER_PQC_MODE=require` after the signing key and monitoring are stable. Unsigned appends are then blocked instead of silently downgraded.
-4. Set `SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ` to the first sequence that must be signed. Do not set it ahead of records you have not verified.
-5. Keep previous signing keys listed during rotation.
+2. Confirm new records carry `integrityVersion: 2`, `pqcSignature`, `pqcKeyId`, and `pqcAlgorithm`, and that verification still passes for the HMAC chain.
+3. If the ledger already contains unsigned records, set `SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ` to the first sequence that must be signed before switching modes. When unset in `require` mode every record must be signed (the default is fail-closed); a positive floor explicitly permits an unsigned prefix below it. Do not set it ahead of records you have not verified, and note that invalid values fail verification with `pqc_config_invalid`.
+4. Move to `SECURITY_EVENT_LEDGER_PQC_MODE=require` after the signing key and monitoring are stable. Unsigned appends are then blocked instead of silently downgraded.
+5. Legacy v1 records (no `integrityVersion`) verify with the frozen v1 canonicalizer and context but never covered nested payload fields; age them out or re-anchor rather than treating them as v2-equivalent. Verification cross-checks stored PQ metadata and fails closed on `pqc_metadata_mismatch`, `pqc_key_unavailable`, or `pqc_signature_mismatch`.
+6. Keep previous signing keys listed during rotation.
 
 ### I.5 Rotation
 
@@ -291,13 +293,14 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 
 | Symptom | Meaning | Action |
 | --- | --- | --- |
-| `field_encryption.pqc_unavailable` at startup with `auto` | Native ML-KEM or the key reference is unavailable | Fix Node/OpenSSL or the key reference; writes remain classical v1 until fixed. |
+| `field_encryption.pqc_unavailable` at startup with `auto` | Native ML-KEM or the key reference is unavailable | Fix Node/OpenSSL or the key reference and restart; until then writes remain classical v1. |
+| Field write fails with `auto` after priming | Priming succeeded but PQ encapsulation or encryption failed at write time | Fix the runtime/key and retry; there is no classical v1 fallback once primed. |
 | Startup failure with `key-wrap`, `per-record`, or `require` | Hard mode cannot load PQ capability or key material | Restore capability/key material or roll back the mode explicitly. |
 | `security_ledger.pqc_signing_blocked` | `require` mode could not sign | Fix the key or roll back to `auto` with an incident record. |
 | Old records unreadable after a change | Previous key reference was removed too early | Restore the old key reference and re-run verification. |
 | `keyId does not match` | Key record corruption or a swapped public key | Regenerate/restore the correct record; do not bypass the check. |
 | `KMS Encrypt failed` during `pqc-keygen --kms-key-id` | Missing `kms:Encrypt`, key unavailable, or input over 4,096 bytes | Fix the KMS permission/key or use a compact record; no output file was written. Never fall back to plaintext storage. |
-| `KMS Decrypt failed` for a `kms:` key reference | Missing `kms:Decrypt`, wrong/disabled KMS key, malformed envelope, or KMS unavailable | Restore the permission/key and load the original envelope; do not fall back to a plaintext key. |
+| `KMS Decrypt failed` for a `kms:` key reference | Missing `kms:Decrypt`, wrong/disabled KMS key, missing/mismatched `EncryptionContext` on a v2 envelope, malformed/unsupported envelope, or KMS unavailable | Restore the permission/key/context and load the original envelope; do not fall back to a plaintext key. |
 | `Grant envelope sealing failed` / `Grant envelope metadata could not be stored` / `Grant issuance audit failed` | The issuance CLI revoked the new grant; no token or envelope was released | Fix the capability, key, database, or audit failure and reissue; never restore a plaintext or RSA issuance path. |
 | `Admin recovery grant decryption failed` | Wrong key/`keyId`, tampered/malformed envelope, or native ML-KEM unavailable | Use the matching operator private key and the original envelope; do not bypass syntax or capability checks. |
 | Existing recovery grants or authorities stop matching after rotation | `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS` removed too early or legacy v1 read disabled before drain | Restore the previous-secret list and/or `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`, wait one full TTL window (30m grants / 10m authorities), then drain again. |
@@ -323,7 +326,7 @@ The CI job `pqc-runtime` in `.github/workflows/post-quantum-security.yml` runs t
 
 Offline admin recovery grants are transported as versioned `pqc1` envelopes sealed to an operator-held X25519+ML-KEM-768 hybrid KEM key (`HKDF-SHA256` + AES-256-GCM). RSA-2048 OAEP transport has been removed; there is no classical fallback.
 
-- Use a dedicated operator key pair, not the field-encryption KEM key. Store the private record in an SSM SecureString, owner-only (`0600`) offline storage, or a KMS-wrapped envelope loaded via `kms:file:`, `kms:ssm:`, or `kms:env:`; distribute only the public record (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON) to the issuance shell. KMS custody requires `kms:Decrypt` at decryption time and no plaintext key file.
+- Use a dedicated operator key pair, not the field-encryption KEM key. Store the private record in an SSM SecureString, owner-only (`0600`) offline storage, or a KMS-wrapped envelope loaded via `kms:file:`, `kms:ssm:`, or `kms:env:`; distribute only the public record (`file:`, `ssm:`, `env:`, `base64-json:`, or inline JSON) to the issuance shell. KMS custody requires `kms:Decrypt` at decryption time and no plaintext key file. New KMS wraps are version 2 with the fixed `EncryptionContext` above; legacy version 1 envelopes remain readable without a context for migration.
 - Grant-specific context and AAD (`aura:admin-recovery-grant:pqc1:v1` / `:aad:v1`) isolate these envelopes from field-encryption ciphertext.
 - Rehearse locally before any production drill (required while staging is off; see `docs/security/admin-security-recovery-v2.md` for the full runbook):
 

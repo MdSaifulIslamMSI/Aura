@@ -96,7 +96,7 @@
       "inline-base64-json",
       "env"
     ],
-    "notes": "Application-layer hybrid PQC is implemented with native Node 24.7+/OpenSSL 3.5+ primitives and is opt-in. Field encryption and the security event ledger default to their classical modes so an unconfigured deployment cannot fail closed on a runtime that lacks FIPS 203/204 support. Production rollout requires explicit key references and the require mode. The kms source wraps a compact key record in a kmsKeyId-bound KMS Encrypt ciphertext envelope stored in SSM, a controlled file, or an env indirection; decrypt requires kms:Decrypt and fails closed on malformed envelopes."
+    "notes": "Application-layer hybrid PQC is implemented with native Node 24.7+/OpenSSL 3.5+ primitives and is opt-in. Field encryption and the security event ledger default to their classical modes so an unconfigured deployment cannot fail closed on a runtime that lacks FIPS 203/204 support. Production rollout requires explicit key references and the require mode. The X25519+ML-KEM-768 combiner is an application-layer HKDF-SHA256 composition with transcript-bound salt over standardized primitives, not a standardized hybrid-KEM combiner. Ledger records write integrityVersion 2 with recursive canonicalization and versioned HMAC/PQC messages; legacy v1 records remain verifiable with the frozen canonicalizer. The kms source wraps a compact key record in a version 2 kmsKeyId-bound KMS Encrypt ciphertext envelope with a fixed EncryptionContext stored in SSM, a controlled file, or an env indirection; legacy v1 envelopes remain readable for migration, and decrypt requires kms:Decrypt and fails closed on malformed envelopes."
   },
   "freeSoftwareStack": [
     "OpenSSL 3.5+",

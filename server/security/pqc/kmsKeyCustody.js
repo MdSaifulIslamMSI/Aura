@@ -9,12 +9,21 @@
 // caller's process after Decrypt; the stored file/SSM parameter only ever holds
 // KMS ciphertext. A kms: reference binds the ciphertext envelope to the KMS key
 // it was wrapped with and fails closed on malformed envelopes or decrypt
-// errors. There is no plaintext fallback.
+// errors. Version 2 also binds every wrap/unwrap to a fixed KMS
+// EncryptionContext so ciphertext cannot be repurposed by another KMS caller
+// that shares the key without supplying the same context. Version 1 envelopes
+// remain readable for migration; new writes always use version 2. There is no
+// plaintext fallback.
 
-const KMS_WRAPPED_KEY_VERSION = 1;
+const KMS_WRAPPED_KEY_VERSION = 2;
 const KMS_WRAPPED_KEY_KIND = 'aura.pqc.kms-wrapped-key';
 const KMS_ENCRYPT_MAX_BYTES = 4096;
 const KMS_CIPHERTEXT_MAX_BYTES = 64 * 1024;
+const KMS_ENCRYPTION_CONTEXT = Object.freeze({
+    purpose: 'aura.pqc.kms-wrapped-key',
+    schema: 'v2',
+});
+const KMS_SUPPORTED_WRAPPED_KEY_VERSIONS = new Set([1, KMS_WRAPPED_KEY_VERSION]);
 
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
@@ -53,14 +62,19 @@ const decodeKmsKeyEnvelope = (text, { source = 'KMS' } = {}) => {
     if (!isPlainObject(parsed)) {
         throw new Error(`KMS-wrapped PQC key from ${source} must be a JSON object`);
     }
-    if (Number(parsed.version) !== KMS_WRAPPED_KEY_VERSION) {
+    const version = parsed.version;
+    if (
+        typeof version !== 'number'
+        || !Number.isInteger(version)
+        || !KMS_SUPPORTED_WRAPPED_KEY_VERSIONS.has(version)
+    ) {
         throw new Error(`KMS-wrapped PQC key from ${source} has unsupported version ${parsed.version}`);
     }
     if (parsed.kind !== KMS_WRAPPED_KEY_KIND) {
         throw new Error(`KMS-wrapped PQC key from ${source} has unrecognized envelope kind`);
     }
     return {
-        version: KMS_WRAPPED_KEY_VERSION,
+        version,
         kind: KMS_WRAPPED_KEY_KIND,
         kmsKeyId: normalizeKmsKeyId(parsed.kmsKeyId),
         ciphertext: decodeBase64Ciphertext(parsed.ciphertext),
@@ -92,6 +106,7 @@ const wrapKeyRecordWithKms = async (record, { kmsKeyId, kmsClient = null } = {})
         response = await client.send(new EncryptCommand({
             KeyId: keyId,
             Plaintext: plaintext,
+            EncryptionContext: { ...KMS_ENCRYPTION_CONTEXT },
         }));
     } catch (error) {
         throw new Error(`KMS Encrypt failed for PQC key record: ${error?.message || 'unknown KMS error'}`);
@@ -120,11 +135,15 @@ const unwrapKeyRecordFromKms = async (text, { kmsClient = null, source = 'KMS' }
     const { KMSClient, DecryptCommand } = loadKmsClientModule();
     const client = kmsClient || new KMSClient({});
     let response;
+    const decryptInput = {
+        CiphertextBlob: envelope.ciphertext,
+        KeyId: envelope.kmsKeyId,
+    };
+    if (envelope.version >= 2) {
+        decryptInput.EncryptionContext = { ...KMS_ENCRYPTION_CONTEXT };
+    }
     try {
-        response = await client.send(new DecryptCommand({
-            CiphertextBlob: envelope.ciphertext,
-            KeyId: envelope.kmsKeyId,
-        }));
+        response = await client.send(new DecryptCommand(decryptInput));
     } catch (error) {
         throw new Error(`KMS Decrypt failed for PQC key from ${source}: ${error?.message || 'unknown KMS error'}`);
     }
@@ -153,6 +172,7 @@ module.exports = {
     KMS_WRAPPED_KEY_KIND,
     KMS_ENCRYPT_MAX_BYTES,
     KMS_CIPHERTEXT_MAX_BYTES,
+    KMS_ENCRYPTION_CONTEXT,
     decodeBase64Ciphertext,
     decodeKmsKeyEnvelope,
     wrapKeyRecordWithKms,

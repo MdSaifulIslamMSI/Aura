@@ -128,6 +128,17 @@ const assertPrivateKeyFilePermissions = (filePath, stat = fs.statSync(filePath))
     return { checked: true, mode: mode.toString(8) };
 };
 
+const recordContainsPrivateKeyMaterial = (value, seen = new WeakSet()) => {
+    if (!value || typeof value !== 'object') return false;
+    if (seen.has(value)) return false;
+    seen.add(value);
+    if (Array.isArray(value)) {
+        return value.some((entry) => recordContainsPrivateKeyMaterial(entry, seen));
+    }
+    if (Object.prototype.hasOwnProperty.call(value, 'privateKey')) return true;
+    return Object.values(value).some((entry) => recordContainsPrivateKeyMaterial(entry, seen));
+};
+
 const readFileReference = (filePath, { requirePrivate }) => {
     const resolved = path.resolve(expandHome(filePath));
     // Stat and read through one descriptor so a swap between the isFile check
@@ -143,8 +154,23 @@ const readFileReference = (filePath, { requirePrivate }) => {
         fs.closeSync(fd);
     }
     let permissionCheck = { checked: false, reason: 'public-only-key' };
-    if (requirePrivate && /"privateKey"\s*:/.test(text)) {
-        permissionCheck = assertPrivateKeyFilePermissions(resolved, stat);
+    if (requirePrivate) {
+        // Inspect the parsed structure rather than a raw-text regex so a JSON
+        // unicode escape in the property name cannot hide private material
+        // from the POSIX permission check.
+        let parsed;
+        let parsedOk = true;
+        try {
+            parsed = JSON.parse(text);
+        } catch {
+            parsedOk = false;
+        }
+        const hasPrivateKey = parsedOk
+            ? recordContainsPrivateKeyMaterial(parsed)
+            : /"privateKey"\s*:/.test(text);
+        if (hasPrivateKey) {
+            permissionCheck = assertPrivateKeyFilePermissions(resolved, stat);
+        }
     }
     return {
         text,
@@ -485,6 +511,7 @@ module.exports = {
     parseReferenceList,
     normalizeReferenceList,
     assertPrivateKeyFilePermissions,
+    recordContainsPrivateKeyMaterial,
     referenceHash,
     SSM_PREFIX,
     FILE_PREFIX,

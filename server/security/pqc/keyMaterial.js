@@ -15,7 +15,8 @@ const {
 
 const KEY_RECORD_VERSION = 1;
 const KEY_ID_PREFIX = 'pqc-';
-const KEY_ID_HEX_LENGTH = 32; // 128 bits of collision resistance.
+const KEY_ID_HEX_LENGTH = 32; // 128-bit truncated SHA-256: 128-bit preimage, ~64-bit birthday collision.
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 const toBase64Url = (value) => Buffer.from(value).toString('base64url');
 
@@ -27,9 +28,18 @@ const fromBase64Url = (value, label) => {
     try {
         decoded = Buffer.from(value, 'base64url');
     } catch {
-        throw new Error(`PQC key material ${label} is not valid base64url`);
+        throw new Error(`PQC key material ${label} is not valid canonical base64url`);
     }
-    if (!decoded.length) throw new Error(`PQC key material ${label} is empty`);
+    // Node's base64url decoder ignores invalid characters, whitespace, and
+    // non-zero trailing bits. Require the canonical encoding so one byte string
+    // cannot have multiple token spellings (malleability in signatures/keys).
+    if (
+        !BASE64URL_PATTERN.test(value)
+        || !decoded.length
+        || decoded.toString('base64url') !== value
+    ) {
+        throw new Error(`PQC key material ${label} is not valid canonical base64url`);
+    }
     return decoded;
 };
 
