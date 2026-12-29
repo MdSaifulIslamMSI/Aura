@@ -102,7 +102,8 @@ Production also sets `AUTH_REQUIRE_MFA_FOR_ADMIN=true` and `AUTH_LOCKOUT_MODE=en
 4. Sellers remain optional (`MFA_REQUIRED_FOR_SELLERS=false`) with a staged control expiring 2026-12-31; enable only after seller enrollment/recovery evidence and update `config/security/control-inventory.json`.
 5. Buyers can enroll voluntarily once MFA is enabled.
 
-Production activation itself remains NO-GO solely on the CloudFront legacy TLS issue (R-028); see [TLS edge readiness](./pqc-tls-edge-readiness.md) and [Aura MFA Staging Rollout Verification](./aura-mfa-staging-rollout-verification.md) for the verification matrix.
+Production activation itself remains NO-GO solely on the CloudFront legacy TLS issue (R-028); see [TLS edge readiness](./pqc-tls-edge-readiness.md).
+The [MFA rollout verification matrix](./aura-mfa-staging-rollout-verification.md) records isolated and approved-drill checks.
 
 ## Rollback
 

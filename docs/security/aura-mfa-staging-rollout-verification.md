@@ -5,7 +5,9 @@ Owner: security
 Last reviewed: 2026-12-29
 Review cadence: 180d
 
-> **Environment note (2026-12-29):** AWS staging is decommissioned, so staging-only rollout steps are not executable. This checklist is retained (filename unchanged for link continuity) as the isolated/pre-production and production verification matrix. Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (see [TLS edge readiness](./pqc-tls-edge-readiness.md) and R-028). Production contract already requires MFA and admin MFA; live admin MFA/passkey roster proof remains open under R-001.
+> **Environment note (2026-12-29):** AWS staging is decommissioned, so staging-only rollout steps are not executable. This checklist is retained (filename unchanged for link continuity) as the isolated/pre-production and production verification matrix.
+>
+> Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (see [TLS edge readiness](./pqc-tls-edge-readiness.md) and R-028). Production contract already requires MFA and admin MFA; live admin MFA/passkey roster proof remains open under R-001.
 
 ## Preflight
 

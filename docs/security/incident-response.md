@@ -5,7 +5,9 @@ Owner: security
 Last reviewed: 2026-12-29
 Review cadence: 180d
 
-> **Current context (2026-12-29):** Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (see [TLS edge readiness](./pqc-tls-edge-readiness.md) and [risk register R-028](./risk-register.md)). AWS staging is decommissioned; do not assume a live staging environment for containment or validation. All nine playbooks under `security/playbooks/` were verified present on 2026-12-29. A completed tabletop record and postmortem evidence bundle are still missing (R-015).
+> **Current context (2026-12-29):** Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (see [TLS edge readiness](./pqc-tls-edge-readiness.md) and [risk register R-028](./risk-register.md)).
+>
+> AWS staging is decommissioned; do not assume a live staging environment for containment or validation. All nine playbooks under `security/playbooks/` were verified present on 2026-12-29. A completed tabletop record and postmortem evidence bundle are still missing (R-015).
 
 ## Severity
 
