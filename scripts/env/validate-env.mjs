@@ -166,6 +166,8 @@ if (environment === 'staging' || environment === 'production') {
       'FIELD_ENCRYPTION_KEY_VERSION',
       'FIELD_ENCRYPTION_MASTER_KEY',
       'FIELD_ENCRYPTION_PREVIOUS_KEYS',
+      'FIELD_ENCRYPTION_PQC_MODE',
+      'FIELD_ENCRYPTION_PQC_KEM_KEY_REF',
       'MONGO_AUTO_INDEX',
       'MONGO_REQUIRE_REPLICA_SET',
       // The admin-MFA and lockout refusals are production-only bootstrap

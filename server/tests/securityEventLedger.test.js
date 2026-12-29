@@ -81,14 +81,26 @@ const {
 } = require('../services/authBehaviorBaselineService');
 
 describe('securityEventLedgerService', () => {
-    const originalEnv = {
-        SECURITY_EVENT_LEDGER_ENABLED: process.env.SECURITY_EVENT_LEDGER_ENABLED,
-        SECURITY_EVENT_LEDGER_SECRET: process.env.SECURITY_EVENT_LEDGER_SECRET,
-    };
+    const ENV_KEYS = [
+        'SECURITY_EVENT_LEDGER_ENABLED',
+        'SECURITY_EVENT_LEDGER_SECRET',
+        'SECURITY_EVENT_LEDGER_PQC_MODE',
+        'SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF',
+        'SECURITY_EVENT_LEDGER_PQC_PREVIOUS_KEY_REFS',
+        'SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ',
+        'PQC_SIGNING_KEY_REF',
+        'PQC_SIGNING_PREVIOUS_KEY_REFS',
+    ];
+    const originalEnv = {};
+    ENV_KEYS.forEach((key) => { originalEnv[key] = process.env[key]; });
 
     beforeEach(() => {
+        ENV_KEYS.forEach((key) => delete process.env[key]);
         process.env.SECURITY_EVENT_LEDGER_ENABLED = 'true';
         process.env.SECURITY_EVENT_LEDGER_SECRET = 'ledger-test-secret';
+        // These tests pin classical HMAC chain behavior; default-require mode is
+        // covered by securityEventLedgerPqc.test.js.
+        process.env.SECURITY_EVENT_LEDGER_PQC_MODE = 'off';
         mockLedgerState.seq = 0;
         mockLedgerState.lastHash = '';
         mockLedgerState.records.length = 0;

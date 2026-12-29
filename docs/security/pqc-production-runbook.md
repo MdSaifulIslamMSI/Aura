@@ -107,12 +107,12 @@ gitleaks detect
 
 ## I. Application-Layer Runtime PQC Rollout
 
-This section covers the opt-in runtime layer in `server/security/pqc/`. It does not change edge TLS, provider cryptography, or JWT/payment signing. Those remain tracked separately.
+This section covers the fail-closed-by-default application-layer PQC runtime in `server/security/pqc/`. Field encryption and the security event ledger default to `require`; disabled surfaces stay inert, and an enabled surface without key material fails closed. It does not change edge TLS, provider cryptography, or JWT/payment signing. Those remain tracked separately.
 
 ### I.1 Preflight
 
 - Confirm the runtime is Node.js 24.7+ with OpenSSL 3.5+. Capability is probed, not inferred from the major version.
-- Run the default-safe gate before changing any environment variable:
+- Run the runtime policy gate before changing any environment variable:
 
 ```sh
 npm run security:pqc:runtime:strict
@@ -224,13 +224,13 @@ FIELD_ENCRYPTION_KMS_KEY_ID=alias/aura-staging-field-encryption \
   bash scripts/staging/03d-put-pqc-ssm-params.sh
 ```
 
-Defaults are `PQC_FIELD_MODE=per-record` and `PQC_LEDGER_MODE=require`. The script refuses field activation without a KMS key. Override the modes explicitly when doing a softer canary:
+Defaults are `PQC_FIELD_MODE=require` and `PQC_LEDGER_MODE=require`, matching the service defaults. The script refuses field activation without a KMS key. Override the modes explicitly when doing a softer canary:
 
 ```sh
 PQC_FIELD_MODE=auto PQC_LEDGER_MODE=auto bash scripts/staging/03d-put-pqc-ssm-params.sh
 ```
 
-`scripts/staging/07-deploy-compose.sh` forwards the PQC modes, key references, feature flags, KMS key ID, and ledger secret into `.env.staging` when they exist. An unconfigured staging deployment imports nothing and keeps the classical default. After deployment, run the hard-mode gate against the deployed configuration:
+`scripts/staging/07-deploy-compose.sh` forwards the PQC modes, key references, feature flags, KMS key ID, and ledger secret into `.env.staging` when they exist. An unconfigured staging deployment imports nothing; because the services default to `require`, enabling a surface without provisioning its key reference fails closed rather than silently writing classical records. After deployment, run the hard-mode gate against the deployed configuration:
 
 ```sh
 npm run security:pqc:runtime:strict
@@ -248,7 +248,7 @@ Enabling field encryption changes new writes only. Existing rows stay readable t
 MONGO_URI=... AWS_REGION=... AWS_PARAMETER_STORE_PATH_PREFIX=/aura/staging \
 FIELD_ENCRYPTION_ENABLED=true \
 FIELD_ENCRYPTION_KMS_KEY_ID=alias/aura-staging-field-encryption \
-FIELD_ENCRYPTION_PQC_MODE=per-record \
+FIELD_ENCRYPTION_PQC_MODE=require \
 FIELD_ENCRYPTION_PQC_KEM_KEY_REF=ssm:/aura/staging-pqc/field-encryption-kem-key \
   node server/scripts/backfill-field-encryption.js --dry-run
 
@@ -259,18 +259,19 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 
 ### I.3 Staged field-encryption rollout
 
-1. **Observe-only**: set `FIELD_ENCRYPTION_PQC_MODE=off` with `FIELD_ENCRYPTION_PQC_KEM_KEY_REF` set. New writes stay classical v1; existing PQ records can be decrypted. Verify the service starts and health/status shows the key loaded in decrypt-only mode.
-2. **Canary writes**: set `FIELD_ENCRYPTION_PQC_MODE=auto` with the same key reference. When PQ is available at priming this becomes effective `per-record`; when it is not available at priming, writes stay classical v1 until restart. Once primed, an encryption-time PQ failure fails the write instead of falling back to classical v1. Verify a canary record starts with `pqc1.` and decrypts.
-3. **Explicit envelope**: choose `key-wrap` when you need the per-process DEK embedded in each record, or `per-record` for a fresh encapsulation per record.
-4. **Hard requirement**: move to `require` only after the canary window and a tested restore/read path. `require` fails startup if PQ or key material is unavailable.
-5. Keep `FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS` populated during every rotation so old records remain readable.
+1. **Key first (default `require`)**: provision `FIELD_ENCRYPTION_PQC_KEM_KEY_REF` before enabling field encryption. With no mode set, the service defaults to `require`, primes `per-record` PQ envelopes, and fails startup if the key cannot load. When field encryption is disabled, the default stays inert.
+2. **Optional observe-only**: set `FIELD_ENCRYPTION_PQC_MODE=off` with the key reference set. New writes stay classical v1; existing PQ records can be decrypted. Verify the service starts and health/status shows the key loaded in decrypt-only mode.
+3. **Optional canary writes**: set `FIELD_ENCRYPTION_PQC_MODE=auto` with the same key reference. When PQ is available at priming this becomes effective `per-record`; when it is not available at priming, writes stay classical v1 until restart. Once primed, an encryption-time PQ failure fails the write instead of falling back to classical v1. Verify a canary record starts with `pqc1.` and decrypts.
+4. **Explicit envelope**: choose `key-wrap` when you need the per-process DEK embedded in each record, or `per-record`/`require` for a fresh encapsulation per record.
+5. **Hard requirement**: `require` is the default. It fails startup if field encryption is enabled and PQ capability or key material is unavailable.
+6. Keep `FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS` populated during every rotation so old records remain readable.
 
 ### I.4 Ledger rollout
 
-1. Set `SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF` and start with `SECURITY_EVENT_LEDGER_PQC_MODE=auto`.
+1. Set `SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF` before enabling the ledger. With no mode set, the service defaults to `require`; a ledger-enabled instance without a loadable signing key blocks unsigned appends and does not silently downgrade.
 2. Confirm new records carry `integrityVersion: 2`, `pqcSignature`, `pqcKeyId`, and `pqcAlgorithm`, and that verification still passes for the HMAC chain.
-3. If the ledger already contains unsigned records, set `SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ` to the first sequence that must be signed before switching modes. When unset in `require` mode every record must be signed (the default is fail-closed); a positive floor explicitly permits an unsigned prefix below it. Do not set it ahead of records you have not verified, and note that invalid values fail verification with `pqc_config_invalid`.
-4. Move to `SECURITY_EVENT_LEDGER_PQC_MODE=require` after the signing key and monitoring are stable. Unsigned appends are then blocked instead of silently downgraded.
+3. If the ledger already contains unsigned records, set `SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ` to the first sequence that must be signed. When unset in `require` mode every record must be signed (the default is fail-closed); a positive floor explicitly permits an unsigned prefix below it. Do not set it ahead of records you have not verified, and note that invalid values fail verification with `pqc_config_invalid`.
+4. `SECURITY_EVENT_LEDGER_PQC_MODE=require` is the default; `auto` and `off` remain explicit canary/rollback overrides. In `require`, unsigned appends are blocked instead of silently downgraded.
 5. Legacy v1 records (no `integrityVersion`) verify with the frozen v1 canonicalizer and context but never covered nested payload fields; age them out or re-anchor rather than treating them as v2-equivalent. Verification cross-checks stored PQ metadata and fails closed on `pqc_metadata_mismatch`, `pqc_key_unavailable`, or `pqc_signature_mismatch`.
 6. Keep previous signing keys listed during rotation.
 
@@ -284,8 +285,8 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 
 ### I.6 Rollback
 
-- Field encryption: set `FIELD_ENCRYPTION_PQC_MODE=off`, but **retain the key reference** until existing `pqc1.` / `v2.kw.` records are re-encrypted or retired. Removing the key makes those records unreadable.
-- Ledger: set `SECURITY_EVENT_LEDGER_PQC_MODE=off`, but retain the key reference for verification. The HMAC chain remains the baseline integrity control.
+- Field encryption: explicitly set `FIELD_ENCRYPTION_PQC_MODE=off`, but **retain the key reference** until existing `pqc1.` / `v2.kw.` records are re-encrypted or retired. Removing the key makes those records unreadable.
+- Ledger: explicitly set `SECURITY_EVENT_LEDGER_PQC_MODE=off`, but retain the key reference for verification. The HMAC chain remains the baseline integrity control.
 - Do not delete private keys during an incident. Revoke only after the affected data is migrated.
 - Do not relax policy checks or allowlists to make a rollback pass.
 
@@ -295,8 +296,8 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 | --- | --- | --- |
 | `field_encryption.pqc_unavailable` at startup with `auto` | Native ML-KEM or the key reference is unavailable | Fix Node/OpenSSL or the key reference and restart; until then writes remain classical v1. |
 | Field write fails with `auto` after priming | Priming succeeded but PQ encapsulation or encryption failed at write time | Fix the runtime/key and retry; there is no classical v1 fallback once primed. |
-| Startup failure with `key-wrap`, `per-record`, or `require` | Hard mode cannot load PQ capability or key material | Restore capability/key material or roll back the mode explicitly. |
-| `security_ledger.pqc_signing_blocked` | `require` mode could not sign | Fix the key or roll back to `auto` with an incident record. |
+| Startup failure with `key-wrap`, `per-record`, or `require` (including the default) | Enabled surface's hard mode cannot load PQ capability or key material | Restore capability/key material or roll back the mode explicitly. |
+| `security_ledger.pqc_signing_blocked` | `require` mode (the default) could not sign | Fix the key or explicitly roll back to `auto` with an incident record. |
 | Old records unreadable after a change | Previous key reference was removed too early | Restore the old key reference and re-run verification. |
 | `keyId does not match` | Key record corruption or a swapped public key | Regenerate/restore the correct record; do not bypass the check. |
 | `KMS Encrypt failed` during `pqc-keygen --kms-key-id` | Missing `kms:Encrypt`, key unavailable, or input over 4,096 bytes | Fix the KMS permission/key or use a compact record; no output file was written. Never fall back to plaintext storage. |
@@ -320,7 +321,7 @@ Artifacts:
 - `reports/security/pqc-runtime-status.json`
 - `reports/security/pqc-runtime-status.md`
 
-The CI job `pqc-runtime` in `.github/workflows/post-quantum-security.yml` runs the runtime tests, default-safe status, a generated-key hard-mode check, and the CBOM gate.
+The CI job `pqc-runtime` in `.github/workflows/post-quantum-security.yml` runs the runtime tests, default-require status, a generated-key hard-mode check, and the CBOM gate.
 
 ### I.9 Admin recovery grant envelopes
 
@@ -355,5 +356,5 @@ Offline admin recovery grants are transported as versioned `pqc1` envelopes seal
 
   The envelope may be piped on stdin, and `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` can supply the key reference. Wrong keys/keyIds, tampered ciphertext/tags, truncated/malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, and missing ML-KEM support all fail closed.
 - Hash profiles: new grants and authorities write purpose-separated `v2` HMAC-SHA384 hashes; legacy raw HMAC-SHA256 (`v1`) is read-only while `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`. During `ADMIN_SECURITY_HASH_SECRET` rotation, list old secrets in `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`; drain grants (max 30 minutes) and authorities (max 10 minutes), then clear the previous list and disable `v1` reads. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for writes. The v1 format's registry retirement deadline is 2027-03-31; `npm run security:crypto:formats` fails after the deadline if `v1` remains registered as readable or if the v1 read branch/default flags are still present.
-- The browser-to-API exchange still sends the short-lived single-use token over HTTPS. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, but CloudFront still accepts TLS 1.0/1.1 under its default certificate, so `requirePqcHybridKex` remains off and the app cannot force a browser-side group. Exposure is bounded by grant TTL, single use, user/session/`adminSecurityVersion` binding, and enrollment-only authority. See `docs/security/admin-security-recovery-v2.md` for the full evaluation.
+- The browser-to-API exchange still sends the short-lived single-use token over HTTPS. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, and `config/security/tls-edge-posture.json` now requires hybrid KEX (`requirePqcHybridKex: true`). CloudFront still accepts TLS 1.0/1.1 under its default certificate, so the edge posture gate remains failing under the owner's R-028 waiver, and the app cannot force a browser-side group. Exposure is bounded by grant TTL, single use, user/session/`adminSecurityVersion` binding, and enrollment-only authority. See `docs/security/admin-security-recovery-v2.md` for the full evaluation.
 - Rollback: restore the previous backend release only after confirming whether grants issued under the new format are still active; do not remove the operator private key or disable/delete its KMS key while an unexpired envelope remains undecryptable. Never re-enable an RSA fallback or plaintext key storage.

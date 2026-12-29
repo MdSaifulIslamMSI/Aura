@@ -1,4 +1,5 @@
 process.env.FIELD_ENCRYPTION_ENABLED = 'true';
+process.env.FIELD_ENCRYPTION_PQC_MODE = 'off';
 process.env.FIELD_ENCRYPTION_MASTER_KEY = 'at-rest-storage-contract-key-material-000'; // nosemgrep: generic.secrets.security.detected-generic-secret.detected-generic-secret -- deterministic test-only key
 
 const fieldEncryptionService = require('../services/fieldEncryptionService');

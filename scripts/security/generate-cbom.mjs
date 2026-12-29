@@ -180,7 +180,7 @@ export const buildCbom = ({ root = process.cwd(), now = new Date() } = {}) => {
         { name: 'aura:standard', value: `${algorithms.KEM_NIST_STANDARD} + RFC 7748` },
         { name: 'aura:nist-quantum-security-level', value: String(algorithms.KEM_NIST_LEVEL) },
         { name: 'aura:source', value: 'server/security/pqc/hybridKem.js' },
-        { name: 'aura:default-mode', value: runtime.defaultMode || 'off' },
+        { name: 'aura:default-mode', value: runtime.defaultMode || 'require' },
         boolProperty('aura:runtime-available', capabilities.algorithms.mlKem.available),
       ],
     }),
@@ -495,11 +495,11 @@ export const buildCbom = ({ root = process.cwd(), now = new Date() } = {}) => {
         : 'runtimePqc policy block is missing.',
     },
     {
-      id: 'policy.default-mode-off',
-      status: runtime.defaultMode === 'off' ? 'pass' : 'fail',
-      detail: runtime.defaultMode === 'off'
-        ? 'Unconfigured deployments remain classical.'
-        : `defaultMode is ${runtime.defaultMode}; expected off.`,
+      id: 'policy.default-mode-require',
+      status: runtime.defaultMode === 'require' ? 'pass' : 'fail',
+      detail: runtime.defaultMode === 'require'
+        ? 'Runtime PQ surfaces default to fail-closed require; disabled surfaces remain inert.'
+        : `defaultMode is ${runtime.defaultMode}; expected require.`,
     },
     {
       id: 'policy.require-mode',

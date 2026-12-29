@@ -7,9 +7,10 @@
  * capability, mode values, key references, key loading/rotation, and performs
  * a small in-memory self-test. It never prints key material.
  *
- * Defaults are safe: an unconfigured deployment reports `off` and exits 0.
- * `--strict` exits nonzero on any failed check, so CI and pre-deploy gates can
- * use it directly.
+ * Runtime PQC defaults to fail-closed `require`. Disabled surfaces stay inert
+ * and pass without a key reference, while an enabled surface in a hard mode
+ * without a key reference fails. `--strict` exits nonzero on any failed check,
+ * so CI and pre-deploy gates can use it directly.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -75,7 +76,7 @@ const boolEnv = (name, fallback = false) => {
 
 const fieldConfig = () => ({
   enabled: boolEnv('FIELD_ENCRYPTION_ENABLED', false),
-  mode: String(process.env.FIELD_ENCRYPTION_PQC_MODE || 'off').trim().toLowerCase() || 'off',
+  mode: String(process.env.FIELD_ENCRYPTION_PQC_MODE || 'require').trim().toLowerCase() || 'require',
   keyRef: String(process.env.FIELD_ENCRYPTION_PQC_KEM_KEY_REF || process.env.PQC_KEM_KEY_REF || '').trim(),
   previousRefs: parseReferenceList(
     process.env.FIELD_ENCRYPTION_PQC_KEM_PREVIOUS_KEY_REFS || process.env.PQC_KEM_PREVIOUS_KEY_REFS || ''
@@ -84,7 +85,7 @@ const fieldConfig = () => ({
 
 const ledgerConfig = () => ({
   enabled: boolEnv('SECURITY_EVENT_LEDGER_ENABLED', false),
-  mode: String(process.env.SECURITY_EVENT_LEDGER_PQC_MODE || 'off').trim().toLowerCase() || 'off',
+  mode: String(process.env.SECURITY_EVENT_LEDGER_PQC_MODE || 'require').trim().toLowerCase() || 'require',
   keyRef: String(
     process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF || process.env.PQC_SIGNING_KEY_REF || ''
   ).trim(),
@@ -102,6 +103,7 @@ const loadSurfaceKeys = async (checks, {
   idPrefix,
   registry,
   type,
+  enabled,
   mode,
   keyRef,
   previousRefs,
@@ -111,12 +113,19 @@ const loadSurfaceKeys = async (checks, {
   let keyStatus = null;
 
   if (!keyRef) {
-    if (hardModes.has(mode)) {
+    if (hardModes.has(mode) && enabled) {
       addCheck(checks, {
         id: `${idPrefix}.key-ref`,
         status: 'fail',
         title: `${label} key reference is configured`,
-        detail: `${label} mode "${mode}" requires a key reference.`,
+        detail: `${label} mode "${mode}" requires a key reference when the surface is enabled.`,
+      });
+    } else if (hardModes.has(mode)) {
+      addCheck(checks, {
+        id: `${idPrefix}.key-ref`,
+        status: 'pass',
+        title: `${label} key reference is deferred while disabled`,
+        detail: `Mode "${mode}" requires a key reference once the surface is enabled; disabled configuration is inert.`,
       });
     } else {
       addCheck(checks, {
@@ -278,14 +287,14 @@ const buildReport = async (options) => {
   });
 
   if (runtimePolicy) {
-    const defaultModeOk = runtimePolicy.defaultMode === 'off';
+    const defaultModeOk = runtimePolicy.defaultMode === 'require';
     addCheck(checks, {
       id: 'policy.default-mode',
       status: defaultModeOk ? 'pass' : 'fail',
-      title: 'Runtime PQC default mode is off',
+      title: 'Runtime PQC default mode is require',
       detail: defaultModeOk
-        ? 'Unconfigured deployments remain classical.'
-        : `Policy defaultMode is ${runtimePolicy.defaultMode}; expected off.`,
+        ? 'Enabled PQ surfaces fail closed by default; disabled surfaces remain inert.'
+        : `Policy defaultMode is ${runtimePolicy.defaultMode}; expected require.`,
     });
     const requireModeOk = Array.isArray(runtimePolicy.modes) && runtimePolicy.modes.includes('require');
     addCheck(checks, {
@@ -313,11 +322,11 @@ const buildReport = async (options) => {
       ? `Mode "${field.mode}"${field.enabled ? '' : ' (field encryption disabled; configuration is inert)'}.`
       : `FIELD_ENCRYPTION_PQC_MODE=${field.mode} is invalid.`,
   });
-  if (fieldModeValid && !field.enabled && (field.mode !== 'off' || field.keyRef)) {
+  if (fieldModeValid && !field.enabled && field.keyRef) {
     addCheck(checks, {
       id: 'field.enablement',
       status: 'warn',
-      title: 'Field encryption PQC is configured but field encryption is disabled',
+      title: 'Field encryption PQC key material is configured but field encryption is disabled',
       detail: 'FIELD_ENCRYPTION_ENABLED is false, so PQC field envelopes will not be used.',
     });
   }
@@ -326,6 +335,7 @@ const buildReport = async (options) => {
       idPrefix: 'field',
       registry,
       type: 'hybrid-kem',
+      enabled: field.enabled,
       mode: field.mode,
       keyRef: field.keyRef,
       previousRefs: field.previousRefs,
@@ -344,11 +354,11 @@ const buildReport = async (options) => {
       ? `Mode "${ledger.mode}"${ledger.enabled ? '' : ' (ledger disabled; configuration is inert)'}.`
       : `SECURITY_EVENT_LEDGER_PQC_MODE=${ledger.mode} is invalid.`,
   });
-  if (ledgerModeValid && !ledger.enabled && (ledger.mode !== 'off' || ledger.keyRef)) {
+  if (ledgerModeValid && !ledger.enabled && ledger.keyRef) {
     addCheck(checks, {
       id: 'ledger.enablement',
       status: 'warn',
-      title: 'Ledger PQC is configured but the ledger is disabled',
+      title: 'Ledger PQC key material is configured but the ledger is disabled',
       detail: 'SECURITY_EVENT_LEDGER_ENABLED is false, so no events will be signed.',
     });
   }
@@ -357,6 +367,7 @@ const buildReport = async (options) => {
       idPrefix: 'ledger',
       registry,
       type: 'hybrid-signature',
+      enabled: ledger.enabled,
       mode: ledger.mode,
       keyRef: ledger.keyRef,
       previousRefs: ledger.previousRefs,

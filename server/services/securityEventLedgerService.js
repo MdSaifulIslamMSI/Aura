@@ -44,8 +44,8 @@ let ledgerPqcState = null;
 let ledgerPqcPrimingPromise = null;
 
 const resolveLedgerPqcMode = () => String(
-    process.env.SECURITY_EVENT_LEDGER_PQC_MODE || 'off'
-).trim().toLowerCase() || 'off';
+    process.env.SECURITY_EVENT_LEDGER_PQC_MODE || 'require'
+).trim().toLowerCase() || 'require';
 
 const resolveLedgerPqcSigningKeyRef = () => String(
     process.env.SECURITY_EVENT_LEDGER_PQC_SIGNING_KEY_REF
@@ -744,6 +744,7 @@ module.exports = {
     isSecurityEventLedgerEnabled,
     primeSecurityEventLedgerPqc,
     resolveLedgerPqcMode,
+    resolveLedgerPqcSigningKeyRef,
     getSecurityLedgerPqcStatus,
     verifySecurityEventLedger,
 };

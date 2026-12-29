@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "comment": "Required production TLS posture, not a claim that every edge complies. Live probes must distinguish explicit peer rejection from client/network errors. The default-certificate CloudFront edge accepted TLS 1.0/1.1 on 2026-10-16 and still accepted them on 2026-12-28; keep its required minimum at TLS 1.2 so the gate remains failing until the edge is remediated. A controllable viewer policy requires an owned custom domain and suitable certificate.",
+  "comment": "Required production TLS posture, not a claim that every edge complies. Live probes must distinguish explicit peer rejection from client/network errors. The default-certificate CloudFront edge accepted TLS 1.0/1.1 on 2026-10-16 and still accepted them on 2026-12-28; keep its required minimum at TLS 1.2 and rejectLegacyTls true so the gate remains failing honestly under the owner's standing R-028 waiver until the edge is remediated. A controllable viewer policy requires an owned custom domain and suitable certificate.",
   "requirements": {
     "rejectLegacyTls": true,
     "requireTls13Available": true,
-    "requirePqcHybridKex": false,
-    "comment": "These checks require legacy rejection and TLS 1.3 availability; they do not prove TLS 1.3-only operation. Hybrid PQ key exchange is measured per edge. On 2026-12-28 all four audited edges selected X25519MLKEM768 under a pure hybrid-group probe, but requirePqcHybridKex stays false while the CloudFront legacy-TLS remediation is unresolved: keep the failing gate focused on the still-open legacy viewer policy, and revisit global hybrid enforcement only after CloudFront is remediated and re-probed. The stricter TLS 1.3-only configuration target remains in post-quantum-policy.json and tls-config-readiness.mjs."
+    "requirePqcHybridKex": true,
+    "comment": "These checks require legacy rejection, TLS 1.3 availability, and hybrid PQ key exchange on every audited edge; they still do not prove TLS 1.3-only operation because legacy acceptance is measured separately. On 2026-12-28 all four audited edges selected X25519MLKEM768 under a pure hybrid-group probe, so requirePqcHybridKex is now true. The CloudFront default-certificate edge still accepts TLS 1.0/1.1, so the overall edge gate remains failing until R-028 is remediated; this requirement does not weaken or bypass that open finding. The stricter TLS 1.3-only configuration target remains in post-quantum-policy.json and tls-config-readiness.mjs."
   },
   "edges": [
     {

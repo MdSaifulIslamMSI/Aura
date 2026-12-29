@@ -127,9 +127,9 @@ npm run security:pqc:scorecard
 
 ## 12. Application-Layer Runtime PQC
 
-Aura now has an opt-in application-layer PQC runtime in `server/security/pqc/`. It uses only the standardized primitives shipped by Node.js 24.7+ / OpenSSL 3.5+: FIPS 203 ML-KEM, FIPS 204 ML-DSA, and FIPS 205 SLH-DSA. No new dependency and no custom cryptographic primitive was added; the hybrid composition combines standardized primitives as documented below.
+Aura now has an application-layer PQC runtime in `server/security/pqc/` with fail-closed defaults. It uses only the standardized primitives shipped by Node.js 24.7+ / OpenSSL 3.5+: FIPS 203 ML-KEM, FIPS 204 ML-DSA, and FIPS 205 SLH-DSA. No new dependency and no custom cryptographic primitive was added; the hybrid composition combines standardized primitives as documented below.
 
-The runtime is deliberately default-safe. An unconfigured deployment keeps its existing classical behavior. Enabling PQC requires both a mode and key material, so a missing key cannot silently weaken a configured surface.
+The runtime defaults to `require`. Field encryption and the security event ledger default to `require` mode: disabling a surface keeps it inert, but enabling either surface without key material fails closed instead of silently writing classical records. Explicit `off` remains available as an operator rollback.
 
 ### 12.1 Constructions
 
@@ -149,11 +149,11 @@ Key IDs are the SHA-256 fingerprint of the public key bundle, truncated to 128 b
 
 | Mode | Behavior | Failure behavior |
 | --- | --- | --- |
-| `off` (default) | Classical v1 encryption. If a key reference is configured, the key is still loaded for decrypt-only reads of existing PQ records. | No PQ dependency for new writes. |
+| `off` | Classical v1 encryption (explicit rollback). If a key reference is configured, the key is still loaded for decrypt-only reads of existing PQ records. | No PQ dependency for new writes. |
 | `auto` | Uses PQ when native ML-KEM and the key reference are available at priming; otherwise writes classical v1. | Degrades only at priming when the runtime or key material is unavailable. Once primed, encryption failures propagate instead of falling back to classical v1, and an existing PQ record is never silently downgraded. |
 | `key-wrap` | Each record embeds a PQ-wrapped per-process AES-256-GCM data key. Rotation and restart need no extra secret store. | Fails startup if PQ capability or key material is missing. |
 | `per-record` | Each record performs a fresh hybrid encapsulation. | Fails startup if PQ capability or key material is missing. |
-| `require` | Same effective behavior as `per-record`, but the configuration is treated as a hard production requirement. | Fails startup if PQ capability or key material is missing. |
+| `require` (default) | Same effective behavior as `per-record`, but the configuration is treated as a hard production requirement. When field encryption is enabled without a key reference, startup fails closed; a disabled field-encryption surface stays inert. | Fails startup if field encryption is enabled and PQ capability or key material is missing. |
 
 Wire formats are self-describing:
 
@@ -171,11 +171,11 @@ Legacy v1 records without `integrityVersion` remain verifiable for chain continu
 
 When enabled, each record also receives `pqcSignature`, `pqcKeyId`, and `pqcAlgorithm`, signing the canonical `{integrityVersion, seq, prevHash, hash, payload}` value under the v2 context `aura:security-event-ledger:v2`. A legacy v1 record with a PQ signature is verified under the v1 message format and context `aura:security-event-ledger:v1`.
 
-`SECURITY_EVENT_LEDGER_PQC_MODE` accepts `off`, `auto`, and `require`:
+`SECURITY_EVENT_LEDGER_PQC_MODE` accepts `off`, `auto`, and `require` and defaults to `require`:
 
-- `off`: existing behavior. A configured key reference still loads for verification only.
+- `off`: existing behavior (explicit rollback). A configured key reference still loads for verification only.
 - `auto`: signs when key material loads; otherwise continues with the HMAC chain.
-- `require`: refuses to append an unsigned event. If the key cannot load, the append is blocked rather than silently downgraded.
+- `require` (default): refuses to append an unsigned event when the ledger is enabled. If the key reference is missing or the key cannot load, the append is blocked rather than silently downgraded. A disabled ledger stays inert and does not require key material at boot.
 
 Verification checks the HMAC chain first, then verifies every present PQ signature and cross-checks stored `pqcKeyId`/`pqcAlgorithm` metadata against the signature. A missing signing key returns `pqc_key_unavailable`, metadata mismatch returns `pqc_metadata_mismatch`, and an invalid signature returns `pqc_signature_mismatch`. In `require` mode every record must be signed by default; `SECURITY_EVENT_LEDGER_PQC_REQUIRED_FROM_SEQ` may set a positive floor below which an unsigned prefix is explicitly permitted. Invalid floor values fail closed with `pqc_config_invalid`.
 
@@ -210,15 +210,15 @@ npm --prefix server run admin:recovery:drill
 npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
-`security:pqc:runtime:strict` validates native capability, mode values, key references, key loading, rotation references, and performs an ephemeral KEM/signature round-trip. It exits 0 for a default-safe unconfigured deployment and nonzero for an invalid or unloadable hard-mode configuration.
+`security:pqc:runtime:strict` validates native capability, mode values, key references, key loading, rotation references, and performs an ephemeral KEM/signature round-trip. It exits 0 for an unconfigured deployment where both surfaces are disabled (the default `require` modes stay inert), and nonzero for an invalid configuration or an enabled hard-mode surface whose key reference is missing or unloadable.
 
-`security:pqc:cbom:strict` emits a CycloneDX 1.6 CBOM to `reports/security/cbom.json` and `reports/security/cbom.md`. It fails if policy identifiers drift from the runtime constants, if required modules are missing, or if the default mode is not `off`.
+`security:pqc:cbom:strict` emits a CycloneDX 1.6 CBOM to `reports/security/cbom.json` and `reports/security/cbom.md`. It fails if policy identifiers drift from the runtime constants, if required modules are missing, or if the policy default mode is not `require`.
 
-### 12.6 Default-safe behavior and rollback
+### 12.6 Default-require behavior and rollback
 
-- Field-encryption and ledger modes stay default-safe until an operator sets a PQ mode and key reference. Admin recovery grant transport is fail-closed PQ and has no classical fallback.
+- Field-encryption and ledger PQC modes default to `require`. Disabled surfaces stay inert, while enabled surfaces fail closed when their key reference is missing. Admin recovery grant transport is fail-closed PQ and has no classical fallback.
 - `auto` is the canary mode: it exercises PQ when available and falls back only at priming when the runtime or key material is absent. A primed process propagates encryption-time failures rather than writing a classical fallback.
-- `key-wrap`, `per-record`, and `require` fail closed.
+- `key-wrap`, `per-record`, and `require` fail closed. `off` is an explicit rollback choice.
 - To roll back field encryption, set `FIELD_ENCRYPTION_PQC_MODE=off` but retain the key reference until existing PQ records are re-encrypted or retired. Removing the key makes existing PQ records unreadable.
 - To roll back ledger signatures, set `SECURITY_EVENT_LEDGER_PQC_MODE=off` but retain the key reference for verification. The HMAC chain remains valid on its own.
 - Do not weaken policy checks, allowlists, or CI gates during rollback.
@@ -227,7 +227,7 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 
 - Node.js/OpenSSL supplies the FIPS 203/204/205 implementations, but the deployment is not a CMVP-validated cryptographic module. This is algorithm alignment, not a FIPS 140 certification claim.
 - Key material lives in process memory while in use. For plain records the security boundary is SSM/file permission, IAM, and process isolation; for `kms:` records the stored ciphertext envelope is protected by KMS and plaintext is exposed only to processes allowed `kms:Decrypt`. This is AWS KMS custody, including optional HSM-backed custom key stores, not direct HSM/PKCS#11 integration.
-- TLS hybrid key exchange is measured per edge but is provider-controlled. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, but CloudFront still accepts TLS 1.0/1.1 under its default certificate, so `requirePqcHybridKex` remains off. The app cannot force a viewer-side group.
+- TLS hybrid key exchange is measured per edge and is provider-controlled. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`; `requirePqcHybridKex` is now `true` in `config/security/tls-edge-posture.json`. CloudFront still accepts TLS 1.0/1.1 under its default certificate, so the edge posture gate remains failing under the owner's R-028 waiver. The app cannot force a viewer-side group.
 - SLH-DSA checkpoint signing is an offline procedure. It is not automated on request paths.
 - The X25519 + ML-KEM-768 hybrid combiner is a bespoke application-layer HKDF-SHA256 composition over standardized primitives; it is not an IETF-standardized hybrid combiner and has not been independently audited.
 - Key IDs are 128-bit truncated SHA-256 values; birthday collisions are plausible only at large key populations and must not be treated as a trust anchor.
@@ -241,7 +241,7 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 
 ### 12.8 CI coverage
 
-`.github/workflows/post-quantum-security.yml` runs the PQC primitive and integration suites on Node 24, verifies the default-safe runtime status, generates ephemeral keys and verifies a hard-mode configuration, and uploads the CBOM plus runtime-status artifacts.
+`.github/workflows/post-quantum-security.yml` runs the PQC primitive and integration suites on Node 24, verifies the default-require runtime status, generates ephemeral keys and verifies a configured hard-mode configuration, and uploads the CBOM plus runtime-status artifacts.
 
 ### 12.9 Admin recovery grant transport
 
