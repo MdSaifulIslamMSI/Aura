@@ -1,6 +1,11 @@
 # Aura MFA Staging Rollout Verification
 
-Last updated: 2026-06-04
+Status: needs-review
+Owner: security
+Last reviewed: 2026-06-04
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-06-04; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 This checklist prepares Aura MFA rollout without enabling production-wide MFA. Keep production default-off until staging and admin step-up proof are complete.
 

@@ -1,5 +1,12 @@
 # Admin security recovery V2 staging preflight
 
+Status: historical
+Owner: security
+Last reviewed: 2026-07-23
+Review cadence: none
+
+> **Historical snapshot.** This preflight records the staging state on 2026-07-23. It is not current production evidence; see [Admin security recovery V2](./admin-security-recovery-v2.md) for the current status and the 2026-12-28 production drill outcome.
+
 Inventory date: 2026-07-23 (Asia/Calcutta)
 
 Implementation candidate: draft PR #358. Latest exact staging application artifact verified before this checklist update: `262650a37f521577e65b22298f1195e6e9a28aa4`.

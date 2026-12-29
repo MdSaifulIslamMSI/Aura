@@ -1,5 +1,10 @@
 # GitHub Pages Storefront Deployment
 
+Status: retired
+Owner: platform
+Last reviewed: 2026-12-29
+Review cadence: none
+
 > **RETIRED.** GitHub Pages is no longer a production storefront lane. The
 > production deploy/rollback jobs and hook script were removed; AWS
 > S3/CloudFront (`deploy-frontend-aws.yml`, `rollback-frontend-aws.yml`) is the

@@ -1,6 +1,9 @@
 # Authenticated DAST — Local Bring-Up Runbook
 
-Last updated: 2026-10-11
+Status: active
+Owner: security
+Last reviewed: 2026-10-11
+Review cadence: 180d
 
 How to run `npm run security:zap:auth` against a **fully local** stack (no staging,
 no cloud writes). Verified step-by-step on Windows + Docker Desktop. Every gotcha

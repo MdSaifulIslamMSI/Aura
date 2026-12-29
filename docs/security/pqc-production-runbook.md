@@ -1,5 +1,10 @@
 # PQC Production Runbook
 
+Status: active
+Owner: security
+Last reviewed: 2026-12-29
+Review cadence: 180d
+
 Use this checklist for production hardening and rollout planning. Do not deploy experimental OQS/liboqs TLS directly to production without staging evidence and rollback approval.
 
 This runbook does not claim complete end-to-end PQC. Provider, browser/WebPKI, payment, email, hosted database, app-store, AI provider, and SDK cryptography remain ecosystem-dependent.

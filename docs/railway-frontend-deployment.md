@@ -1,5 +1,10 @@
 # Railway Storefront Deployment
 
+Status: retired
+Owner: platform
+Last reviewed: 2026-12-29
+Review cadence: none
+
 > **RETIRED.** The Railway storefront lane was decommissioned after the Railway
 > trial expired. The remaining Netlify/Vercel-storefront/Render/Cloudflare/GitHub
 > Pages production lanes have also been retired; AWS S3/CloudFront is the single

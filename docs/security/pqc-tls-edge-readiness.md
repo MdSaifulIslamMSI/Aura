@@ -1,5 +1,10 @@
 # TLS 1.3 And Hybrid-PQC Edge Readiness
 
+Status: active
+Owner: security
+Last reviewed: 2026-12-29
+Review cadence: 90d
+
 TLS 1.3-only operation is a hardening target, not a claim that production currently meets it. Browser/WebPKI hybrid PQC support is provider and ecosystem dependent; do not force experimental OQS/liboqs into production.
 
 ## Production Findings And Remediation (2026-10-16)

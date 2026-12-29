@@ -1,6 +1,11 @@
 # TOTP Authenticator MFA
 
-Last updated: 2026-06-04
+Status: needs-review
+Owner: security
+Last reviewed: 2026-06-04
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-06-04; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 Aura TOTP MFA implements RFC 6238 six-digit codes with SHA-256 and a 30-second period.
 

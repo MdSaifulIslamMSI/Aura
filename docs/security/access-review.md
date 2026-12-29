@@ -1,6 +1,11 @@
 # Access Review
 
-Last updated: 2026-05-25
+Status: needs-review
+Owner: security
+Last reviewed: 2026-05-25
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-05-25; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 Run monthly and before major production security releases.
 

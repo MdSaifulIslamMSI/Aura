@@ -1,6 +1,11 @@
 # Admin Step-Up MFA
 
-Last updated: 2026-06-04
+Status: needs-review
+Owner: security
+Last reviewed: 2026-06-04
+Review cadence: 180d
+
+> **Review overdue.** Last reviewed 2026-06-04; this document may not reflect the current code, configuration, or production state. Verify before relying on it operationally.
 
 Admin and privileged routes keep their existing sensitive-action policy and now layer fresh MFA on top when `MFA_ENABLED=true`.
 
