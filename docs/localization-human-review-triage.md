@@ -20,7 +20,7 @@ This report proves the large human-review queue is compressed without dropping a
 - Unique review locale/id pairs: 89469
 - Actionable grouped queue entries: 129
 - Actionable affected locale/message pairs: 1030
-- Native-review audit grouped entries: 4403
+- Native-review audit grouped entries: 4396
 - Native-review audit affected locale/message pairs: 88439
 
 Actionable queue entries are unresolved English fallback or safety-review items. Native-review audit entries are structurally valid promotions kept visible for locale signoff without blocking machine QA.

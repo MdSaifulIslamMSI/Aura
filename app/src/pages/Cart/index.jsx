@@ -118,10 +118,10 @@ const Cart = () => {
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-[1.4rem] border border-white/10 bg-white/[0.05]">
             <div className="h-9 w-9 rounded-full border-4 border-neo-cyan/70 border-t-transparent animate-spin" />
           </div>
-          <p className="text-[11px] font-black uppercase tracking-[0.24em] text-neo-cyan">{t('cart.loadingKicker', {}, 'Live bag sync')}</p>
-          <h2 className="mt-4 text-3xl font-black tracking-tight text-white">{t('cart.loadingTitle', {}, 'Restoring Your Bag')}</h2>
+          <p className="text-[11px] font-black uppercase tracking-[0.24em] text-neo-cyan">{t('cart.loadingKicker', {}, 'Loading cart')}</p>
+          <h2 className="mt-4 text-3xl font-black tracking-tight text-white">{t('cart.loadingTitle', {}, 'Restoring your cart')}</h2>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-400">
-            {t('cart.loadingBody', {}, 'Syncing your latest cart state before we render the checkout view.')}
+            {t('cart.loadingBody', {}, 'Loading your saved cart...')}
           </p>
         </div>
       </div>
@@ -135,10 +135,10 @@ const Cart = () => {
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-[1.4rem] border border-white/10 bg-white/[0.05]">
             <ShoppingBag className="h-9 w-9 text-neo-cyan" />
           </div>
-          <p className="text-[11px] font-black uppercase tracking-[0.24em] text-neo-cyan">{t('cart.emptyKicker', {}, 'Cart queue')}</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.24em] text-neo-cyan">{t('cart.emptyKicker', {}, 'Your cart')}</p>
           <h2 className="mt-4 text-3xl font-black tracking-tight text-white">{intl.formatMessage(criticalMessages.cartEmpty)}</h2>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-400">
-            {t('cart.emptyBody', {}, "We couldn't find any items in your bag.")}
+            {t('cart.emptyBody', {}, 'Browse the catalog and add something you like.')}
           </p>
           <Link to="/" className="checkout-premium-primary mt-8 inline-flex items-center gap-2 px-8 py-3 text-sm font-black uppercase tracking-[0.2em]">
             <Zap className="h-4 w-4 fill-white" />
@@ -155,21 +155,21 @@ const Cart = () => {
         <nav className="mb-6 flex flex-wrap items-center gap-y-2 text-xs font-black uppercase tracking-[0.22em] text-slate-500">
           <Link to="/" className="transition-colors hover:text-neo-cyan">Aura</Link>
           <ChevronRight className="mx-1 h-4 w-4 text-slate-700" />
-          <span className="text-slate-200">{t('cart.breadcrumb', {}, 'Shopping Bag')}</span>
+          <span className="text-slate-200">{t('cart.breadcrumb', {}, 'Cart')}</span>
         </nav>
 
         <section className="cart-command-hero mb-6">
           <div className="min-w-0">
-            <p className="text-[11px] font-black uppercase tracking-[0.28em] text-neo-cyan">{t('cart.heroKicker', {}, 'Checkout command center')}</p>
-            <h1 className="mt-4 text-3xl font-black tracking-tight text-white md:text-5xl">{t('cart.title', {}, 'Your Bag')}</h1>
+            <p className="text-[11px] font-black uppercase tracking-[0.28em] text-neo-cyan">{t('cart.heroKicker', {}, 'Shopping cart')}</p>
+            <h1 className="mt-4 text-3xl font-black tracking-tight text-white md:text-5xl">{t('cart.title', {}, 'Your Cart')}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300 md:text-base">
-              {t('cart.heroBody', {}, 'Review live inventory, delivery readiness, and final bag value before moving into the secure checkout rail.')}
+              {t('cart.heroBody', {}, "Review your items, check delivery estimates, and continue to secure checkout when you're ready.")}
             </p>
           </div>
           <div className="cart-command-metrics">
             <div className="cart-signal">
               <ShoppingBag className="h-5 w-5" />
-              <span>{t('cart.summary.itemsQueued', {}, 'Queued')}</span>
+              <span>{t('cart.summary.itemsQueued', {}, 'In cart')}</span>
               <strong>{cartUnitCount} {cartItemLabel}</strong>
             </div>
             <div className="cart-signal">
@@ -189,8 +189,8 @@ const Cart = () => {
           <section className="min-w-0 space-y-4">
             <div className="cart-list-header">
               <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.22em] text-slate-400">{t('cart.reviewKicker', {}, 'Live bag review')}</p>
-                <h2 className="mt-2 text-xl font-black tracking-tight text-white">{t('cart.reviewTitle', {}, 'Items from your AWS catalog session')}</h2>
+                <p className="text-[11px] font-black uppercase tracking-[0.22em] text-slate-400">{t('cart.reviewKicker', {}, 'Your items')}</p>
+                <h2 className="mt-2 text-xl font-black tracking-tight text-white">{t('cart.reviewTitle', {}, 'Items in your cart')}</h2>
               </div>
               {lowStockCount > 0 ? (
                 <span className="rounded-full border border-amber-300/25 bg-amber-400/10 px-3 py-1.5 text-xs font-black uppercase tracking-[0.16em] text-amber-200">
@@ -343,7 +343,7 @@ const Cart = () => {
             <div className="cart-summary-panel">
               <div className="border-b border-white/10 p-6">
                 <p className="text-[11px] font-black uppercase tracking-[0.24em] text-slate-400">{t('cart.summary.kicker', {}, 'Secure summary')}</p>
-                <h2 className="mt-2 text-2xl font-black tracking-tight text-white">{t('cart.summary.title', {}, 'Transaction Summary')}</h2>
+                <h2 className="mt-2 text-2xl font-black tracking-tight text-white">{t('cart.summary.title', {}, 'Order Summary')}</h2>
               </div>
 
               <div className="space-y-5 p-6">
@@ -365,7 +365,7 @@ const Cart = () => {
                 </div>
 
                 <div className="cart-total-panel">
-                  <span>{t('cart.summary.netValue', {}, 'Net Value')}</span>
+                  <span>{t('cart.summary.netValue', {}, 'Total')}</span>
                   <strong>{formatPrice(browseSummary.totalPrice, undefined, undefined, { baseCurrency: BROWSE_BASE_CURRENCY })}</strong>
                 </div>
 
@@ -383,7 +383,7 @@ const Cart = () => {
                 <div className="grid gap-2">
                   <div className="cart-trust-row">
                     <LockKeyhole className="h-4 w-4 text-neo-cyan" />
-                    <span>{t('cart.summary.secureCheckout', {}, 'Secure Encrypted Checkout')}</span>
+                    <span>{t('cart.summary.secureCheckout', {}, 'Secure Checkout')}</span>
                   </div>
                   <div className="cart-trust-row">
                     <PackageCheck className="h-4 w-4 text-neo-emerald" />

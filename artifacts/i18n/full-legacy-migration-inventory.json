@@ -6148,7 +6148,7 @@
       "usesDynamicRuntimeTranslation": false
     }
   ],
-  "generatedAt": "2026-12-27T11:01:53.649Z",
+  "generatedAt": "2026-12-30T19:22:49.718Z",
   "legacyPackInternalFiles": [
     "app/src/config/marketConfig.js",
     "app/src/config/marketMessagePacks/ar.js",
@@ -6633,7 +6633,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin security checkpoint",
-      "line": 140,
+      "line": 148,
       "reason": ""
     },
     {
@@ -6646,7 +6646,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Checking admin security state.",
-      "line": 141,
+      "line": 149,
       "reason": ""
     },
     {
@@ -6659,7 +6659,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "The server is resolving the required verification path.",
-      "line": 142,
+      "line": 150,
       "reason": ""
     },
     {
@@ -6672,7 +6672,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Checking server policy",
-      "line": 185,
+      "line": 193,
       "reason": ""
     },
     {
@@ -6685,7 +6685,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resolving the admin checkpoint…",
-      "line": 188,
+      "line": 196,
       "reason": ""
     },
     {
@@ -6698,7 +6698,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No admin content is loaded until the backend returns an authoritative security state.",
-      "line": 192,
+      "line": 200,
       "reason": ""
     },
     {
@@ -6711,7 +6711,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "One-time recovery grant",
-      "line": 210,
+      "line": 218,
       "reason": ""
     },
     {
@@ -6724,7 +6724,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Paste the operator-issued grant. It stays only in this field until exchange and is never saved in browser storage.",
-      "line": 213,
+      "line": 221,
       "reason": ""
     },
     {
@@ -6737,7 +6737,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Exchanging…",
-      "line": 231,
+      "line": 239,
       "reason": ""
     },
     {
@@ -6750,7 +6750,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Continue to passkey setup",
-      "line": 232,
+      "line": 240,
       "reason": ""
     },
     {
@@ -6763,7 +6763,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Waiting for passkey…",
-      "line": 247,
+      "line": 255,
       "reason": ""
     },
     {
@@ -6776,7 +6776,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Set up admin passkey",
-      "line": 248,
+      "line": 256,
       "reason": ""
     },
     {
@@ -6789,7 +6789,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Waiting for passkey…",
-      "line": 264,
+      "line": 272,
       "reason": ""
     },
     {
@@ -6802,7 +6802,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verify with passkey",
-      "line": 265,
+      "line": 273,
       "reason": ""
     },
     {
@@ -6815,7 +6815,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Verify with Duo",
-      "line": 273,
+      "line": 281,
       "reason": ""
     },
     {
@@ -6828,7 +6828,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sign in again",
-      "line": 285,
+      "line": 293,
       "reason": ""
     },
     {
@@ -6841,7 +6841,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Retry server check",
-      "line": 302,
+      "line": 310,
       "reason": ""
     },
     {
@@ -6854,7 +6854,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Sign out",
-      "line": 309,
+      "line": 317,
       "reason": ""
     },
     {
@@ -6867,7 +6867,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Return to storefront",
-      "line": 312,
+      "line": 320,
       "reason": ""
     },
     {
@@ -6880,7 +6880,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Request ID:",
-      "line": 318,
+      "line": 326,
       "reason": ""
     },
     {
@@ -8702,26 +8702,26 @@
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Filter Engine",
+      "fallback": "Filters",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Filter Engine",
+      "icuDefaultMessage": "Filters",
       "id": "filters.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Filter Engine",
+      "legacyEnglishTemplate": "Filters",
       "line": 287,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Precision Controls For Product Intelligence",
+      "fallback": "Refine results by price, brand, rating and delivery",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Precision Controls For Product Intelligence",
+      "icuDefaultMessage": "Refine results by price, brand, rating and delivery",
       "id": "filters.subtitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Precision Controls For Product Intelligence",
+      "legacyEnglishTemplate": "Refine results by price, brand, rating and delivery",
       "line": 290,
       "reason": ""
     },
@@ -8838,26 +8838,26 @@
     {
       "column": 45,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Category Matrix",
+      "fallback": "Category",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Category Matrix",
+      "icuDefaultMessage": "Category",
       "id": "filters.section.category",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Category Matrix",
+      "legacyEnglishTemplate": "Category",
       "line": 439,
       "reason": ""
     },
     {
       "column": 42,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Brand Radar",
+      "fallback": "Brand",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Brand Radar",
+      "icuDefaultMessage": "Brand",
       "id": "filters.section.brand",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Brand Radar",
+      "legacyEnglishTemplate": "Brand",
       "line": 462,
       "reason": ""
     },
@@ -8890,13 +8890,13 @@
     {
       "column": 44,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Quality Signals",
+      "fallback": "Rating & reviews",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Quality Signals",
+      "icuDefaultMessage": "Rating & reviews",
       "id": "filters.section.quality",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Quality Signals",
+      "legacyEnglishTemplate": "Rating & reviews",
       "line": 496,
       "reason": ""
     },
@@ -8955,13 +8955,13 @@
     {
       "column": 102,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Minimum Review Volume",
+      "fallback": "Minimum Reviews",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Minimum Review Volume",
+      "icuDefaultMessage": "Minimum Reviews",
       "id": "filters.minimumReviewVolume",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Minimum Review Volume",
+      "legacyEnglishTemplate": "Minimum Reviews",
       "line": 550,
       "reason": ""
     },
@@ -8981,20 +8981,20 @@
     {
       "column": 48,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Fulfillment Shield",
+      "fallback": "Availability & delivery",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Fulfillment Shield",
+      "icuDefaultMessage": "Availability & delivery",
       "id": "filters.section.fulfillment",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Fulfillment Shield",
+      "legacyEnglishTemplate": "Availability & delivery",
       "line": 572,
       "reason": ""
     },
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "In Stock Only",
+      "fallback": "In stock only",
       "file": "app/src/components/features/product/Filters/index.jsx",
       "icuDefaultMessage": "In stock only",
       "id": "filters.inStockOnly",
@@ -9007,13 +9007,13 @@
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Warranty Coverage Only",
+      "fallback": "Warranty included",
       "file": "app/src/components/features/product/Filters/index.jsx",
-      "icuDefaultMessage": "Warranty Coverage Only",
+      "icuDefaultMessage": "Warranty included",
       "id": "filters.warrantyCoverageOnly",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Warranty Coverage Only",
+      "legacyEnglishTemplate": "Warranty included",
       "line": 594,
       "reason": ""
     },
@@ -13589,7 +13589,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Stable",
-      "line": 149,
+      "line": 150,
       "reason": ""
     },
     {
@@ -13602,7 +13602,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Warning",
-      "line": 151,
+      "line": 153,
       "reason": ""
     },
     {
@@ -13615,7 +13615,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Critical",
-      "line": 153,
+      "line": 155,
       "reason": ""
     },
     {
@@ -13628,7 +13628,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Degraded",
-      "line": 155,
+      "line": 157,
       "reason": ""
     },
     {
@@ -13641,7 +13641,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "unknown",
-      "line": 157,
+      "line": 159,
       "reason": ""
     },
     {
@@ -13654,7 +13654,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load admin summary",
-      "line": 213,
+      "line": 215,
       "reason": ""
     },
     {
@@ -13667,7 +13667,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load analytics intelligence",
-      "line": 236,
+      "line": 238,
       "reason": ""
     },
     {
@@ -13680,7 +13680,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load system health",
-      "line": 248,
+      "line": 250,
       "reason": ""
     },
     {
@@ -13693,7 +13693,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load admin readiness",
-      "line": 261,
+      "line": 263,
       "reason": ""
     },
     {
@@ -13706,7 +13706,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to load admin notifications",
-      "line": 281,
+      "line": 283,
       "reason": ""
     },
     {
@@ -13721,7 +13721,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Export ready: {{count}} rows",
-      "line": 307,
+      "line": 309,
       "reason": ""
     },
     {
@@ -13734,7 +13734,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to export analytics CSV",
-      "line": 309,
+      "line": 311,
       "reason": ""
     },
     {
@@ -13747,7 +13747,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to update notification",
-      "line": 324,
+      "line": 326,
       "reason": ""
     },
     {
@@ -13760,7 +13760,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "All matching unread notifications marked read",
-      "line": 335,
+      "line": 337,
       "reason": ""
     },
     {
@@ -13773,7 +13773,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed to mark all as read",
-      "line": 337,
+      "line": 339,
       "reason": ""
     },
     {
@@ -13788,7 +13788,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin smoke checks passed ({{score}} / 100)",
-      "line": 349,
+      "line": 351,
       "reason": ""
     },
     {
@@ -13803,7 +13803,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin smoke checks found blocking issues ({{score}} / 100)",
-      "line": 351,
+      "line": 353,
       "reason": ""
     },
     {
@@ -13816,7 +13816,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin smoke checks failed",
-      "line": 355,
+      "line": 357,
       "reason": ""
     },
     {
@@ -13829,7 +13829,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Orders",
-      "line": 362,
+      "line": 364,
       "reason": ""
     },
     {
@@ -13844,7 +13844,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} delivered",
-      "line": 362,
+      "line": 364,
       "reason": ""
     },
     {
@@ -13857,7 +13857,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gross revenue",
-      "line": 363,
+      "line": 365,
       "reason": ""
     },
     {
@@ -13872,7 +13872,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "AOV {{value}}",
-      "line": 363,
+      "line": 365,
       "reason": ""
     },
     {
@@ -13885,7 +13885,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment Failures",
-      "line": 364,
+      "line": 366,
       "reason": ""
     },
     {
@@ -13900,7 +13900,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} intents",
-      "line": 364,
+      "line": 366,
       "reason": ""
     },
     {
@@ -13913,7 +13913,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "New Users",
-      "line": 365,
+      "line": 367,
       "reason": ""
     },
     {
@@ -13928,7 +13928,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} verified",
-      "line": 365,
+      "line": 367,
       "reason": ""
     },
     {
@@ -13941,7 +13941,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mission control",
-      "line": 396,
+      "line": 398,
       "reason": ""
     },
     {
@@ -13954,7 +13954,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Admin operations portal",
-      "line": 397,
+      "line": 399,
       "reason": ""
     },
     {
@@ -13967,7 +13967,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Real-time intelligence, anomaly alerts, readiness signals, and persistent operational controls in one premium command surface.",
-      "line": 398,
+      "line": 400,
       "reason": ""
     },
     {
@@ -13980,7 +13980,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last 24h",
-      "line": 402,
+      "line": 404,
       "reason": ""
     },
     {
@@ -13993,7 +13993,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last 7 days",
-      "line": 403,
+      "line": 405,
       "reason": ""
     },
     {
@@ -14006,7 +14006,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last 30 days",
-      "line": 404,
+      "line": 406,
       "reason": ""
     },
     {
@@ -14019,7 +14019,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last 90 days",
-      "line": 405,
+      "line": 407,
       "reason": ""
     },
     {
@@ -14032,7 +14032,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Anomaly 30m",
-      "line": 408,
+      "line": 410,
       "reason": ""
     },
     {
@@ -14045,7 +14045,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Anomaly 60m",
-      "line": 409,
+      "line": 411,
       "reason": ""
     },
     {
@@ -14058,7 +14058,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Anomaly 120m",
-      "line": 410,
+      "line": 412,
       "reason": ""
     },
     {
@@ -14071,7 +14071,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Refresh",
-      "line": 414,
+      "line": 416,
       "reason": ""
     },
     {
@@ -14084,7 +14084,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Run Ops Smoke",
-      "line": 418,
+      "line": 420,
       "reason": ""
     },
     {
@@ -14097,7 +14097,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mark Matching Read",
-      "line": 422,
+      "line": 424,
       "reason": ""
     },
     {
@@ -14110,7 +14110,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "User Governance",
-      "line": 426,
+      "line": 428,
       "reason": ""
     },
     {
@@ -14123,7 +14123,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Ops readiness",
-      "line": 431,
+      "line": 433,
       "reason": ""
     },
     {
@@ -14136,7 +14136,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "...",
-      "line": 431,
+      "line": 433,
       "reason": ""
     },
     {
@@ -14149,7 +14149,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Loading readiness",
-      "line": 431,
+      "line": 433,
       "reason": ""
     },
     {
@@ -14162,7 +14162,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unread signals",
-      "line": 432,
+      "line": 434,
       "reason": ""
     },
     {
@@ -14175,7 +14175,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "...",
-      "line": 432,
+      "line": 434,
       "reason": ""
     },
     {
@@ -14190,7 +14190,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{count}} critical unread",
-      "line": 432,
+      "line": 434,
       "reason": ""
     },
     {
@@ -14203,7 +14203,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Gross revenue",
-      "line": 433,
+      "line": 435,
       "reason": ""
     },
     {
@@ -14216,7 +14216,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "...",
-      "line": 433,
+      "line": 435,
       "reason": ""
     },
     {
@@ -14231,7 +14231,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "AOV {{value}}",
-      "line": 433,
+      "line": 435,
       "reason": ""
     },
     {
@@ -14244,7 +14244,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Incident score",
-      "line": 434,
+      "line": 436,
       "reason": ""
     },
     {
@@ -14257,7 +14257,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "...",
-      "line": 434,
+      "line": 436,
       "reason": ""
     },
     {
@@ -14270,7 +14270,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unread Signals",
-      "line": 439,
+      "line": 441,
       "reason": ""
     },
     {
@@ -14283,7 +14283,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Critical Unread",
-      "line": 440,
+      "line": 442,
       "reason": ""
     },
     {
@@ -14296,7 +14296,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Events Today",
-      "line": 441,
+      "line": 443,
       "reason": ""
     },
     {
@@ -14309,7 +14309,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Events Last 24h",
-      "line": 442,
+      "line": 444,
       "reason": ""
     },
     {
@@ -14322,7 +14322,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Ops readiness",
-      "line": 447,
+      "line": 449,
       "reason": ""
     },
     {
@@ -14335,7 +14335,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Saturation Tier",
-      "line": 453,
+      "line": 455,
       "reason": ""
     },
     {
@@ -14348,7 +14348,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Blocking Issues",
-      "line": 459,
+      "line": 461,
       "reason": ""
     },
     {
@@ -14361,7 +14361,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Ops Warnings",
-      "line": 465,
+      "line": 467,
       "reason": ""
     },
     {
@@ -14374,7 +14374,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Incident score",
-      "line": 476,
+      "line": 478,
       "reason": ""
     },
     {
@@ -14387,7 +14387,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Aggregates anomalies, failed payments, critical alerts, and health degradation.",
-      "line": 484,
+      "line": 486,
       "reason": ""
     },
     {
@@ -14400,7 +14400,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Critical unread",
-      "line": 491,
+      "line": 493,
       "reason": ""
     },
     {
@@ -14413,7 +14413,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Anomalies",
-      "line": 492,
+      "line": 494,
       "reason": ""
     },
     {
@@ -14426,7 +14426,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment failure rate",
-      "line": 493,
+      "line": 495,
       "reason": ""
     },
     {
@@ -14439,7 +14439,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "System Health Fabric",
-      "line": 500,
+      "line": 502,
       "reason": ""
     },
     {
@@ -14452,7 +14452,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live backend readiness snapshot for admin decisions.",
-      "line": 501,
+      "line": 503,
       "reason": ""
     },
     {
@@ -14465,7 +14465,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Database",
-      "line": 515,
+      "line": 517,
       "reason": ""
     },
     {
@@ -14478,7 +14478,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Redis",
-      "line": 522,
+      "line": 524,
       "reason": ""
     },
     {
@@ -14491,7 +14491,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Connected",
-      "line": 523,
+      "line": 525,
       "reason": ""
     },
     {
@@ -14504,7 +14504,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Disconnected",
-      "line": 523,
+      "line": 525,
       "reason": ""
     },
     {
@@ -14517,7 +14517,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Payment Queue",
-      "line": 529,
+      "line": 531,
       "reason": ""
     },
     {
@@ -14530,7 +14530,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Order Email Queue",
-      "line": 536,
+      "line": 538,
       "reason": ""
     },
     {
@@ -14543,7 +14543,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Catalog",
-      "line": 544,
+      "line": 546,
       "reason": ""
     },
     {
@@ -14556,7 +14556,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "unknown",
-      "line": 544,
+      "line": 546,
       "reason": ""
     },
     {
@@ -14569,7 +14569,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "stale data",
-      "line": 544,
+      "line": 546,
       "reason": ""
     },
     {
@@ -14582,7 +14582,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Yes",
-      "line": 546,
+      "line": 548,
       "reason": ""
     },
     {
@@ -14595,7 +14595,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No",
-      "line": 546,
+      "line": 548,
       "reason": ""
     },
     {
@@ -14608,7 +14608,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Auto-Refresh Control",
-      "line": 552,
+      "line": 554,
       "reason": ""
     },
     {
@@ -14621,7 +14621,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Tune dashboard polling during incidents.",
-      "line": 553,
+      "line": 555,
       "reason": ""
     },
     {
@@ -14634,7 +14634,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Pause Polling",
-      "line": 563,
+      "line": 565,
       "reason": ""
     },
     {
@@ -14647,7 +14647,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Resume Polling",
-      "line": 563,
+      "line": 565,
       "reason": ""
     },
     {
@@ -14660,7 +14660,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Last health sync",
-      "line": 581,
+      "line": 583,
       "reason": ""
     },
     {
@@ -14673,7 +14673,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Priority Queue",
-      "line": 586,
+      "line": 588,
       "reason": ""
     },
     {
@@ -14686,7 +14686,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No alerts in queue.",
-      "line": 589,
+      "line": 591,
       "reason": ""
     },
     {
@@ -14699,7 +14699,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Updating...",
-      "line": 602,
+      "line": 604,
       "reason": ""
     },
     {
@@ -14712,7 +14712,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mark Read",
-      "line": 602,
+      "line": 604,
       "reason": ""
     },
     {
@@ -14725,7 +14725,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Loading persisted client diagnostics...",
-      "line": 618,
+      "line": 620,
       "reason": ""
     },
     {
@@ -14738,7 +14738,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Business Intelligence Layer",
-      "line": 629,
+      "line": 631,
       "reason": ""
     },
     {
@@ -14751,7 +14751,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Native analytics, export pipeline, and anomaly monitor.",
-      "line": 630,
+      "line": 632,
       "reason": ""
     },
     {
@@ -14764,7 +14764,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Export Overview",
-      "line": 633,
+      "line": 635,
       "reason": ""
     },
     {
@@ -14777,7 +14777,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Export Orders",
-      "line": 634,
+      "line": 636,
       "reason": ""
     },
     {
@@ -14790,7 +14790,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Export Payments",
-      "line": 635,
+      "line": 637,
       "reason": ""
     },
     {
@@ -14803,7 +14803,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Export Listings",
-      "line": 636,
+      "line": 638,
       "reason": ""
     },
     {
@@ -14818,7 +14818,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{delta}} vs previous period",
-      "line": 648,
+      "line": 650,
       "reason": ""
     },
     {
@@ -14831,7 +14831,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Orders Timeline",
-      "line": 655,
+      "line": 657,
       "reason": ""
     },
     {
@@ -14844,7 +14844,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Revenue Timeline",
-      "line": 656,
+      "line": 658,
       "reason": ""
     },
     {
@@ -14857,7 +14857,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Failed Payments Timeline",
-      "line": 657,
+      "line": 659,
       "reason": ""
     },
     {
@@ -14870,7 +14870,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Detected Anomalies",
-      "line": 661,
+      "line": 663,
       "reason": ""
     },
     {
@@ -14883,7 +14883,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Scanning anomaly windows...",
-      "line": 665,
+      "line": 667,
       "reason": ""
     },
     {
@@ -14896,7 +14896,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No active anomaly trigger in the selected window.",
-      "line": 668,
+      "line": 670,
       "reason": ""
     },
     {
@@ -14913,7 +14913,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Current {{current}} | Expected {{expected}} | Ratio {{ratio}}x",
-      "line": 677,
+      "line": 679,
       "reason": ""
     },
     {
@@ -14928,7 +14928,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Power BI: {{workspace}}",
-      "line": 689,
+      "line": 691,
       "reason": ""
     },
     {
@@ -14941,7 +14941,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Executive Workspace",
-      "line": 689,
+      "line": 691,
       "reason": ""
     },
     {
@@ -14956,7 +14956,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mode: {{mode}}",
-      "line": 690,
+      "line": 692,
       "reason": ""
     },
     {
@@ -14969,7 +14969,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Power BI Dashboard",
-      "line": 694,
+      "line": 696,
       "reason": ""
     },
     {
@@ -14982,7 +14982,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Power BI dashboard blocked: URL must use HTTPS.",
-      "line": 696,
+      "line": 698,
       "reason": ""
     },
     {
@@ -14995,7 +14995,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Top Actions (24h)",
-      "line": 705,
+      "line": 707,
       "reason": ""
     },
     {
@@ -15008,7 +15008,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No recent action bursts.",
-      "line": 708,
+      "line": 710,
       "reason": ""
     },
     {
@@ -15021,7 +15021,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Quick Actions",
-      "line": 721,
+      "line": 723,
       "reason": ""
     },
     {
@@ -15034,7 +15034,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open Orders Console",
-      "line": 723,
+      "line": 725,
       "reason": ""
     },
     {
@@ -15047,7 +15047,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Open Payment Ops",
-      "line": 724,
+      "line": 726,
       "reason": ""
     },
     {
@@ -15060,7 +15060,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Product Control",
-      "line": 725,
+      "line": 727,
       "reason": ""
     },
     {
@@ -15073,7 +15073,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Portal Session",
-      "line": 726,
+      "line": 728,
       "reason": ""
     },
     {
@@ -15086,7 +15086,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Live Notification Feed",
-      "line": 733,
+      "line": 735,
       "reason": ""
     },
     {
@@ -15099,7 +15099,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Search action, actor, path...",
-      "line": 735,
+      "line": 737,
       "reason": ""
     },
     {
@@ -15112,7 +15112,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "All severities",
-      "line": 737,
+      "line": 739,
       "reason": ""
     },
     {
@@ -15125,7 +15125,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Info",
-      "line": 738,
+      "line": 740,
       "reason": ""
     },
     {
@@ -15138,7 +15138,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Warning",
-      "line": 739,
+      "line": 741,
       "reason": ""
     },
     {
@@ -15151,7 +15151,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Critical",
-      "line": 740,
+      "line": 742,
       "reason": ""
     },
     {
@@ -15164,7 +15164,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unread Only",
-      "line": 744,
+      "line": 746,
       "reason": ""
     },
     {
@@ -15177,7 +15177,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Loading notifications...",
-      "line": 751,
+      "line": 753,
       "reason": ""
     },
     {
@@ -15190,7 +15190,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No notifications match current filters.",
-      "line": 753,
+      "line": 755,
       "reason": ""
     },
     {
@@ -15203,7 +15203,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Unknown actor",
-      "line": 765,
+      "line": 767,
       "reason": ""
     },
     {
@@ -15220,7 +15220,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{time}} | {{duration}} ms | status {{status}}",
-      "line": 766,
+      "line": 768,
       "reason": ""
     },
     {
@@ -15233,7 +15233,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Updating...",
-      "line": 769,
+      "line": 771,
       "reason": ""
     },
     {
@@ -15246,7 +15246,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mark Unread",
-      "line": 769,
+      "line": 771,
       "reason": ""
     },
     {
@@ -15259,7 +15259,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Mark Read",
-      "line": 769,
+      "line": 771,
       "reason": ""
     },
     {
@@ -15276,7 +15276,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{total}} total records | page {{page}} / {{pages}}",
-      "line": 778,
+      "line": 780,
       "reason": ""
     },
     {
@@ -15289,7 +15289,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Previous",
-      "line": 780,
+      "line": 782,
       "reason": ""
     },
     {
@@ -15302,7 +15302,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Next",
-      "line": 781,
+      "line": 783,
       "reason": ""
     },
     {
@@ -15315,7 +15315,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Loading timeline...",
-      "line": 821,
+      "line": 823,
       "reason": ""
     },
     {
@@ -15328,7 +15328,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "No timeline data in current range.",
-      "line": 824,
+      "line": 826,
       "reason": ""
     },
     {
@@ -15344,7 +15344,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "{{bucket}}: {{value}}",
-      "line": 836,
+      "line": 838,
       "reason": ""
     },
     {
@@ -15359,7 +15359,7 @@
       ],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "Latest: {{value}}",
-      "line": 844,
+      "line": 846,
       "reason": ""
     },
     {
@@ -15372,7 +15372,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "ok",
-      "line": 864,
+      "line": 866,
       "reason": ""
     },
     {
@@ -15385,7 +15385,7 @@
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
       "legacyEnglishTemplate": "risk",
-      "line": 864,
+      "line": 866,
       "reason": ""
     },
     {
@@ -26173,65 +26173,65 @@
     {
       "column": 92,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Live bag sync",
+      "fallback": "Loading cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Live bag sync",
+      "icuDefaultMessage": "Loading cart",
       "id": "cart.loadingKicker",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Live bag sync",
+      "legacyEnglishTemplate": "Loading cart",
       "line": 121,
       "reason": ""
     },
     {
       "column": 79,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Restoring Your Bag",
+      "fallback": "Restoring your cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Restoring Your Bag",
+      "icuDefaultMessage": "Restoring your cart",
       "id": "cart.loadingTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Restoring Your Bag",
+      "legacyEnglishTemplate": "Restoring your cart",
       "line": 122,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Syncing your latest cart state before we render the checkout view.",
+      "fallback": "Loading your saved cart...",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Syncing your latest cart state before we render the checkout view.",
+      "icuDefaultMessage": "Loading your saved cart...",
       "id": "cart.loadingBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Syncing your latest cart state before we render the checkout view.",
+      "legacyEnglishTemplate": "Loading your saved cart...",
       "line": 124,
       "reason": ""
     },
     {
       "column": 92,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Cart queue",
+      "fallback": "Your cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Cart queue",
+      "icuDefaultMessage": "Your cart",
       "id": "cart.emptyKicker",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Cart queue",
+      "legacyEnglishTemplate": "Your cart",
       "line": 138,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "We couldn't find any items in your bag.",
+      "fallback": "Browse the catalog and add something you like.",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "We couldn't find any items in your bag.",
+      "icuDefaultMessage": "Browse the catalog and add something you like.",
       "id": "cart.emptyBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "We couldn't find any items in your bag.",
+      "legacyEnglishTemplate": "Browse the catalog and add something you like.",
       "line": 141,
       "reason": ""
     },
@@ -26251,65 +26251,65 @@
     {
       "column": 45,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Shopping Bag",
+      "fallback": "Cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Shopping Bag",
+      "icuDefaultMessage": "Cart",
       "id": "cart.breadcrumb",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Shopping Bag",
+      "legacyEnglishTemplate": "Cart",
       "line": 158,
       "reason": ""
     },
     {
       "column": 94,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Checkout command center",
+      "fallback": "Shopping cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Checkout command center",
+      "icuDefaultMessage": "Shopping cart",
       "id": "cart.heroKicker",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Checkout command center",
+      "legacyEnglishTemplate": "Shopping cart",
       "line": 163,
       "reason": ""
     },
     {
       "column": 93,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Your Bag",
+      "fallback": "Your Cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Your Bag",
+      "icuDefaultMessage": "Your Cart",
       "id": "cart.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Your Bag",
+      "legacyEnglishTemplate": "Your Cart",
       "line": 164,
       "reason": ""
     },
     {
       "column": 16,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Review live inventory, delivery readiness, and final bag value before moving into the secure checkout rail.",
+      "fallback": "Review your items, check delivery estimates, and continue to secure checkout when you're ready.",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Review live inventory, delivery readiness, and final bag value before moving into the secure checkout rail.",
+      "icuDefaultMessage": "Review your items, check delivery estimates, and continue to secure checkout when you're ready.",
       "id": "cart.heroBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Review live inventory, delivery readiness, and final bag value before moving into the secure checkout rail.",
+      "legacyEnglishTemplate": "Review your items, check delivery estimates, and continue to secure checkout when you're ready.",
       "line": 166,
       "reason": ""
     },
     {
       "column": 22,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Queued",
+      "fallback": "In cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Queued",
+      "icuDefaultMessage": "In cart",
       "id": "cart.summary.itemsQueued",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Queued",
+      "legacyEnglishTemplate": "In cart",
       "line": 172,
       "reason": ""
     },
@@ -26370,26 +26370,26 @@
     {
       "column": 99,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Live bag review",
+      "fallback": "Your items",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Live bag review",
+      "icuDefaultMessage": "Your items",
       "id": "cart.reviewKicker",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Live bag review",
+      "legacyEnglishTemplate": "Your items",
       "line": 192,
       "reason": ""
     },
     {
       "column": 84,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Items from your AWS catalog session",
+      "fallback": "Items in your cart",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Items from your AWS catalog session",
+      "icuDefaultMessage": "Items in your cart",
       "id": "cart.reviewTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Items from your AWS catalog session",
+      "legacyEnglishTemplate": "Items in your cart",
       "line": 193,
       "reason": ""
     },
@@ -26566,13 +26566,13 @@
     {
       "column": 85,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Transaction Summary",
+      "fallback": "Order Summary",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Transaction Summary",
+      "icuDefaultMessage": "Order Summary",
       "id": "cart.summary.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Transaction Summary",
+      "legacyEnglishTemplate": "Order Summary",
       "line": 346,
       "reason": ""
     },
@@ -26633,13 +26633,13 @@
     {
       "column": 26,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Net Value",
+      "fallback": "Total",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Net Value",
+      "icuDefaultMessage": "Total",
       "id": "cart.summary.netValue",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Net Value",
+      "legacyEnglishTemplate": "Total",
       "line": 368,
       "reason": ""
     },
@@ -26672,13 +26672,13 @@
     {
       "column": 28,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Secure Encrypted Checkout",
+      "fallback": "Secure Checkout",
       "file": "app/src/pages/Cart/index.jsx",
-      "icuDefaultMessage": "Secure Encrypted Checkout",
+      "icuDefaultMessage": "Secure Checkout",
       "id": "cart.summary.secureCheckout",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Secure Encrypted Checkout",
+      "legacyEnglishTemplate": "Secure Checkout",
       "line": 386,
       "reason": ""
     },
@@ -32581,240 +32581,240 @@
     {
       "column": 19,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Intent-Based Recommendations",
+      "fallback": "Recommended for you",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Intent-Based Recommendations",
+      "icuDefaultMessage": "Recommended for you",
       "id": "home.recommendations.intentEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Intent-Based Recommendations",
+      "legacyEnglishTemplate": "Recommended for you",
       "line": 273,
       "reason": ""
     },
     {
       "column": 17,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Curated for Your Next Move",
+      "fallback": "Picked for you",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Curated for Your Next Move",
+      "icuDefaultMessage": "Picked for you",
       "id": "home.recommendations.intentTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Curated for Your Next Move",
+      "legacyEnglishTemplate": "Picked for you",
       "line": 274,
       "reason": ""
     },
     {
       "column": 23,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "This lane is ranked from what you added, saved, viewed, and searched.",
+      "fallback": "Based on what you've added, saved, viewed and searched.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "This lane is ranked from what you added, saved, viewed, and searched.",
+      "icuDefaultMessage": "Based on what you've added, saved, viewed and searched.",
       "id": "home.recommendations.intentBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "This lane is ranked from what you added, saved, viewed, and searched.",
+      "legacyEnglishTemplate": "Based on what you've added, saved, viewed and searched.",
       "line": 275,
       "reason": ""
     },
     {
       "column": 17,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Cart Momentum",
+      "fallback": "Based on your cart",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Cart Momentum",
+      "icuDefaultMessage": "Based on your cart",
       "id": "home.recommendations.cartEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Cart Momentum",
+      "legacyEnglishTemplate": "Based on your cart",
       "line": 278,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Keep building your {{category}} stack",
+      "fallback": "More {{category}} picks for your cart",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Keep building your {category} stack",
+      "icuDefaultMessage": "More {category} picks for your cart",
       "id": "home.recommendations.cartTitle",
       "interpolationTokens": [
         "category"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Keep building your {{category}} stack",
+      "legacyEnglishTemplate": "More {{category}} picks for your cart",
       "line": 279,
       "reason": ""
     },
     {
       "column": 21,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "These picks reinforce what is already converting in your basket and shorten the next decision.",
+      "fallback": "These picks pair well with what's already in your cart.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "These picks reinforce what is already converting in your basket and shorten the next decision.",
+      "icuDefaultMessage": "These picks pair well with what's already in your cart.",
       "id": "home.recommendations.cartBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "These picks reinforce what is already converting in your basket and shorten the next decision.",
+      "legacyEnglishTemplate": "These picks pair well with what's already in your cart.",
       "line": 280,
       "reason": ""
     },
     {
       "column": 17,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Wishlist Signal",
+      "fallback": "From your wishlist",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Wishlist Signal",
+      "icuDefaultMessage": "From your wishlist",
       "id": "home.recommendations.wishlistEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Wishlist Signal",
+      "legacyEnglishTemplate": "From your wishlist",
       "line": 282,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "More from your {{category}} watchlist",
+      "fallback": "More {{category}} picks from your wishlist",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "More from your {category} watchlist",
+      "icuDefaultMessage": "More {category} picks from your wishlist",
       "id": "home.recommendations.wishlistTitle",
       "interpolationTokens": [
         "category"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "More from your {{category}} watchlist",
+      "legacyEnglishTemplate": "More {{category}} picks from your wishlist",
       "line": 283,
       "reason": ""
     },
     {
       "column": 21,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "This lane expands the products you already marked as high intent.",
+      "fallback": "More products from the categories you've been saving.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "This lane expands the products you already marked as high intent.",
+      "icuDefaultMessage": "More products from the categories you've been saving.",
       "id": "home.recommendations.wishlistBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "This lane expands the products you already marked as high intent.",
+      "legacyEnglishTemplate": "More products from the categories you've been saving.",
       "line": 284,
       "reason": ""
     },
     {
       "column": 17,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Resume Discovery",
+      "fallback": "Recently viewed",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Resume Discovery",
+      "icuDefaultMessage": "Recently viewed",
       "id": "home.recommendations.resumeEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Resume Discovery",
+      "legacyEnglishTemplate": "Recently viewed",
       "line": 286,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Continue where your product research left off",
+      "fallback": "Continue where you left off",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Continue where your product research left off",
+      "icuDefaultMessage": "Continue where you left off",
       "id": "home.recommendations.resumeTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Continue where your product research left off",
+      "legacyEnglishTemplate": "Continue where you left off",
       "line": 287,
       "reason": ""
     },
     {
       "column": 21,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "These picks follow your recent product-detail visits so the session does not reset to zero.",
+      "fallback": "Pick up where you left off based on the products you've viewed recently.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "These picks follow your recent product-detail visits so the session does not reset to zero.",
+      "icuDefaultMessage": "Pick up where you left off based on the products you've viewed recently.",
       "id": "home.recommendations.resumeBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "These picks follow your recent product-detail visits so the session does not reset to zero.",
+      "legacyEnglishTemplate": "Pick up where you left off based on the products you've viewed recently.",
       "line": 288,
       "reason": ""
     },
     {
       "column": 17,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Search Intent",
+      "fallback": "Based on your search",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Search Intent",
+      "icuDefaultMessage": "Based on your search",
       "id": "home.recommendations.searchEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Search Intent",
+      "legacyEnglishTemplate": "Based on your search",
       "line": 290,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Results shaped around \"{{query}}\"",
+      "fallback": "More like \"{{query}}\"",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Results shaped around \"{query}\"",
+      "icuDefaultMessage": "More like \"{query}\"",
       "id": "home.recommendations.searchTitle",
       "interpolationTokens": [
         "query"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Results shaped around \"{{query}}\"",
+      "legacyEnglishTemplate": "More like \"{{query}}\"",
       "line": 291,
       "reason": ""
     },
     {
       "column": 21,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Your recent search behavior is steering this lane, even before you add anything to cart.",
+      "fallback": "Popular matches related to your recent search.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Your recent search behavior is steering this lane, even before you add anything to cart.",
+      "icuDefaultMessage": "Popular matches related to your recent search.",
       "id": "home.recommendations.searchBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Your recent search behavior is steering this lane, even before you add anything to cart.",
+      "legacyEnglishTemplate": "Popular matches related to your recent search.",
       "line": 292,
       "reason": ""
     },
     {
       "column": 17,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Cold Start Picks",
+      "fallback": "Popular right now",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Cold Start Picks",
+      "icuDefaultMessage": "Popular right now",
       "id": "home.recommendations.coldEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Cold Start Picks",
+      "legacyEnglishTemplate": "Popular right now",
       "line": 294,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Start with high-confidence catalog winners",
+      "fallback": "Top-rated picks to get you started",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Start with high-confidence catalog winners",
+      "icuDefaultMessage": "Top-rated picks to get you started",
       "id": "home.recommendations.coldTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Start with high-confidence catalog winners",
+      "legacyEnglishTemplate": "Top-rated picks to get you started",
       "line": 295,
       "reason": ""
     },
     {
       "column": 21,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "No personal signal yet, so this lane defaults to broad, high-trust discovery.",
+      "fallback": "Highly rated products from across the catalog.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "No personal signal yet, so this lane defaults to broad, high-trust discovery.",
+      "icuDefaultMessage": "Highly rated products from across the catalog.",
       "id": "home.recommendations.coldBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "No personal signal yet, so this lane defaults to broad, high-trust discovery.",
+      "legacyEnglishTemplate": "Highly rated products from across the catalog.",
       "line": 296,
       "reason": ""
     },
@@ -32938,91 +32938,91 @@
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Start with search",
+      "fallback": "Find something fast",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Start with search",
+      "icuDefaultMessage": "Find something fast",
       "id": "home.hero.quickSearchTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Start with search",
+      "legacyEnglishTemplate": "Find something fast",
       "line": 435,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Jump straight into products, brands, and categories without wading through filler blocks first.",
+      "fallback": "Jump straight into search when you know what you want.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Jump straight into products, brands, and categories without wading through filler blocks first.",
+      "icuDefaultMessage": "Jump straight into search when you know what you want.",
       "id": "home.hero.quickSearchBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Jump straight into products, brands, and categories without wading through filler blocks first.",
+      "legacyEnglishTemplate": "Jump straight into search when you know what you want.",
       "line": 436,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Shop trusted deals",
+      "fallback": "See today's deals",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Shop trusted deals",
+      "icuDefaultMessage": "See today's deals",
       "id": "home.hero.quickDealsTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Shop trusted deals",
+      "legacyEnglishTemplate": "See today's deals",
       "line": 441,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Go directly to high-signal discounts and top-rated picks when you already know what you want.",
+      "fallback": "Browse the biggest current discounts in one place.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Go directly to high-signal discounts and top-rated picks when you already know what you want.",
+      "icuDefaultMessage": "Browse the biggest current discounts in one place.",
       "id": "home.hero.quickDealsBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Go directly to high-signal discounts and top-rated picks when you already know what you want.",
+      "legacyEnglishTemplate": "Browse the biggest current discounts in one place.",
       "line": 442,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Browse local marketplace",
+      "fallback": "Shop local sellers",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Browse local marketplace",
+      "icuDefaultMessage": "Shop local sellers",
       "id": "home.hero.quickMarketplaceTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Browse local marketplace",
+      "legacyEnglishTemplate": "Shop local sellers",
       "line": 447,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Switch into nearby listings and resale inventory when you want seller-aware browsing.",
+      "fallback": "Buy from local sellers or list your own items for sale.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Switch into nearby listings and resale inventory when you want seller-aware browsing.",
+      "icuDefaultMessage": "Buy from local sellers or list your own items for sale.",
       "id": "home.hero.quickMarketplaceBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Switch into nearby listings and resale inventory when you want seller-aware browsing.",
+      "legacyEnglishTemplate": "Buy from local sellers or list your own items for sale.",
       "line": 448,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Deal desk",
+      "fallback": "Deals",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Deal desk",
+      "icuDefaultMessage": "Deals",
       "id": "home.hero.signalDeals",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Deal desk",
+      "legacyEnglishTemplate": "Deals",
       "line": 483,
       "reason": ""
     },
@@ -33042,26 +33042,26 @@
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "price-drop picks",
+      "fallback": "price drops",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "price-drop picks",
+      "icuDefaultMessage": "price drops",
       "id": "home.hero.signalDealsBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "price-drop picks",
+      "legacyEnglishTemplate": "price drops",
       "line": 485,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Trust layer",
+      "fallback": "Trusted catalog",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Trust layer",
+      "icuDefaultMessage": "Trusted catalog",
       "id": "home.hero.signalTrust",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Trust layer",
+      "legacyEnglishTemplate": "Trusted catalog",
       "line": 489,
       "reason": ""
     },
@@ -33081,39 +33081,39 @@
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "ratings, stock, delivery",
+      "fallback": "ratings, stock and delivery",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "ratings, stock, delivery",
+      "icuDefaultMessage": "ratings, stock and delivery",
       "id": "home.hero.signalTrustBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "ratings, stock, delivery",
+      "legacyEnglishTemplate": "ratings, stock and delivery",
       "line": 491,
       "reason": ""
     },
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Your intent",
+      "fallback": "Your cart",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Your intent",
+      "icuDefaultMessage": "Your cart",
       "id": "home.hero.signalCart",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Your intent",
+      "legacyEnglishTemplate": "Your cart",
       "line": 495,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "cart and saved signals",
+      "fallback": "items in cart or saved",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "cart and saved signals",
+      "icuDefaultMessage": "items in cart or saved",
       "id": "home.hero.signalCartBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "cart and saved signals",
+      "legacyEnglishTemplate": "items in cart or saved",
       "line": 497,
       "reason": ""
     },
@@ -33159,39 +33159,39 @@
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Aura Market Dispatch",
+      "fallback": "Shop the marketplace",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Aura Market Dispatch",
+      "icuDefaultMessage": "Shop the marketplace",
       "id": "home.hero.cleanEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Aura Market Dispatch",
+      "legacyEnglishTemplate": "Shop the marketplace",
       "line": 601,
       "reason": ""
     },
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "A sharper storefront for product decisions that move.",
+      "fallback": "Everything worth buying, without the noise.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "A sharper storefront for product decisions that move.",
+      "icuDefaultMessage": "Everything worth buying, without the noise.",
       "id": "home.hero.cleanTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "A sharper storefront for product decisions that move.",
+      "legacyEnglishTemplate": "Everything worth buying, without the noise.",
       "line": 604,
       "reason": ""
     },
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.",
+      "fallback": "Search quickly, jump into live deals, and move through categories with a simpler storefront.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.",
+      "icuDefaultMessage": "Search quickly, jump into live deals, and move through categories with a simpler storefront.",
       "id": "home.hero.cleanBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.",
+      "legacyEnglishTemplate": "Search quickly, jump into live deals, and move through categories with a simpler storefront.",
       "line": 607,
       "reason": ""
     },
@@ -33211,26 +33211,26 @@
     {
       "column": 20,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Shop deal desk",
+      "fallback": "View deals",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Shop deal desk",
+      "icuDefaultMessage": "View deals",
       "id": "home.hero.cleanDealsAction",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Shop deal desk",
+      "legacyEnglishTemplate": "View deals",
       "line": 615,
       "reason": ""
     },
     {
       "column": 20,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Local marketplace",
+      "fallback": "Open marketplace",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Local marketplace",
+      "icuDefaultMessage": "Open marketplace",
       "id": "home.hero.cleanMarketplaceAction",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Local marketplace",
+      "legacyEnglishTemplate": "Open marketplace",
       "line": 618,
       "reason": ""
     },
@@ -33250,26 +33250,26 @@
     {
       "column": 52,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Live pick",
+      "fallback": "Featured product",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Live pick",
+      "icuDefaultMessage": "Featured product",
       "id": "home.hero.stageEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Live pick",
+      "legacyEnglishTemplate": "Featured product",
       "line": 641,
       "reason": ""
     },
     {
       "column": 77,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Catalog signal board",
+      "fallback": "Top picks for you",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Catalog signal board",
+      "icuDefaultMessage": "Top picks for you",
       "id": "home.hero.stageTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Catalog signal board",
+      "legacyEnglishTemplate": "Top picks for you",
       "line": 643,
       "reason": ""
     },
@@ -33289,13 +33289,13 @@
     {
       "column": 81,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Catalog signal board",
+      "fallback": "Top picks for you",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Catalog signal board",
+      "icuDefaultMessage": "Top picks for you",
       "id": "home.hero.stageTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Catalog signal board",
+      "legacyEnglishTemplate": "Top picks for you",
       "line": 660,
       "reason": ""
     },
@@ -33341,13 +33341,13 @@
     {
       "column": 68,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Quick shopping lanes",
+      "fallback": "Quick links",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Quick shopping lanes",
+      "icuDefaultMessage": "Quick links",
       "id": "home.hero.quickActionsLabel",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Quick shopping lanes",
+      "legacyEnglishTemplate": "Quick links",
       "line": 703,
       "reason": ""
     },
@@ -33367,52 +33367,52 @@
     {
       "column": 50,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Shop by category",
+      "fallback": "Browse the catalog",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Shop by category",
+      "icuDefaultMessage": "Browse the catalog",
       "id": "home.categories.cleanEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Shop by category",
+      "legacyEnglishTemplate": "Browse the catalog",
       "line": 731,
       "reason": ""
     },
     {
       "column": 89,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Move through the catalog without friction.",
+      "fallback": "Shop by category",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Move through the catalog without friction.",
+      "icuDefaultMessage": "Shop by category",
       "id": "home.categories.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Move through the catalog without friction.",
+      "legacyEnglishTemplate": "Shop by category",
       "line": 732,
       "reason": ""
     },
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Use categories as the fastest way into focused product lists when you already know the lane you want.",
+      "fallback": "Pick a category to jump straight to the products you're looking for.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Use categories as the fastest way into focused product lists when you already know the lane you want.",
+      "icuDefaultMessage": "Pick a category to jump straight to the products you're looking for.",
       "id": "home.categories.cleanBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Use categories as the fastest way into focused product lists when you already know the lane you want.",
+      "legacyEnglishTemplate": "Pick a category to jump straight to the products you're looking for.",
       "line": 735,
       "reason": ""
     },
     {
       "column": 73,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Open lane",
+      "fallback": "Browse",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Open lane",
+      "icuDefaultMessage": "Browse",
       "id": "home.categories.openLane",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Open lane",
+      "legacyEnglishTemplate": "Browse",
       "line": 756,
       "reason": ""
     },
@@ -33432,52 +33432,52 @@
     {
       "column": 42,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Resume Shopping",
+      "fallback": "Pick up where you left off",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Resume Shopping",
+      "icuDefaultMessage": "Pick up where you left off",
       "id": "home.resume.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Resume Shopping",
+      "legacyEnglishTemplate": "Pick up where you left off",
       "line": 765,
       "reason": ""
     },
     {
       "column": 26,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Continue shopping",
+      "fallback": "Recently viewed",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Continue shopping",
+      "icuDefaultMessage": "Recently viewed",
       "id": "home.resume.cleanEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Continue shopping",
+      "legacyEnglishTemplate": "Recently viewed",
       "line": 767,
       "reason": ""
     },
     {
       "column": 24,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Resume Shopping",
+      "fallback": "Pick up where you left off",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Resume Shopping",
+      "icuDefaultMessage": "Pick up where you left off",
       "id": "home.resume.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Resume Shopping",
+      "legacyEnglishTemplate": "Pick up where you left off",
       "line": 768,
       "reason": ""
     },
     {
       "column": 30,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Pick up recent product research without restarting the session from scratch.",
+      "fallback": "Products you've viewed recently, ready when you are.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Pick up recent product research without restarting the session from scratch.",
+      "icuDefaultMessage": "Products you've viewed recently, ready when you are.",
       "id": "home.resume.cleanBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Pick up recent product research without restarting the session from scratch.",
+      "legacyEnglishTemplate": "Products you've viewed recently, ready when you are.",
       "line": 769,
       "reason": ""
     },
@@ -33523,31 +33523,31 @@
     {
       "column": 42,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "AI Recommendations",
+      "fallback": "Recommended for you",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "AI Recommendations",
+      "icuDefaultMessage": "Recommended for you",
       "id": "home.recommendations.label",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "AI Recommendations",
+      "legacyEnglishTemplate": "Recommended for you",
       "line": 785,
       "reason": ""
     },
     {
       "column": 117,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Open lane",
+      "fallback": "Browse",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Open lane",
+      "icuDefaultMessage": "Browse",
       "id": "home.categories.openLane",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Open lane",
+      "legacyEnglishTemplate": "Browse",
       "line": 791,
       "reason": ""
     },
     {
-      "column": 166,
+      "column": 163,
       "defaultMessageSource": "legacy-english-pack",
       "fallback": "Explore",
       "file": "app/src/pages/Home/index.jsx",
@@ -33614,39 +33614,39 @@
     {
       "column": 24,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Deals worth opening",
+      "fallback": "Limited-time offers",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Deals worth opening",
+      "icuDefaultMessage": "Limited-time offers",
       "id": "home.flashSales.cleanEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Deals worth opening",
+      "legacyEnglishTemplate": "Limited-time offers",
       "line": 828,
       "reason": ""
     },
     {
       "column": 22,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Flash Sales",
+      "fallback": "Today's deals",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Flash Sales",
+      "icuDefaultMessage": "Today's deals",
       "id": "home.flashSales.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Flash Sales",
+      "legacyEnglishTemplate": "Today's deals",
       "line": 829,
       "reason": ""
     },
     {
       "column": 28,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Current price-drop picks with less surrounding noise and faster paths into the product list.",
+      "fallback": "Current price drops and offers across the catalog.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Current price-drop picks with less surrounding noise and faster paths into the product list.",
+      "icuDefaultMessage": "Current price drops and offers across the catalog.",
       "id": "home.flashSales.cleanBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Current price-drop picks with less surrounding noise and faster paths into the product list.",
+      "legacyEnglishTemplate": "Current price drops and offers across the catalog.",
       "line": 830,
       "reason": ""
     },
@@ -33666,39 +33666,39 @@
     {
       "column": 24,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Popular right now",
+      "fallback": "Shopper favorites",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Popular right now",
+      "icuDefaultMessage": "Shopper favorites",
       "id": "home.trending.cleanEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Popular right now",
+      "legacyEnglishTemplate": "Shopper favorites",
       "line": 842,
       "reason": ""
     },
     {
       "column": 22,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Trending Items",
+      "fallback": "Trending now",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Trending Items",
+      "icuDefaultMessage": "Trending now",
       "id": "home.trending.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Trending Items",
+      "legacyEnglishTemplate": "Trending now",
       "line": 843,
       "reason": ""
     },
     {
       "column": 28,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.",
+      "fallback": "Popular products shoppers are viewing and buying right now.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.",
+      "icuDefaultMessage": "Popular products shoppers are viewing and buying right now.",
       "id": "home.trending.cleanBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.",
+      "legacyEnglishTemplate": "Popular products shoppers are viewing and buying right now.",
       "line": 844,
       "reason": ""
     },
@@ -33731,26 +33731,26 @@
     {
       "column": 22,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "New Arrivals",
+      "fallback": "New arrivals",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "New Arrivals",
+      "icuDefaultMessage": "New arrivals",
       "id": "home.arrivals.cleanTitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "New Arrivals",
+      "legacyEnglishTemplate": "New arrivals",
       "line": 856,
       "reason": ""
     },
     {
       "column": 28,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.",
+      "fallback": "The latest products added across the catalog.",
       "file": "app/src/pages/Home/index.jsx",
-      "icuDefaultMessage": "Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.",
+      "icuDefaultMessage": "The latest products added across the catalog.",
       "id": "home.arrivals.cleanBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.",
+      "legacyEnglishTemplate": "The latest products added across the catalog.",
       "line": 857,
       "reason": ""
     },
@@ -39899,39 +39899,39 @@
     {
       "column": 38,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Marketplace command deck",
+      "fallback": "Local marketplace",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Marketplace command deck",
+      "icuDefaultMessage": "Local marketplace",
       "id": "marketplace.hero.eyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Marketplace command deck",
+      "legacyEnglishTemplate": "Local marketplace",
       "line": 947,
       "reason": ""
     },
     {
       "column": 38,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Browse the local market with trust signals built in.",
+      "fallback": "Buy and sell with people near you.",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Browse the local market with trust signals built in.",
+      "icuDefaultMessage": "Buy and sell with people near you.",
       "id": "marketplace.hero.title",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Browse the local market with trust signals built in.",
+      "legacyEnglishTemplate": "Buy and sell with people near you.",
       "line": 950,
       "reason": ""
     },
     {
       "column": 38,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Aura Marketplace now behaves like a premium acquisition desk: sharper search, location-aware discovery, live demand hotspots, and seller safety cues that stay visible while you browse.",
+      "fallback": "Find great items from local sellers, check seller ratings, and pay with confidence through protected checkout.",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Aura Marketplace now behaves like a premium acquisition desk: sharper search, location-aware discovery, live demand hotspots, and seller safety cues that stay visible while you browse.",
+      "icuDefaultMessage": "Find great items from local sellers, check seller ratings, and pay with confidence through protected checkout.",
       "id": "marketplace.hero.body",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Aura Marketplace now behaves like a premium acquisition desk: sharper search, location-aware discovery, live demand hotspots, and seller safety cues that stay visible while you browse.",
+      "legacyEnglishTemplate": "Find great items from local sellers, check seller ratings, and pay with confidence through protected checkout.",
       "line": 953,
       "reason": ""
     },
@@ -39964,18 +39964,18 @@
     {
       "column": 57,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Detecting",
+      "fallback": "Locating...",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Detecting",
+      "icuDefaultMessage": "Locating...",
       "id": "marketplace.hero.detecting",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Detecting",
+      "legacyEnglishTemplate": "Locating...",
       "line": 985,
       "reason": ""
     },
     {
-      "column": 108,
+      "column": 110,
       "defaultMessageSource": "legacy-english-pack",
       "fallback": "Near me",
       "file": "app/src/pages/Marketplace/index.jsx",
@@ -40029,15 +40029,15 @@
     {
       "column": 42,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "{{category}} lane",
+      "fallback": "{{category}} listings",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "{category} lane",
+      "icuDefaultMessage": "{category} listings",
       "id": "marketplace.hero.categoryLane",
       "interpolationTokens": [
         "category"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "{{category}} lane",
+      "legacyEnglishTemplate": "{{category}} listings",
       "line": 1048,
       "reason": ""
     },
@@ -40059,52 +40059,52 @@
     {
       "column": 44,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Average safety",
+      "fallback": "Seller safety",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Average safety",
+      "icuDefaultMessage": "Seller safety",
       "id": "marketplace.hero.stats.averageSafety.label",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Average safety",
+      "legacyEnglishTemplate": "Seller safety",
       "line": 1058,
       "reason": ""
     },
     {
       "column": 45,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Composite marketplace trust score",
+      "fallback": "Average rating across local sellers",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Composite marketplace trust score",
+      "icuDefaultMessage": "Average rating across local sellers",
       "id": "marketplace.hero.stats.averageSafety.detail",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Composite marketplace trust score",
+      "legacyEnglishTemplate": "Average rating across local sellers",
       "line": 1060,
       "reason": ""
     },
     {
       "column": 44,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Escrow coverage",
+      "fallback": "Payment protection",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Escrow coverage",
+      "icuDefaultMessage": "Payment protection",
       "id": "marketplace.hero.stats.escrowCoverage.label",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Escrow coverage",
+      "legacyEnglishTemplate": "Payment protection",
       "line": 1065,
       "reason": ""
     },
     {
       "column": 45,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Listings with payment protection enabled",
+      "fallback": "Listings covered by protected checkout",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Listings with payment protection enabled",
+      "icuDefaultMessage": "Listings covered by protected checkout",
       "id": "marketplace.hero.stats.escrowCoverage.detail",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Listings with payment protection enabled",
+      "legacyEnglishTemplate": "Listings covered by protected checkout",
       "line": 1067,
       "reason": ""
     },
@@ -40124,13 +40124,13 @@
     {
       "column": 45,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Identity-cleared sellers in the current result set",
+      "fallback": "Sellers with verified identity",
       "file": "app/src/pages/Marketplace/index.jsx",
-      "icuDefaultMessage": "Identity-cleared sellers in the current result set",
+      "icuDefaultMessage": "Sellers with verified identity",
       "id": "marketplace.hero.stats.verifiedSellers.detail",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Identity-cleared sellers in the current result set",
+      "legacyEnglishTemplate": "Sellers with verified identity",
       "line": 1074,
       "reason": ""
     },
@@ -45165,30 +45165,30 @@
     {
       "column": 35,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Query: {{query}}",
+      "fallback": "Search: {{query}}",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Query: {query}",
+      "icuDefaultMessage": "Search: {query}",
       "id": "listing.signal.query",
       "interpolationTokens": [
         "query"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Query: {{query}}",
+      "legacyEnglishTemplate": "Search: {{query}}",
       "line": 306,
       "reason": ""
     },
     {
       "column": 20,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Lane: {{category}}",
+      "fallback": "Category: {{category}}",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Lane: {category}",
+      "icuDefaultMessage": "Category: {category}",
       "id": "listing.signal.lane",
       "interpolationTokens": [
         "category"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Lane: {{category}}",
+      "legacyEnglishTemplate": "Category: {{category}}",
       "line": 308,
       "reason": ""
     },
@@ -45297,13 +45297,13 @@
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Search desk",
+      "fallback": "Search results",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Search desk",
+      "icuDefaultMessage": "Search results",
       "id": "listing.searchEyebrow",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Search desk",
+      "legacyEnglishTemplate": "Search results",
       "line": 340,
       "reason": ""
     },
@@ -45325,41 +45325,41 @@
     {
       "column": 22,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Filtered from live catalog inventory",
+      "fallback": "Results filtered from the live catalog.",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Filtered from live catalog inventory",
+      "icuDefaultMessage": "Results filtered from the live catalog.",
       "id": "listing.filteredLiveCatalog",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Filtered from live catalog inventory",
+      "legacyEnglishTemplate": "Results filtered from the live catalog.",
       "line": 342,
       "reason": ""
     },
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Curated Collection",
+      "fallback": "Category picks",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Curated Collection",
+      "icuDefaultMessage": "Category picks",
       "id": "listing.curatedCollection",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Curated Collection",
+      "legacyEnglishTemplate": "Category picks",
       "line": 348,
       "reason": ""
     },
     {
       "column": 22,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "{{category}} picks sorted by live catalog signals, delivery, and price movement.",
+      "fallback": "{{category}}: top picks sorted by rating, popularity and price.",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "{category} picks sorted by live catalog signals, delivery, and price movement.",
+      "icuDefaultMessage": "{category}: top picks sorted by rating, popularity and price.",
       "id": "listing.categoryDeskBody",
       "interpolationTokens": [
         "category"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "{{category}} picks sorted by live catalog signals, delivery, and price movement.",
+      "legacyEnglishTemplate": "{{category}}: top picks sorted by rating, popularity and price.",
       "line": 350,
       "reason": ""
     },
@@ -45379,26 +45379,26 @@
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Aura Catalog",
+      "fallback": "All products",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Aura Catalog",
+      "icuDefaultMessage": "All products",
       "id": "listing.catalogTitleFull",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Aura Catalog",
+      "legacyEnglishTemplate": "All products",
       "line": 356,
       "reason": ""
     },
     {
       "column": 20,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Explore our full selection of premium products",
+      "fallback": "Browse every product in the catalog.",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Explore our full selection of premium products",
+      "icuDefaultMessage": "Browse every product in the catalog.",
       "id": "listing.catalogSubtitle",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Explore our full selection of premium products",
+      "legacyEnglishTemplate": "Browse every product in the catalog.",
       "line": 357,
       "reason": ""
     },
@@ -45418,28 +45418,28 @@
     {
       "column": 24,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Sync",
+      "fallback": "Loading",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Sync",
+      "icuDefaultMessage": "Loading",
       "id": "listing.statsLoading",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Sync",
+      "legacyEnglishTemplate": "Loading",
       "line": 364,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "of {{count}} items",
+      "fallback": "of {{count}} products",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "of {count} items",
+      "icuDefaultMessage": "of {count} products",
       "id": "listing.statsTotal",
       "interpolationTokens": [
         "count"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "of {{count}} items",
+      "legacyEnglishTemplate": "of {{count}} products",
       "line": 365,
       "reason": ""
     },
@@ -45472,39 +45472,39 @@
     {
       "column": 14,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Signals",
+      "fallback": "Active filters",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Signals",
+      "icuDefaultMessage": "Active filters",
       "id": "listing.statsSignals",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Signals",
+      "legacyEnglishTemplate": "Active filters",
       "line": 375,
       "reason": ""
     },
     {
       "column": 77,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Clean",
+      "fallback": "0",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Clean",
+      "icuDefaultMessage": "0",
       "id": "listing.statsClean",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Clean",
+      "legacyEnglishTemplate": "0",
       "line": 376,
       "reason": ""
     },
     {
       "column": 15,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "active filters",
+      "fallback": "applied",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "active filters",
+      "icuDefaultMessage": "applied",
       "id": "listing.statsSignalsBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "active filters",
+      "legacyEnglishTemplate": "applied",
       "line": 377,
       "reason": ""
     },
@@ -45641,29 +45641,29 @@
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Lane Expanded",
+      "fallback": "Showing similar results",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Lane Expanded",
+      "icuDefaultMessage": "Showing similar results",
       "id": "listing.laneExpanded",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Lane Expanded",
+      "legacyEnglishTemplate": "Showing similar results",
       "line": 757,
       "reason": ""
     },
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "{{requested}} has no direct inventory in the current provider snapshot. Showing {{fallback}} instead so this lane does not dead-end.",
+      "fallback": "{{requested}} has no listings right now. Showing {{fallback}} instead.",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "{requested} has no direct inventory in the current provider snapshot. Showing {fallback} instead so this lane does not dead-end.",
+      "icuDefaultMessage": "{requested} has no listings right now. Showing {fallback} instead.",
       "id": "listing.laneExpandedBody",
       "interpolationTokens": [
         "fallback",
         "requested"
       ],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "{{requested}} has no direct inventory in the current provider snapshot. Showing {{fallback}} instead so this lane does not dead-end.",
+      "legacyEnglishTemplate": "{{requested}} has no listings right now. Showing {{fallback}} instead.",
       "line": 760,
       "reason": ""
     },
@@ -45683,13 +45683,13 @@
     {
       "column": 20,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "Retry Loading",
+      "fallback": "Try again",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "Retry Loading",
+      "icuDefaultMessage": "Try again",
       "id": "listing.retryLoading",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "Retry Loading",
+      "legacyEnglishTemplate": "Try again",
       "line": 798,
       "reason": ""
     },
@@ -45722,13 +45722,13 @@
     {
       "column": 18,
       "defaultMessageSource": "legacy-english-pack",
-      "fallback": "The current scan parameters eliminate every item in this lane. Clear filters or broaden the search to reopen the catalog.",
+      "fallback": "Try clearing a filter or broadening your search to see more products.",
       "file": "app/src/pages/ProductListing/index.jsx",
-      "icuDefaultMessage": "The current scan parameters eliminate every item in this lane. Clear filters or broaden the search to reopen the catalog.",
+      "icuDefaultMessage": "Try clearing a filter or broadening your search to see more products.",
       "id": "listing.emptyBody",
       "interpolationTokens": [],
       "kind": "stable-ui-literal",
-      "legacyEnglishTemplate": "The current scan parameters eliminate every item in this lane. Clear filters or broaden the search to reopen the catalog.",
+      "legacyEnglishTemplate": "Try clearing a filter or broadening your search to see more products.",
       "line": 817,
       "reason": ""
     },
