@@ -8,7 +8,7 @@ The ICU migration promotes stable UI copy into reviewed catalogs without sending
 - Former raw review rows: 89469
 - Actionable grouped queue entries: 129
 - Actionable affected locale-message pairs: 1030
-- Native-review audit grouped entries: 4403
+- Native-review audit grouped entries: 4396
 - Native-review audit affected locale-message pairs: 88439
 - High-risk actionable entries: 49 (458 affected pairs)
 - Medium-risk actionable entries: 32 (257 affected pairs)
@@ -46,25 +46,25 @@ The ICU migration promotes stable UI copy into reviewed catalogs without sending
 
 Structurally valid legacy/foundation promotions are tracked separately because they need native linguistic signoff but do not block catalog integrity or English-leakage QA by themselves.
 
-- `bn`: 3291 grouped entries / 3681 affected pairs
-- `hi`: 3247 grouped entries / 3681 affected pairs
-- `te`: 4448 grouped entries / 4920 affected pairs
-- `mr`: 4453 grouped entries / 4924 affected pairs
-- `ur`: 3288 grouped entries / 3676 affected pairs
-- `gu`: 4448 grouped entries / 4922 affected pairs
-- `pa`: 4451 grouped entries / 4923 affected pairs
-- `ml`: 4448 grouped entries / 4925 affected pairs
-- `kn`: 4451 grouped entries / 4921 affected pairs
-- `or`: 4452 grouped entries / 4922 affected pairs
-- `as`: 4458 grouped entries / 4926 affected pairs
-- `sa`: 4463 grouped entries / 4923 affected pairs
-- `es`: 4431 grouped entries / 4898 affected pairs
-- `fr`: 4421 grouped entries / 4889 affected pairs
-- `de`: 4407 grouped entries / 4876 affected pairs
-- `ar`: 3248 grouped entries / 3682 affected pairs
-- `ja`: 4398 grouped entries / 4920 affected pairs
-- `pt`: 4427 grouped entries / 4907 affected pairs
-- `zh`: 4400 grouped entries / 4923 affected pairs
+- `bn`: 3295 grouped entries / 3681 affected pairs
+- `hi`: 3254 grouped entries / 3681 affected pairs
+- `te`: 4452 grouped entries / 4920 affected pairs
+- `mr`: 4457 grouped entries / 4924 affected pairs
+- `ur`: 3292 grouped entries / 3676 affected pairs
+- `gu`: 4452 grouped entries / 4922 affected pairs
+- `pa`: 4455 grouped entries / 4923 affected pairs
+- `ml`: 4452 grouped entries / 4925 affected pairs
+- `kn`: 4455 grouped entries / 4921 affected pairs
+- `or`: 4456 grouped entries / 4922 affected pairs
+- `as`: 4462 grouped entries / 4926 affected pairs
+- `sa`: 4467 grouped entries / 4923 affected pairs
+- `es`: 4438 grouped entries / 4898 affected pairs
+- `fr`: 4427 grouped entries / 4889 affected pairs
+- `de`: 4413 grouped entries / 4876 affected pairs
+- `ar`: 3255 grouped entries / 3682 affected pairs
+- `ja`: 4405 grouped entries / 4920 affected pairs
+- `pt`: 4433 grouped entries / 4907 affected pairs
+- `zh`: 4407 grouped entries / 4923 affected pairs
 
 ## Review Order
 
