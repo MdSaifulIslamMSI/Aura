@@ -64,12 +64,12 @@ const loadedValue = (overrides = {}) => ({
 describe('Cart page', () => {
   it('shows the hydration screen while loading an empty cart', () => {
     renderCart(loadedValue({ cartItems: [], isLoading: true }));
-    expect(screen.getByText(/Syncing your latest cart state/)).toBeInTheDocument();
+    expect(screen.getByText(/Loading your saved cart/)).toBeInTheDocument();
   });
 
   it('shows the empty state with a home link', () => {
     const { container } = renderCart(loadedValue({ cartItems: [] }));
-    expect(screen.getByText(/couldn't find any items/)).toBeInTheDocument();
+    expect(screen.getByText(/Browse the catalog and add something you like/)).toBeInTheDocument();
     expect(container.querySelector('a[href="/"]')).not.toBeNull();
   });
 
@@ -77,7 +77,7 @@ describe('Cart page', () => {
     renderCart(loadedValue());
     expect(screen.getByText('Aura Phone')).toBeInTheDocument();
     expect(screen.getByTestId('cart-recs')).toBeInTheDocument();
-    expect(screen.getByText(/Secure Encrypted Checkout/)).toBeInTheDocument();
+    expect(screen.getByText(/Secure Checkout/)).toBeInTheDocument();
   });
 
   it('adjusts quantities through the cart controls', () => {

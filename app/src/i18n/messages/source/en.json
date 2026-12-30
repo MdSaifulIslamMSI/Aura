@@ -6024,7 +6024,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.breadcrumb": {
-    "defaultMessage": "Shopping Bag",
+    "defaultMessage": "Cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.continueShopping": {
@@ -6040,19 +6040,19 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.emptyBody": {
-    "defaultMessage": "We couldn't find any items in your bag.",
+    "defaultMessage": "Browse the catalog and add something you like.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.emptyKicker": {
-    "defaultMessage": "Cart queue",
+    "defaultMessage": "Your cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.heroBody": {
-    "defaultMessage": "Review live inventory, delivery readiness, and final bag value before moving into the secure checkout rail.",
+    "defaultMessage": "Review your items, check delivery estimates, and continue to secure checkout when you're ready.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.heroKicker": {
-    "defaultMessage": "Checkout command center",
+    "defaultMessage": "Shopping cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.inStock": {
@@ -6080,15 +6080,15 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.loadingBody": {
-    "defaultMessage": "Syncing your latest cart state before we render the checkout view.",
+    "defaultMessage": "Loading your saved cart...",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.loadingKicker": {
-    "defaultMessage": "Live bag sync",
+    "defaultMessage": "Loading cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.loadingTitle": {
-    "defaultMessage": "Restoring Your Bag",
+    "defaultMessage": "Restoring your cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.lowStock": {
@@ -6112,11 +6112,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.reviewKicker": {
-    "defaultMessage": "Live bag review",
+    "defaultMessage": "Your items",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.reviewTitle": {
-    "defaultMessage": "Items from your AWS catalog session",
+    "defaultMessage": "Items in your cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.status.empty": {
@@ -6144,7 +6144,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.itemsQueued": {
-    "defaultMessage": "Queued",
+    "defaultMessage": "In cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.kicker": {
@@ -6156,7 +6156,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.netValue": {
-    "defaultMessage": "Net Value",
+    "defaultMessage": "Total",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.proceed": {
@@ -6180,7 +6180,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.secureCheckout": {
-    "defaultMessage": "Secure Encrypted Checkout",
+    "defaultMessage": "Secure Checkout",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.shipping": {
@@ -6196,7 +6196,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.title": {
-    "defaultMessage": "Transaction Summary",
+    "defaultMessage": "Order Summary",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.summary.unavailableWarning": {
@@ -6204,7 +6204,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "cart.title": {
-    "defaultMessage": "Your Bag",
+    "defaultMessage": "Your Cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "category.books": {
@@ -9444,7 +9444,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.minimumReviewVolume": {
-    "defaultMessage": "Minimum Review Volume",
+    "defaultMessage": "Minimum Reviews",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.noBrandMatches": {
@@ -9460,15 +9460,15 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.section.brand": {
-    "defaultMessage": "Brand Radar",
+    "defaultMessage": "Brand",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.section.category": {
-    "defaultMessage": "Category Matrix",
+    "defaultMessage": "Category",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.section.fulfillment": {
-    "defaultMessage": "Fulfillment Shield",
+    "defaultMessage": "Availability & delivery",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.section.price": {
@@ -9476,15 +9476,15 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.section.quality": {
-    "defaultMessage": "Quality Signals",
+    "defaultMessage": "Rating & reviews",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.subtitle": {
-    "defaultMessage": "Precision Controls For Product Intelligence",
+    "defaultMessage": "Refine results by price, brand, rating and delivery",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.title": {
-    "defaultMessage": "Filter Engine",
+    "defaultMessage": "Filters",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.upTo": {
@@ -9496,7 +9496,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.warrantyCoverageOnly": {
-    "defaultMessage": "Warranty Coverage Only",
+    "defaultMessage": "Warranty included",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "filters.warrantyOnly": {
@@ -9596,7 +9596,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.arrivals.cleanBody": {
-    "defaultMessage": "Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.",
+    "defaultMessage": "The latest products added across the catalog.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.arrivals.cleanEyebrow": {
@@ -9604,23 +9604,23 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.arrivals.cleanTitle": {
-    "defaultMessage": "New Arrivals",
+    "defaultMessage": "New arrivals",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.categories.cleanBody": {
-    "defaultMessage": "Use categories as the fastest way into focused product lists when you already know the lane you want.",
+    "defaultMessage": "Pick a category to jump straight to the products you're looking for.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.categories.cleanEyebrow": {
-    "defaultMessage": "Shop by category",
+    "defaultMessage": "Browse the catalog",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.categories.openLane": {
-    "defaultMessage": "Open lane",
+    "defaultMessage": "Browse",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.categories.title": {
-    "defaultMessage": "Move through the catalog without friction.",
+    "defaultMessage": "Shop by category",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.feedError.body": {
@@ -9636,31 +9636,31 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.flashSales.cleanBody": {
-    "defaultMessage": "Current price-drop picks with less surrounding noise and faster paths into the product list.",
+    "defaultMessage": "Current price drops and offers across the catalog.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.flashSales.cleanEyebrow": {
-    "defaultMessage": "Deals worth opening",
+    "defaultMessage": "Limited-time offers",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.flashSales.title": {
-    "defaultMessage": "Flash Sales",
+    "defaultMessage": "Today's deals",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.cleanBody": {
-    "defaultMessage": "Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.",
+    "defaultMessage": "Search quickly, jump into live deals, and move through categories with a simpler storefront.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.cleanDealsAction": {
-    "defaultMessage": "Shop deal desk",
+    "defaultMessage": "View deals",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.cleanEyebrow": {
-    "defaultMessage": "Aura Market Dispatch",
+    "defaultMessage": "Shop the marketplace",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.cleanMarketplaceAction": {
-    "defaultMessage": "Local marketplace",
+    "defaultMessage": "Open marketplace",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.cleanSearchAction": {
@@ -9668,51 +9668,51 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.cleanTitle": {
-    "defaultMessage": "A sharper storefront for product decisions that move.",
+    "defaultMessage": "Everything worth buying, without the noise.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickActionsLabel": {
-    "defaultMessage": "Quick shopping lanes",
+    "defaultMessage": "Quick links",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickDealsBody": {
-    "defaultMessage": "Go directly to high-signal discounts and top-rated picks when you already know what you want.",
+    "defaultMessage": "Browse the biggest current discounts in one place.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickDealsTitle": {
-    "defaultMessage": "Shop trusted deals",
+    "defaultMessage": "See today's deals",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickMarketplaceBody": {
-    "defaultMessage": "Switch into nearby listings and resale inventory when you want seller-aware browsing.",
+    "defaultMessage": "Buy from local sellers or list your own items for sale.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickMarketplaceTitle": {
-    "defaultMessage": "Browse local marketplace",
+    "defaultMessage": "Shop local sellers",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickSearchBody": {
-    "defaultMessage": "Jump straight into products, brands, and categories without wading through filler blocks first.",
+    "defaultMessage": "Jump straight into search when you know what you want.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.quickSearchTitle": {
-    "defaultMessage": "Start with search",
+    "defaultMessage": "Find something fast",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalCart": {
-    "defaultMessage": "Your intent",
+    "defaultMessage": "Your cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalCartBody": {
-    "defaultMessage": "cart and saved signals",
+    "defaultMessage": "items in cart or saved",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalDeals": {
-    "defaultMessage": "Deal desk",
+    "defaultMessage": "Deals",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalDealsBody": {
-    "defaultMessage": "price-drop picks",
+    "defaultMessage": "price drops",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalLive": {
@@ -9720,11 +9720,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalTrust": {
-    "defaultMessage": "Trust layer",
+    "defaultMessage": "Trusted catalog",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalTrustBody": {
-    "defaultMessage": "ratings, stock, delivery",
+    "defaultMessage": "ratings, stock and delivery",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.signalTrustValue": {
@@ -9736,7 +9736,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.stageEyebrow": {
-    "defaultMessage": "Live pick",
+    "defaultMessage": "Featured product",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.stageLabel": {
@@ -9752,91 +9752,91 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.hero.stageTitle": {
-    "defaultMessage": "Catalog signal board",
+    "defaultMessage": "Top picks for you",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.cartBody": {
-    "defaultMessage": "These picks reinforce what is already converting in your basket and shorten the next decision.",
+    "defaultMessage": "These picks pair well with what's already in your cart.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.cartEyebrow": {
-    "defaultMessage": "Cart Momentum",
+    "defaultMessage": "Based on your cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.cartTitle": {
-    "defaultMessage": "Keep building your {category} stack",
+    "defaultMessage": "More {category} picks for your cart",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.coldBody": {
-    "defaultMessage": "No personal signal yet, so this lane defaults to broad, high-trust discovery.",
+    "defaultMessage": "Highly rated products from across the catalog.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.coldEyebrow": {
-    "defaultMessage": "Cold Start Picks",
+    "defaultMessage": "Popular right now",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.coldTitle": {
-    "defaultMessage": "Start with high-confidence catalog winners",
+    "defaultMessage": "Top-rated picks to get you started",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.intentBody": {
-    "defaultMessage": "This lane is ranked from what you added, saved, viewed, and searched.",
+    "defaultMessage": "Based on what you've added, saved, viewed and searched.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.intentEyebrow": {
-    "defaultMessage": "Intent-Based Recommendations",
+    "defaultMessage": "Recommended for you",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.intentTitle": {
-    "defaultMessage": "Curated for Your Next Move",
+    "defaultMessage": "Picked for you",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.label": {
-    "defaultMessage": "AI Recommendations",
+    "defaultMessage": "Recommended for you",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.resumeBody": {
-    "defaultMessage": "These picks follow your recent product-detail visits so the session does not reset to zero.",
+    "defaultMessage": "Pick up where you left off based on the products you've viewed recently.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.resumeEyebrow": {
-    "defaultMessage": "Resume Discovery",
+    "defaultMessage": "Recently viewed",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.resumeTitle": {
-    "defaultMessage": "Continue where your product research left off",
+    "defaultMessage": "Continue where you left off",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.searchBody": {
-    "defaultMessage": "Your recent search behavior is steering this lane, even before you add anything to cart.",
+    "defaultMessage": "Popular matches related to your recent search.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.searchEyebrow": {
-    "defaultMessage": "Search Intent",
+    "defaultMessage": "Based on your search",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.searchTitle": {
-    "defaultMessage": "Results shaped around \"{query}\"",
+    "defaultMessage": "More like \"{query}\"",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.wishlistBody": {
-    "defaultMessage": "This lane expands the products you already marked as high intent.",
+    "defaultMessage": "More products from the categories you've been saving.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.wishlistEyebrow": {
-    "defaultMessage": "Wishlist Signal",
+    "defaultMessage": "From your wishlist",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.recommendations.wishlistTitle": {
-    "defaultMessage": "More from your {category} watchlist",
+    "defaultMessage": "More {category} picks from your wishlist",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.resume.cleanBody": {
-    "defaultMessage": "Pick up recent product research without restarting the session from scratch.",
+    "defaultMessage": "Products you've viewed recently, ready when you are.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.resume.cleanEyebrow": {
-    "defaultMessage": "Continue shopping",
+    "defaultMessage": "Recently viewed",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.resume.reset": {
@@ -9844,7 +9844,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.resume.title": {
-    "defaultMessage": "Resume Shopping",
+    "defaultMessage": "Pick up where you left off",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.section.empty": {
@@ -9852,15 +9852,15 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.trending.cleanBody": {
-    "defaultMessage": "High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.",
+    "defaultMessage": "Popular products shoppers are viewing and buying right now.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.trending.cleanEyebrow": {
-    "defaultMessage": "Popular right now",
+    "defaultMessage": "Shopper favorites",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "home.trending.title": {
-    "defaultMessage": "Trending Items",
+    "defaultMessage": "Trending now",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.catalogEyebrow": {
@@ -9868,19 +9868,19 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.catalogSubtitle": {
-    "defaultMessage": "Explore our full selection of premium products",
+    "defaultMessage": "Browse every product in the catalog.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.catalogTitleFull": {
-    "defaultMessage": "Aura Catalog",
+    "defaultMessage": "All products",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.categoryDeskBody": {
-    "defaultMessage": "{category} picks sorted by live catalog signals, delivery, and price movement.",
+    "defaultMessage": "{category}: top picks sorted by rating, popularity and price.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.curatedCollection": {
-    "defaultMessage": "Curated Collection",
+    "defaultMessage": "Category picks",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.displaying": {
@@ -9888,7 +9888,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.emptyBody": {
-    "defaultMessage": "The current scan parameters eliminate every item in this lane. Clear filters or broaden the search to reopen the catalog.",
+    "defaultMessage": "Try clearing a filter or broadening your search to see more products.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.emptyTitle": {
@@ -9896,7 +9896,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.filteredLiveCatalog": {
-    "defaultMessage": "Filtered from live catalog inventory",
+    "defaultMessage": "Results filtered from the live catalog.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.gridView": {
@@ -9912,11 +9912,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.laneExpanded": {
-    "defaultMessage": "Lane Expanded",
+    "defaultMessage": "Showing similar results",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.laneExpandedBody": {
-    "defaultMessage": "{requested} has no direct inventory in the current provider snapshot. Showing {fallback} instead so this lane does not dead-end.",
+    "defaultMessage": "{requested} has no listings right now. Showing {fallback} instead.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.listView": {
@@ -9952,11 +9952,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.retryLoading": {
-    "defaultMessage": "Retry Loading",
+    "defaultMessage": "Try again",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.searchEyebrow": {
-    "defaultMessage": "Search desk",
+    "defaultMessage": "Search results",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.signal.brands": {
@@ -9972,7 +9972,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.signal.lane": {
-    "defaultMessage": "Lane: {category}",
+    "defaultMessage": "Category: {category}",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.signal.price": {
@@ -9980,7 +9980,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.signal.query": {
-    "defaultMessage": "Query: {query}",
+    "defaultMessage": "Search: {query}",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.signal.rating": {
@@ -10020,11 +10020,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsClean": {
-    "defaultMessage": "Clean",
+    "defaultMessage": "0",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsLoading": {
-    "defaultMessage": "Sync",
+    "defaultMessage": "Loading",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsShowing": {
@@ -10032,11 +10032,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsSignals": {
-    "defaultMessage": "Signals",
+    "defaultMessage": "Active filters",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsSignalsBody": {
-    "defaultMessage": "active filters",
+    "defaultMessage": "applied",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsSort": {
@@ -10048,7 +10048,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listing.statsTotal": {
-    "defaultMessage": "of {count} items",
+    "defaultMessage": "of {count} products",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "listingDetail.action.chatWithSeller": {
@@ -11784,11 +11784,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.body": {
-    "defaultMessage": "Aura Marketplace now behaves like a premium acquisition desk: sharper search, location-aware discovery, live demand hotspots, and seller safety cues that stay visible while you browse.",
+    "defaultMessage": "Find great items from local sellers, check seller ratings, and pay with confidence through protected checkout.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.categoryLane": {
-    "defaultMessage": "{category} lane",
+    "defaultMessage": "{category} listings",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.cityPlaceholder": {
@@ -11796,11 +11796,11 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.detecting": {
-    "defaultMessage": "Detecting",
+    "defaultMessage": "Locating...",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.eyebrow": {
-    "defaultMessage": "Marketplace command deck",
+    "defaultMessage": "Local marketplace",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.liveListings": {
@@ -11828,23 +11828,23 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.stats.averageSafety.detail": {
-    "defaultMessage": "Composite marketplace trust score",
+    "defaultMessage": "Average rating across local sellers",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.stats.averageSafety.label": {
-    "defaultMessage": "Average safety",
+    "defaultMessage": "Seller safety",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.stats.escrowCoverage.detail": {
-    "defaultMessage": "Listings with payment protection enabled",
+    "defaultMessage": "Listings covered by protected checkout",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.stats.escrowCoverage.label": {
-    "defaultMessage": "Escrow coverage",
+    "defaultMessage": "Payment protection",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.stats.verifiedSellers.detail": {
-    "defaultMessage": "Identity-cleared sellers in the current result set",
+    "defaultMessage": "Sellers with verified identity",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.stats.verifiedSellers.label": {
@@ -11852,7 +11852,7 @@
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hero.title": {
-    "defaultMessage": "Browse the local market with trust signals built in.",
+    "defaultMessage": "Buy and sell with people near you.",
     "description": "Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory."
   },
   "marketplace.hotspot.demand": {

@@ -284,10 +284,10 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
         <div>
           <h2 className="listing-filter-engine__title">
             <ShieldCheck className="w-5 h-5 text-neo-cyan" />
-            {t('filters.title', {}, 'Filter Engine')}
+            {t('filters.title', {}, 'Filters')}
           </h2>
           <p className="listing-filter-engine__subtitle">
-            {t('filters.subtitle', {}, 'Precision Controls For Product Intelligence')}
+            {t('filters.subtitle', {}, 'Refine results by price, brand, rating and delivery')}
           </p>
         </div>
         <div className="listing-filter-engine__actions">
@@ -436,7 +436,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
           </div>
         </FilterSection>
 
-        <FilterSection id="category" title={t('filters.section.category', {}, 'Category Matrix')} icon={ListFilter}>
+        <FilterSection id="category" title={t('filters.section.category', {}, 'Category')} icon={ListFilter}>
           <div className="listing-filter-option-grid">
             {draft.availableCategories.map((entry) => {
               const active = draft.categories.includes(entry);
@@ -459,7 +459,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
           </div>
         </FilterSection>
 
-        <FilterSection id="brand" title={t('filters.section.brand', {}, 'Brand Radar')} icon={Search}>
+        <FilterSection id="brand" title={t('filters.section.brand', {}, 'Brand')} icon={Search}>
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -493,7 +493,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
           </div>
         </FilterSection>
 
-        <FilterSection id="quality" title={t('filters.section.quality', {}, 'Quality Signals')} icon={Star}>
+        <FilterSection id="quality" title={t('filters.section.quality', {}, 'Rating & reviews')} icon={Star}>
           <div className="space-y-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2">{t('filters.minimumRating', {}, 'Minimum Rating')}</p>
@@ -547,7 +547,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
             </div>
 
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2">{t('filters.minimumReviewVolume', {}, 'Minimum Review Volume')}</p>
+              <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2">{t('filters.minimumReviewVolume', {}, 'Minimum Reviews')}</p>
               <div className="listing-filter-option-grid listing-filter-option-grid--tight">
                 {REVIEW_OPTIONS.map((count) => (
                   <button
@@ -569,7 +569,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
           </div>
         </FilterSection>
 
-        <FilterSection id="fulfillment" title={t('filters.section.fulfillment', {}, 'Fulfillment Shield')} icon={Truck}>
+        <FilterSection id="fulfillment" title={t('filters.section.fulfillment', {}, 'Availability & delivery')} icon={Truck}>
           <div className="space-y-4">
             <div className="space-y-2">
               <label className="flex items-center gap-2.5 text-sm text-slate-300 hover:text-white">
@@ -580,7 +580,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
                   className="w-4 h-4 rounded border-white/25 bg-zinc-950/70 text-cyan-400 focus:ring-cyan-400"
                 />
                 <Box className="w-4 h-4 text-neo-cyan" />
-                {t('filters.inStockOnly', {}, 'In Stock Only')}
+                {t('filters.inStockOnly', {}, 'In stock only')}
               </label>
 
               <label className="flex items-center gap-2.5 text-sm text-slate-300 hover:text-white">
@@ -591,7 +591,7 @@ const Filters = ({ filters, onFilterChange, className, closeMobile }) => {
                   className="w-4 h-4 rounded border-white/25 bg-zinc-950/70 text-cyan-400 focus:ring-cyan-400"
                 />
                 <ShieldCheck className="w-4 h-4 text-neo-emerald" />
-                {t('filters.warrantyCoverageOnly', {}, 'Warranty Coverage Only')}
+                {t('filters.warrantyCoverageOnly', {}, 'Warranty included')}
               </label>
             </div>
 

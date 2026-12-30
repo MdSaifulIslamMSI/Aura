@@ -15,7 +15,8 @@ describe('buildRecommendationSignals', () => {
     const signals = buildRecommendationSignals();
     expect(signals.isColdStart).toBe(true);
     expect(signals.rankedCategories).toEqual([]);
-    expect(signals.eyebrow).toBe('Cold Start Picks');
+    expect(signals.eyebrow).toBe('Popular right now');
+    expect(signals.title).toBe('Top-rated picks to get you started');
     expect(signals.excludeIds.size).toBe(0);
   });
 
@@ -28,8 +29,8 @@ describe('buildRecommendationSignals', () => {
 
     expect(signals.rankedCategories).toEqual(['laptops', 'mobiles']);
     expect(signals.primaryCategory).toBe('laptops');
-    expect(signals.eyebrow).toBe('Cart Momentum');
-    expect(signals.title).toBe('Keep building your laptops stack');
+    expect(signals.eyebrow).toBe('Based on your cart');
+    expect(signals.title).toBe('More laptops picks for your cart');
     expect(signals.sourceLabels).toEqual(['cart momentum', 'wishlist signal', 'search intent']);
     expect(signals.isColdStart).toBe(false);
   });
@@ -38,14 +39,14 @@ describe('buildRecommendationSignals', () => {
     const signals = buildRecommendationSignals({
       wishlistItems: [{ id: 'w1', category: 'gaming' }],
     });
-    expect(signals.eyebrow).toBe('Wishlist Signal');
+    expect(signals.eyebrow).toBe('From your wishlist');
     expect(signals.primaryCategory).toBe('gaming');
   });
 
   it('switches to resume-discovery copy driven by recently viewed products', () => {
     pushRecentlyViewed({ id: 'r1', category: 'electronics' });
     const signals = buildRecommendationSignals();
-    expect(signals.eyebrow).toBe('Resume Discovery');
+    expect(signals.eyebrow).toBe('Recently viewed');
     expect(signals.recentItems).toHaveLength(1);
     expect(signals.sourceLabels).toEqual(['recent browsing']);
   });
@@ -53,8 +54,8 @@ describe('buildRecommendationSignals', () => {
   it('uses search intent copy when only search history exists', () => {
     setSearchHistory(['football shoes', 'cricket bat']);
     const signals = buildRecommendationSignals();
-    expect(signals.eyebrow).toBe('Search Intent');
-    expect(signals.title).toBe('Results shaped around "football shoes"');
+    expect(signals.eyebrow).toBe('Based on your search');
+    expect(signals.title).toBe('More like "football shoes"');
     expect(signals.recentQueries).toEqual(['football shoes', 'cricket bat']);
     expect(signals.rankedCategories).toEqual(['sports']);
   });

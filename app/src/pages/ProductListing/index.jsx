@@ -303,9 +303,9 @@ const ProductListing = () => {
   const activeScanSignals = useMemo(() => {
     const signals = [];
 
-    if (searchQuery) signals.push(t('listing.signal.query', { query: searchQuery }, `Query: ${searchQuery}`));
+    if (searchQuery) signals.push(t('listing.signal.query', { query: searchQuery }, `Search: ${searchQuery}`));
     if (effectiveCategorySlug) {
-      signals.push(t('listing.signal.lane', { category: localizedCategoryLabel }, `Lane: ${localizedCategoryLabel}`));
+      signals.push(t('listing.signal.lane', { category: localizedCategoryLabel }, `Category: ${localizedCategoryLabel}`));
     }
     if (filters.brands.length > 0) {
       signals.push(t('listing.signal.brands', { brands: filters.brands.join(', ') }, `Brands: ${filters.brands.join(', ')}`));
@@ -337,32 +337,32 @@ const ProductListing = () => {
   const listingHeader = useMemo(() => {
     if (searchQuery) {
       return {
-        eyebrow: t('listing.searchEyebrow', {}, 'Search desk'),
+        eyebrow: t('listing.searchEyebrow', {}, 'Search results'),
         title: t('listing.resultsForQuery', { query: searchQuery }, `Results for "${searchQuery}"`),
-        description: t('listing.filteredLiveCatalog', {}, 'Filtered from live catalog inventory'),
+        description: t('listing.filteredLiveCatalog', {}, 'Results filtered from the live catalog.'),
       };
     }
 
     if (effectiveCategorySlug) {
       return {
-        eyebrow: t('listing.curatedCollection', {}, 'Curated Collection'),
+        eyebrow: t('listing.curatedCollection', {}, 'Category picks'),
         title: localizedCategoryLabel,
-        description: t('listing.categoryDeskBody', { category: localizedCategoryLabel }, `${localizedCategoryLabel} picks sorted by live catalog signals, delivery, and price movement.`),
+        description: t('listing.categoryDeskBody', { category: localizedCategoryLabel }, `${localizedCategoryLabel}: top picks sorted by rating, popularity and price.`),
       };
     }
 
     return {
       eyebrow: t('listing.catalogEyebrow', {}, 'Full catalog'),
-      title: t('listing.catalogTitleFull', {}, 'Aura Catalog'),
-      description: t('listing.catalogSubtitle', {}, 'Explore our full selection of premium products'),
+      title: t('listing.catalogTitleFull', {}, 'All products'),
+      description: t('listing.catalogSubtitle', {}, 'Browse every product in the catalog.'),
     };
   }, [effectiveCategorySlug, localizedCategoryLabel, searchQuery, t]);
 
   const listingStats = useMemo(() => [
     {
       label: t('listing.statsShowing', {}, 'Showing'),
-      value: loading ? t('listing.statsLoading', {}, 'Sync') : `${products.length}`,
-      detail: t('listing.statsTotal', { count: totalProducts }, `of ${totalProducts} items`),
+      value: loading ? t('listing.statsLoading', {}, 'Loading') : `${products.length}`,
+      detail: t('listing.statsTotal', { count: totalProducts }, `of ${totalProducts} products`),
       icon: PackageCheck,
     },
     {
@@ -372,9 +372,9 @@ const ProductListing = () => {
       icon: BadgePercent,
     },
     {
-      label: t('listing.statsSignals', {}, 'Signals'),
-      value: activeScanSignals.length > 0 ? `${activeScanSignals.length}` : t('listing.statsClean', {}, 'Clean'),
-      detail: t('listing.statsSignalsBody', {}, 'active filters'),
+      label: t('listing.statsSignals', {}, 'Active filters'),
+      value: activeScanSignals.length > 0 ? `${activeScanSignals.length}` : t('listing.statsClean', {}, '0'),
+      detail: t('listing.statsSignalsBody', {}, 'applied'),
       icon: ShieldCheck,
     },
   ], [activeScanSignals.length, loading, products.length, sortBy, t, totalProducts]);
@@ -754,7 +754,7 @@ const ProductListing = () => {
           {laneFallback && (
             <div className="mb-6 rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-4">
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-amber-200">
-                {t('listing.laneExpanded', {}, 'Lane Expanded')}
+                {t('listing.laneExpanded', {}, 'Showing similar results')}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-amber-50/90">
                 {t(
@@ -763,7 +763,7 @@ const ProductListing = () => {
                     requested: laneFallback.requestedLabel,
                     fallback: laneFallback.fallbackLabel,
                   },
-                  `${laneFallback.requestedLabel} has no direct inventory in the current provider snapshot. Showing ${laneFallback.fallbackLabel} instead so this lane does not dead-end.`
+                  `${laneFallback.requestedLabel} has no listings right now. Showing ${laneFallback.fallbackLabel} instead.`
                 )}
               </p>
             </div>
@@ -795,7 +795,7 @@ const ProductListing = () => {
               ) : null}
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button className="btn-secondary" onClick={retryFetch}>
-                  {t('listing.retryLoading', {}, 'Retry Loading')}
+                  {t('listing.retryLoading', {}, 'Try again')}
                 </button>
                 <button className="btn-secondary" onClick={resetScanParameters}>
                   {t('filters.reset', {}, 'Reset filters')}
@@ -814,7 +814,7 @@ const ProductListing = () => {
                 {t('listing.emptyTitle', {}, 'No matching products')}
               </h3>
               <p className="text-slate-400 mb-4 max-w-md mx-auto">
-                {t('listing.emptyBody', {}, 'The current scan parameters eliminate every item in this lane. Clear filters or broaden the search to reopen the catalog.')}
+                {t('listing.emptyBody', {}, 'Try clearing a filter or broadening your search to see more products.')}
               </p>
               {activeScanSignals.length > 0 && (
                 <div className="mb-8 flex flex-wrap justify-center gap-2 px-6">

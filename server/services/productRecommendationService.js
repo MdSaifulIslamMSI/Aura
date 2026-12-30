@@ -49,29 +49,29 @@ const buildMetaFromSignals = ({ primaryCategory, hasCart, hasWishlist, hasRecent
     let description;
 
     if (hasCluster && primaryCategory) {
-        eyebrow = 'Interest Cluster Discovery';
-        title = `Expanding your ${formatCategoryLabel(primaryCategory)} world`;
-        description = 'Our Graph Clique solver identified a high-cohesion interest cluster in your history. These results are mathematically tuned to that cluster.';
+        eyebrow = 'Recommended for you';
+        title = `More ${formatCategoryLabel(primaryCategory)} picks for you`;
+        description = 'Based on what you have browsed, saved and searched.';
     } else if (hasCart && primaryCategory) {
-        eyebrow = 'Persistent Cart Momentum';
-        title = `Keep building your ${formatCategoryLabel(primaryCategory)} stack`;
-        description = 'Server-side recommendations are reinforcing what is already in your cart so the next decision stays fast.';
+        eyebrow = 'Based on your cart';
+        title = `More ${formatCategoryLabel(primaryCategory)} picks for your cart`;
+        description = "These picks pair well with what's already in your cart.";
     } else if (hasWishlist && primaryCategory) {
-        eyebrow = 'Wishlist Signal';
-        title = `More from your ${formatCategoryLabel(primaryCategory)} shortlist`;
-        description = 'Your stored wishlist is steering this lane, even when you switch devices.';
+        eyebrow = 'From your wishlist';
+        title = `More ${formatCategoryLabel(primaryCategory)} picks from your wishlist`;
+        description = "More products from the categories you've been saving.";
     } else if (hasRecent) {
-        eyebrow = 'Resume Discovery';
-        title = 'Continue where your product research left off';
-        description = 'This lane blends recent browsing with your saved account intent so discovery does not restart from zero.';
+        eyebrow = 'Recently viewed';
+        title = 'Continue where you left off';
+        description = "Pick up where you left off based on the products you've viewed recently.";
     } else if (hasSearch) {
-        eyebrow = 'Search Intent';
-        title = 'Results shaped around what you have been looking for';
-        description = 'Recent query intent is now blended with your account history instead of staying trapped in one browser session.';
+        eyebrow = 'Based on your search';
+        title = 'More like what you searched for';
+        description = 'Popular matches related to your recent search.';
     } else {
-        eyebrow = 'Account-Backed Picks';
-        title = 'High-confidence catalog picks';
-        description = 'No strong personal signal yet, so this lane defaults to broad, high-trust discovery from the live catalog.';
+        eyebrow = 'Popular right now';
+        title = 'Top-rated picks to get you started';
+        description = 'Highly rated products from across the catalog.';
     }
 
     return { eyebrow, title, description };

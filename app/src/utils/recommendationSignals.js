@@ -70,30 +70,30 @@ export const buildRecommendationSignals = ({ cartItems = [], wishlistItems = [] 
   const isColdStart = rankedCategories.length === 0 && recentQueries.length === 0;
   const primaryCategory = rankedCategories[0] || null;
 
-  let eyebrow = 'Intent-Based Recommendations';
-  let title = 'Curated for Your Next Move';
-  let description = 'This lane is ranked from what you added, saved, viewed, and searched.';
+  let eyebrow = 'Recommended for you';
+  let title = 'Picked for you';
+  let description = "Based on what you've added, saved, viewed and searched.";
 
   if (cartItems.length > 0 && primaryCategory) {
-    eyebrow = 'Cart Momentum';
-    title = `Keep building your ${primaryCategory.replace(/-/g, ' ')} stack`;
-    description = 'These picks reinforce what is already converting in your basket and shorten the next decision.';
+    eyebrow = 'Based on your cart';
+    title = `More ${primaryCategory.replace(/-/g, ' ')} picks for your cart`;
+    description = "These picks pair well with what's already in your cart.";
   } else if (wishlistItems.length > 0 && primaryCategory) {
-    eyebrow = 'Wishlist Signal';
-    title = `More from your ${primaryCategory.replace(/-/g, ' ')} watchlist`;
-    description = 'This lane expands the products you already marked as high intent.';
+    eyebrow = 'From your wishlist';
+    title = `More ${primaryCategory.replace(/-/g, ' ')} picks from your wishlist`;
+    description = "More products from the categories you've been saving.";
   } else if (recentItems.length > 0) {
-    eyebrow = 'Resume Discovery';
-    title = 'Continue where your product research left off';
-    description = 'These picks follow your recent product-detail visits so the session does not reset to zero.';
+    eyebrow = 'Recently viewed';
+    title = 'Continue where you left off';
+    description = "Pick up where you left off based on the products you've viewed recently.";
   } else if (recentQueries.length > 0) {
-    eyebrow = 'Search Intent';
-    title = `Results shaped around "${recentQueries[0]}"`;
-    description = 'Your recent search behavior is steering this lane, even before you add anything to cart.';
+    eyebrow = 'Based on your search';
+    title = `More like "${recentQueries[0]}"`;
+    description = 'Popular matches related to your recent search.';
   } else if (isColdStart) {
-    eyebrow = 'Cold Start Picks';
-    title = 'Start with high-confidence catalog winners';
-    description = 'No personal signal yet, so this lane defaults to broad, high-trust discovery.';
+    eyebrow = 'Popular right now';
+    title = 'Top-rated picks to get you started';
+    description = 'Highly rated products from across the catalog.';
   }
 
   return {

@@ -944,13 +944,13 @@ export default function Marketplace() {
                             <div>
                                 <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-[0.24em]" style={accentOutlineStyle}>
                                     <Sparkles className="h-4 w-4" />
-                                    {t('marketplace.hero.eyebrow', {}, 'Marketplace command deck')}
+                                    {t('marketplace.hero.eyebrow', {}, 'Local marketplace')}
                                 </div>
                                 <h1 className={cn('mt-5 max-w-3xl text-4xl font-black leading-[0.95] tracking-tight sm:text-5xl', isWhiteMode ? 'text-slate-950' : 'text-white')}>
-                                    {t('marketplace.hero.title', {}, 'Browse the local market with trust signals built in.')}
+                                    {t('marketplace.hero.title', {}, 'Buy and sell with people near you.')}
                                 </h1>
                                 <p className={cn('mt-4 max-w-3xl text-sm leading-7 sm:text-base', mutedTextClass)}>
-                                    {t('marketplace.hero.body', {}, 'Aura Marketplace now behaves like a premium acquisition desk: sharper search, location-aware discovery, live demand hotspots, and seller safety cues that stay visible while you browse.')}
+                                    {t('marketplace.hero.body', {}, 'Find great items from local sellers, check seller ratings, and pay with confidence through protected checkout.')}
                                 </p>
 
                                 <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
@@ -982,7 +982,7 @@ export default function Marketplace() {
                                         style={accentFillStyle}
                                     >
                                         {locatingCity ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-                                        {locatingCity ? t('marketplace.hero.detecting', {}, 'Detecting') : t('marketplace.hero.nearMe', {}, 'Near me')}
+                                        {locatingCity ? t('marketplace.hero.detecting', {}, 'Locating...') : t('marketplace.hero.nearMe', {}, 'Near me')}
                                     </button>
                                     <Link
                                         to="/sell"
@@ -1045,7 +1045,7 @@ export default function Marketplace() {
                                             : t('marketplace.hero.safetyOff', {}, 'Safety mode off')}
                                     </button>
                                     <span className={cn('rounded-full border px-4 py-2 text-xs font-semibold', chipClass)} style={sectionStyle}>
-                                        {t('marketplace.hero.categoryLane', { category: selectedCategory.label }, '{{category}} lane')}
+                                        {t('marketplace.hero.categoryLane', { category: selectedCategory.label }, '{{category}} listings')}
                                     </span>
                                     <span className={cn('rounded-full border px-4 py-2 text-xs font-semibold', chipClass)} style={sectionStyle}>
                                         {t('marketplace.hero.liveListings', { count: formatNumber(pagination.total || 0) }, '{{count}} live listings')}
@@ -1055,23 +1055,23 @@ export default function Marketplace() {
 
                             <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
                                 <StatCard
-                                    label={t('marketplace.hero.stats.averageSafety.label', {}, 'Average safety')}
+                                    label={t('marketplace.hero.stats.averageSafety.label', {}, 'Seller safety')}
                                     value={translatedSafetySummary.averageSafety || 0}
-                                    detail={t('marketplace.hero.stats.averageSafety.detail', {}, 'Composite marketplace trust score')}
+                                    detail={t('marketplace.hero.stats.averageSafety.detail', {}, 'Average rating across local sellers')}
                                     style={sectionStyle}
                                     isWhiteMode={isWhiteMode}
                                 />
                                 <StatCard
-                                    label={t('marketplace.hero.stats.escrowCoverage.label', {}, 'Escrow coverage')}
+                                    label={t('marketplace.hero.stats.escrowCoverage.label', {}, 'Payment protection')}
                                     value={`${translatedSafetySummary.escrowCoverage || 0}%`}
-                                    detail={t('marketplace.hero.stats.escrowCoverage.detail', {}, 'Listings with payment protection enabled')}
+                                    detail={t('marketplace.hero.stats.escrowCoverage.detail', {}, 'Listings covered by protected checkout')}
                                     style={sectionStyle}
                                     isWhiteMode={isWhiteMode}
                                 />
                                 <StatCard
                                     label={t('marketplace.hero.stats.verifiedSellers.label', {}, 'Verified sellers')}
                                     value={`${translatedSafetySummary.verifiedSellerRate || 0}%`}
-                                    detail={t('marketplace.hero.stats.verifiedSellers.detail', {}, 'Identity-cleared sellers in the current result set')}
+                                    detail={t('marketplace.hero.stats.verifiedSellers.detail', {}, 'Sellers with verified identity')}
                                     style={sectionStyle}
                                     isWhiteMode={isWhiteMode}
                                 />

@@ -89,7 +89,7 @@ describe('productRecommendationService', () => {
             },
         });
 
-        expect(result.eyebrow).toBe('Persistent Cart Momentum');
+        expect(result.eyebrow).toBe('Based on your cart');
         expect(result.primaryCategory).toBe('mobiles');
         expect(result.sourceLabels).toEqual(
             expect.arrayContaining(['persistent cart', 'recent browsing', 'search intent'])
@@ -112,7 +112,7 @@ describe('productRecommendationService', () => {
 
         expect(User.findById).not.toHaveBeenCalled();
         expect(Cart.findOne).not.toHaveBeenCalled();
-        expect(result.eyebrow).toBe('Account-Backed Picks');
+        expect(result.eyebrow).toBe('Popular right now');
         expect(result.products.map((product) => product.id)).toEqual([301]);
         expect(queryProducts).toHaveBeenCalledWith({ sort: 'rating', limit: 8 });
     });

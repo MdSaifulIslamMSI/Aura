@@ -270,30 +270,30 @@ const Home = () => {
   }, [recommendationSignals.primaryCategory, t]);
 
   const localizedRecommendationCopy = useMemo(() => {
-    let eyebrow = t('home.recommendations.intentEyebrow', {}, 'Intent-Based Recommendations');
-    let title = t('home.recommendations.intentTitle', {}, 'Curated for Your Next Move');
-    let description = t('home.recommendations.intentBody', {}, 'This lane is ranked from what you added, saved, viewed, and searched.');
+    let eyebrow = t('home.recommendations.intentEyebrow', {}, 'Recommended for you');
+    let title = t('home.recommendations.intentTitle', {}, 'Picked for you');
+    let description = t('home.recommendations.intentBody', {}, "Based on what you've added, saved, viewed and searched.");
 
     if (cartItems.length > 0 && localizedPrimaryCategory) {
-      eyebrow = t('home.recommendations.cartEyebrow', {}, 'Cart Momentum');
-      title = t('home.recommendations.cartTitle', { category: localizedPrimaryCategory }, 'Keep building your {{category}} stack');
-      description = t('home.recommendations.cartBody', {}, 'These picks reinforce what is already converting in your basket and shorten the next decision.');
+      eyebrow = t('home.recommendations.cartEyebrow', {}, 'Based on your cart');
+      title = t('home.recommendations.cartTitle', { category: localizedPrimaryCategory }, 'More {{category}} picks for your cart');
+      description = t('home.recommendations.cartBody', {}, "These picks pair well with what's already in your cart.");
     } else if (wishlistItems.length > 0 && localizedPrimaryCategory) {
-      eyebrow = t('home.recommendations.wishlistEyebrow', {}, 'Wishlist Signal');
-      title = t('home.recommendations.wishlistTitle', { category: localizedPrimaryCategory }, 'More from your {{category}} watchlist');
-      description = t('home.recommendations.wishlistBody', {}, 'This lane expands the products you already marked as high intent.');
+      eyebrow = t('home.recommendations.wishlistEyebrow', {}, 'From your wishlist');
+      title = t('home.recommendations.wishlistTitle', { category: localizedPrimaryCategory }, 'More {{category}} picks from your wishlist');
+      description = t('home.recommendations.wishlistBody', {}, "More products from the categories you've been saving.");
     } else if (recommendationSignals.recentItems.length > 0) {
-      eyebrow = t('home.recommendations.resumeEyebrow', {}, 'Resume Discovery');
-      title = t('home.recommendations.resumeTitle', {}, 'Continue where your product research left off');
-      description = t('home.recommendations.resumeBody', {}, 'These picks follow your recent product-detail visits so the session does not reset to zero.');
+      eyebrow = t('home.recommendations.resumeEyebrow', {}, 'Recently viewed');
+      title = t('home.recommendations.resumeTitle', {}, 'Continue where you left off');
+      description = t('home.recommendations.resumeBody', {}, "Pick up where you left off based on the products you've viewed recently.");
     } else if (recommendationSignals.recentQueries.length > 0) {
-      eyebrow = t('home.recommendations.searchEyebrow', {}, 'Search Intent');
-      title = t('home.recommendations.searchTitle', { query: recommendationSignals.recentQueries[0] }, 'Results shaped around "{{query}}"');
-      description = t('home.recommendations.searchBody', {}, 'Your recent search behavior is steering this lane, even before you add anything to cart.');
+      eyebrow = t('home.recommendations.searchEyebrow', {}, 'Based on your search');
+      title = t('home.recommendations.searchTitle', { query: recommendationSignals.recentQueries[0] }, 'More like "{{query}}"');
+      description = t('home.recommendations.searchBody', {}, 'Popular matches related to your recent search.');
     } else if (recommendationSignals.isColdStart) {
-      eyebrow = t('home.recommendations.coldEyebrow', {}, 'Cold Start Picks');
-      title = t('home.recommendations.coldTitle', {}, 'Start with high-confidence catalog winners');
-      description = t('home.recommendations.coldBody', {}, 'No personal signal yet, so this lane defaults to broad, high-trust discovery.');
+      eyebrow = t('home.recommendations.coldEyebrow', {}, 'Popular right now');
+      title = t('home.recommendations.coldTitle', {}, 'Top-rated picks to get you started');
+      description = t('home.recommendations.coldBody', {}, 'Highly rated products from across the catalog.');
     }
 
     return {
@@ -432,20 +432,20 @@ const Home = () => {
 
   const heroQuickActions = useMemo(() => [
     {
-      title: t('home.hero.quickSearchTitle', {}, 'Start with search'),
-      detail: t('home.hero.quickSearchBody', {}, 'Jump straight into products, brands, and categories without wading through filler blocks first.'),
+      title: t('home.hero.quickSearchTitle', {}, 'Find something fast'),
+      detail: t('home.hero.quickSearchBody', {}, 'Jump straight into search when you know what you want.'),
       path: '/search',
       icon: Search,
     },
     {
-      title: t('home.hero.quickDealsTitle', {}, 'Shop trusted deals'),
-      detail: t('home.hero.quickDealsBody', {}, 'Go directly to high-signal discounts and top-rated picks when you already know what you want.'),
+      title: t('home.hero.quickDealsTitle', {}, "See today's deals"),
+      detail: t('home.hero.quickDealsBody', {}, 'Browse the biggest current discounts in one place.'),
       path: '/deals',
       icon: ShieldCheck,
     },
     {
-      title: t('home.hero.quickMarketplaceTitle', {}, 'Browse local marketplace'),
-      detail: t('home.hero.quickMarketplaceBody', {}, 'Switch into nearby listings and resale inventory when you want seller-aware browsing.'),
+      title: t('home.hero.quickMarketplaceTitle', {}, 'Shop local sellers'),
+      detail: t('home.hero.quickMarketplaceBody', {}, 'Buy from local sellers or list your own items for sale.'),
       path: '/marketplace',
       icon: Store,
     },
@@ -480,21 +480,21 @@ const Home = () => {
 
   const heroSignals = useMemo(() => [
     {
-      label: t('home.hero.signalDeals', {}, 'Deal desk'),
+      label: t('home.hero.signalDeals', {}, 'Deals'),
       value: loading ? t('home.hero.signalLive', {}, 'Live') : `${dealsOfTheDay.length}+`,
-      detail: t('home.hero.signalDealsBody', {}, 'price-drop picks'),
+      detail: t('home.hero.signalDealsBody', {}, 'price drops'),
       icon: BadgePercent,
     },
     {
-      label: t('home.hero.signalTrust', {}, 'Trust layer'),
+      label: t('home.hero.signalTrust', {}, 'Trusted catalog'),
       value: t('home.hero.signalTrustValue', {}, 'Verified'),
-      detail: t('home.hero.signalTrustBody', {}, 'ratings, stock, delivery'),
+      detail: t('home.hero.signalTrustBody', {}, 'ratings, stock and delivery'),
       icon: ShieldCheck,
     },
     {
-      label: t('home.hero.signalCart', {}, 'Your intent'),
+      label: t('home.hero.signalCart', {}, 'Your cart'),
       value: `${cartItems.length + wishlistItems.length}`,
-      detail: t('home.hero.signalCartBody', {}, 'cart and saved signals'),
+      detail: t('home.hero.signalCartBody', {}, 'items in cart or saved'),
       icon: ShoppingBag,
     },
   ], [cartItems.length, dealsOfTheDay.length, loading, t, wishlistItems.length]);
@@ -598,13 +598,13 @@ const Home = () => {
             <section className="aura-home-hero-copy">
               <div className="premium-eyebrow mb-4">
                 <Sparkles className="h-3.5 w-3.5" />
-                {t('home.hero.cleanEyebrow', {}, 'Aura Market Dispatch')}
+                {t('home.hero.cleanEyebrow', {}, 'Shop the marketplace')}
               </div>
               <h1 className={cn('max-w-4xl pb-2 text-4xl font-black leading-[0.96] tracking-tight md:text-5xl xl:text-6xl', titleClass)}>
-                {t('home.hero.cleanTitle', {}, 'A sharper storefront for product decisions that move.')}
+                {t('home.hero.cleanTitle', {}, 'Everything worth buying, without the noise.')}
               </h1>
               <p className={cn('mt-4 max-w-2xl text-sm leading-7 md:text-base', mutedTextClass)}>
-                {t('home.hero.cleanBody', {}, 'Browse a calmer commerce desk where deals, trusted inventory, and local marketplace lanes stay close to the products themselves.')}
+                {t('home.hero.cleanBody', {}, 'Search quickly, jump into live deals, and move through categories with a simpler storefront.')}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link to="/search" className="btn-primary inline-flex items-center gap-2" style={accentFillStyle}>
@@ -612,10 +612,10 @@ const Home = () => {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link to="/deals" className="btn-secondary inline-flex items-center gap-2">
-                  {t('home.hero.cleanDealsAction', {}, 'Shop deal desk')}
+                  {t('home.hero.cleanDealsAction', {}, 'View deals')}
                 </Link>
                 <Link to="/marketplace" className="btn-secondary inline-flex items-center gap-2">
-                  {t('home.hero.cleanMarketplaceAction', {}, 'Local marketplace')}
+                  {t('home.hero.cleanMarketplaceAction', {}, 'Open marketplace')}
                 </Link>
               </div>
               <div className="aura-home-signal-grid mt-7">
@@ -638,9 +638,9 @@ const Home = () => {
             <aside className="aura-home-product-stage" aria-label={t('home.hero.stageLabel', {}, 'Featured products')}>
               <div className="aura-home-stage-header">
                 <div>
-                  <div className="premium-kicker">{t('home.hero.stageEyebrow', {}, 'Live pick')}</div>
+                  <div className="premium-kicker">{t('home.hero.stageEyebrow', {}, 'Featured product')}</div>
                   <h2 className={cn('mt-2 text-2xl font-black tracking-tight', titleClass)}>
-                    {heroSpotlight?.displayTitle || heroSpotlight?.title || t('home.hero.stageTitle', {}, 'Catalog signal board')}
+                    {heroSpotlight?.displayTitle || heroSpotlight?.title || t('home.hero.stageTitle', {}, 'Top picks for you')}
                   </h2>
                 </div>
                 <span className="aura-home-stage-pill">
@@ -657,7 +657,7 @@ const Home = () => {
                   {heroSpotlight?.image ? (
                     <img
                       src={heroSpotlight.image}
-                      alt={heroSpotlight.displayTitle || heroSpotlight.title || t('home.hero.stageTitle', {}, 'Catalog signal board')}
+                      alt={heroSpotlight.displayTitle || heroSpotlight.title || t('home.hero.stageTitle', {}, 'Top picks for you')}
                       loading="eager"
                       decoding="async"
                     />
@@ -700,7 +700,7 @@ const Home = () => {
             </aside>
           </div>
 
-          <section className="aura-home-action-ribbon" aria-label={t('home.hero.quickActionsLabel', {}, 'Quick shopping lanes')}>
+          <section className="aura-home-action-ribbon" aria-label={t('home.hero.quickActionsLabel', {}, 'Quick links')}>
             {heroQuickActions.map((item) => {
               const Icon = item.icon;
               return (
@@ -728,11 +728,11 @@ const Home = () => {
           <section className="aura-category-shelf premium-grid-backdrop p-5 lg:p-6" style={heroStyle}>
             <div className="mb-5 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <div className="premium-kicker">{t('home.categories.cleanEyebrow', {}, 'Shop by category')}</div>
-                <h2 className={cn('mt-2 text-2xl font-black md:text-3xl', titleClass)}>{t('home.categories.title', {}, 'Move through the catalog without friction.')}</h2>
+                <div className="premium-kicker">{t('home.categories.cleanEyebrow', {}, 'Browse the catalog')}</div>
+                <h2 className={cn('mt-2 text-2xl font-black md:text-3xl', titleClass)}>{t('home.categories.title', {}, 'Shop by category')}</h2>
               </div>
               <p className={cn('max-w-xl text-sm', mutedTextClass)}>
-                {t('home.categories.cleanBody', {}, 'Use categories as the fastest way into focused product lists when you already know the lane you want.')}
+                {t('home.categories.cleanBody', {}, "Pick a category to jump straight to the products you're looking for.")}
               </p>
             </div>
             <nav className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
@@ -753,7 +753,7 @@ const Home = () => {
                     <category.icon className="h-6 w-6" />
                   </div>
                   <div className={cn('text-sm font-bold', titleClass)}>{category.name}</div>
-                  <div className={cn('mt-1 text-xs', subtleTextClass)}>{t('home.categories.openLane', {}, 'Open lane')}</div>
+                  <div className={cn('mt-1 text-xs', subtleTextClass)}>{t('home.categories.openLane', {}, 'Browse')}</div>
                 </Link>
               ))}
             </nav>
@@ -762,11 +762,11 @@ const Home = () => {
 
         {shouldShowResumeSection ? (
           <RevealOnScroll anchorId="home-resume" anchorLabel={t('home.anchor.resume', {}, 'Resume Shopping')} delay={40}>
-            <SectionErrorBoundary label={t('home.resume.title', {}, 'Resume Shopping')}>
+            <SectionErrorBoundary label={t('home.resume.title', {}, 'Pick up where you left off')}>
               <ProductSection
-                eyebrow={t('home.resume.cleanEyebrow', {}, 'Continue shopping')}
-                title={t('home.resume.title', {}, 'Resume Shopping')}
-                description={t('home.resume.cleanBody', {}, 'Pick up recent product research without restarting the session from scratch.')}
+                eyebrow={t('home.resume.cleanEyebrow', {}, 'Recently viewed')}
+                title={t('home.resume.title', {}, 'Pick up where you left off')}
+                description={t('home.resume.cleanBody', {}, "Products you've viewed recently, ready when you are.")}
                 link="/search"
                 actionLabel={resumeProducts.length > 0 ? t('home.resume.reset', {}, 'Reset history') : t('home.action.explore', {}, 'Explore')}
                 onAction={resumeProducts.length > 0 ? () => {
@@ -782,13 +782,13 @@ const Home = () => {
 
         {shouldShowRecommendationSection ? (
           <RevealOnScroll anchorId="home-recommendations" anchorLabel={t('home.anchor.recommendations', {}, 'Recommendations')} delay={50}>
-            <SectionErrorBoundary label={t('home.recommendations.label', {}, 'AI Recommendations')}>
+            <SectionErrorBoundary label={t('home.recommendations.label', {}, 'Recommended for you')}>
               <ProductSection
                 eyebrow={recommendationCopy?.eyebrow || localizedRecommendationCopy.eyebrow}
                 title={recommendationCopy?.title || localizedRecommendationCopy.title}
                 description={recommendationCopy?.description || localizedRecommendationCopy.description}
                 link={(recommendationCopy?.primaryCategory || localizedRecommendationCopy.primaryCategory) ? `/category/${recommendationCopy?.primaryCategory || localizedRecommendationCopy.primaryCategory}` : '/search'}
-                actionLabel={(recommendationCopy?.primaryCategory || localizedRecommendationCopy.primaryCategory) ? t('home.categories.openLane', {}, 'Open lane') : t('home.action.explore', {}, 'Explore')}
+                actionLabel={(recommendationCopy?.primaryCategory || localizedRecommendationCopy.primaryCategory) ? t('home.categories.openLane', {}, 'Browse') : t('home.action.explore', {}, 'Explore')}
                 products={recommendedProducts}
                 isLoading={recommendationsLoading}
               />
@@ -825,9 +825,9 @@ const Home = () => {
         {shouldShowDealsSection ? (
           <RevealOnScroll anchorId="home-flash-sales" anchorLabel={t('home.anchor.flashSales', {}, 'Flash Sales')} delay={60}>
             <ProductSection
-              eyebrow={t('home.flashSales.cleanEyebrow', {}, 'Deals worth opening')}
-              title={t('home.flashSales.title', {}, 'Flash Sales')}
-              description={t('home.flashSales.cleanBody', {}, 'Current price-drop picks with less surrounding noise and faster paths into the product list.')}
+              eyebrow={t('home.flashSales.cleanEyebrow', {}, 'Limited-time offers')}
+              title={t('home.flashSales.title', {}, "Today's deals")}
+              description={t('home.flashSales.cleanBody', {}, 'Current price drops and offers across the catalog.')}
               link="/deals"
               products={dealsOfTheDay}
               isLoading={loading}
@@ -839,9 +839,9 @@ const Home = () => {
         {shouldShowTrendingSection ? (
           <RevealOnScroll anchorId="home-trending" anchorLabel={t('home.anchor.trending', {}, 'Trending Items')} delay={110}>
             <ProductSection
-              eyebrow={t('home.trending.cleanEyebrow', {}, 'Popular right now')}
-              title={t('home.trending.title', {}, 'Trending Items')}
-              description={t('home.trending.cleanBody', {}, 'High-rating products surfaced in a cleaner shelf so the strongest signals stand out immediately.')}
+              eyebrow={t('home.trending.cleanEyebrow', {}, 'Shopper favorites')}
+              title={t('home.trending.title', {}, 'Trending now')}
+              description={t('home.trending.cleanBody', {}, 'Popular products shoppers are viewing and buying right now.')}
               link="/trending"
               products={trendingProducts}
               isLoading={loading}
@@ -853,8 +853,8 @@ const Home = () => {
           <RevealOnScroll anchorId="home-new-arrivals" anchorLabel={t('home.anchor.newArrivals', {}, 'New Arrivals')} delay={150}>
             <ProductSection
               eyebrow={t('home.arrivals.cleanEyebrow', {}, 'Just added')}
-              title={t('home.arrivals.cleanTitle', {}, 'New Arrivals')}
-              description={t('home.arrivals.cleanBody', {}, 'Freshly indexed products gathered into one shelf instead of being buried under another marketing panel.')}
+              title={t('home.arrivals.cleanTitle', {}, 'New arrivals')}
+              description={t('home.arrivals.cleanBody', {}, 'The latest products added across the catalog.')}
               link="/new-arrivals"
               products={newArrivals}
               isLoading={loading}
