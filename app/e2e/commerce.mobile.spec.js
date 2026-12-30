@@ -36,7 +36,7 @@ test.describe('Mobile Commerce Parity', () => {
         }, 'aura_cart_guest_v2')).toBe(1);
 
         await page.goto('/cart');
-        await expect(page.getByRole('heading', { name: /your cart/i })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /^your cart$/i })).toBeVisible();
         await expect(page.getByText(wishlistItem.title)).toBeVisible();
     });
 
@@ -57,7 +57,7 @@ test.describe('Mobile Commerce Parity', () => {
         await expect(page.getByRole('link', { name: /cart \(2\)/i })).toBeVisible();
 
         await page.goto('/cart');
-        await expect(page.getByRole('heading', { name: /your cart/i })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /^your cart$/i })).toBeVisible();
         await expect(page.getByText(cartItem.title)).toBeVisible();
 
         const increaseQuantity = page.getByRole('button', {
