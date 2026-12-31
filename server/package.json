@@ -78,9 +78,9 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@aws-sdk/client-kms": "^3.1194.0",
-    "@aws-sdk/client-s3": "^3.1194.0",
-    "@aws-sdk/client-ssm": "^3.1194.0",
+    "@aws-sdk/client-kms": "^3.1196.0",
+    "@aws-sdk/client-s3": "^3.1196.0",
+    "@aws-sdk/client-ssm": "^3.1196.0",
     "@sentry/node": "^10.74.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "bcryptjs": "^3.0.3",
@@ -112,7 +112,7 @@
     "zod": "^4.6.2"
   },
   "optionalDependencies": {
-    "dd-trace": "^6.31.0"
+    "dd-trace": "^6.32.0"
   },
   "overrides": {
     "@google-cloud/firestore": "^9.4.1",
