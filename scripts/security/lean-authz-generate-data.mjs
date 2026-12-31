@@ -4,7 +4,7 @@
 // policy table, role-permission map, and privileged-approval list the server
 // evaluates at runtime. Run after changing those server modules.
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -61,7 +61,12 @@ const check = process.argv.includes('--check');
 mkdirSync(leanDir, { recursive: true });
 let drifted = false;
 for (const [file, content] of outputs) {
-    const current = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    let current = null;
+    try {
+        current = readFileSync(file, 'utf8');
+    } catch (error) {
+        if (error?.code !== 'ENOENT') throw error;
+    }
     if (current === content) continue;
     if (check) {
         drifted = true;

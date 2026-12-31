@@ -73,15 +73,20 @@ if (shardArgs.includes('--dry-run')) {
 
 console.log(`[run-test-tier] ${surface}/${tier}${shardLabel}: ${testFiles.length} suites`);
 
-// Spawn Jest's CLI through the Bun runtime that is executing this script,
-// matching the server package's `NODE_ENV=test jest` script without a shell.
+// Spawn Jest's CLI through the Bun runtime that is executing this script by
+// default. AURA_TEST_RUNTIME=node selects Node instead (the PQC runtime tier
+// needs Node 24.7+ native ML-KEM/SLH-DSA crypto that Bun 1.5.0 does not expose).
 const jestBin = path.join(serverDir, 'node_modules', 'jest', 'bin', 'jest.js');
 if (!fs.existsSync(jestBin)) {
     fail(`Jest CLI not found at ${jestBin}. Run bun install in ${serverDir}.`);
 }
 
+const nodeCommand = process.platform === 'win32' ? 'node.exe' : 'node';
 const bunCommand = process.versions.bun ? process.execPath : (process.platform === 'win32' ? 'bun.exe' : 'bun');
-const result = spawnSync(bunCommand, [jestBin, ...jestArgs], {
+const jestRuntime = process.env.AURA_TEST_RUNTIME === 'node'
+    ? (process.versions.bun ? nodeCommand : process.execPath)
+    : bunCommand;
+const result = spawnSync(jestRuntime, [jestBin, ...jestArgs], {
     stdio: 'inherit',
     cwd: serverDir,
     env: { ...process.env, NODE_ENV: 'test' },

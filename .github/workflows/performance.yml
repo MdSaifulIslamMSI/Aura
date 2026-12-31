@@ -48,11 +48,11 @@ jobs:
       - name: Local performance services check
         run: bun run perf:local
 
-      - name: Lint if present
-        run: bun run lint --if-present
+      - name: Lint
+        run: bun run lint
 
-      - name: Typecheck if present
-        run: bun run typecheck --if-present
+      - name: Typecheck
+        run: bun run typecheck
 
       - name: Cache safety tests
         run: bun scripts/run-test-tier.cjs server performance-cache --forceExit

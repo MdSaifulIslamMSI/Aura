@@ -20,7 +20,9 @@ module.exports = {
     },
     setupFilesAfterEnv: ['./tests/setup.js'],
     testMatch: ['**/*.test.js'],
-    coverageProvider: 'v8',
+    // Bun 1.5.0's Jest VM does not support V8 precise coverage
+    // (collect-v8-coverage fails with "Precise coverage has not been started").
+    coverageProvider: 'babel',
     collectCoverageFrom: [
         'controllers/**/*.js',
         'services/**/*.js',

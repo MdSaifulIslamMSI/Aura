@@ -117,7 +117,7 @@
   "overrides": {
     "@google-cloud/firestore": "^9.4.1",
     "@google-cloud/firestore-api": "^0.8.1",
-    "@isaacs/nonrecursive-glob-match": "1.0.3",
+    "@isaacs/nonrecursive-glob-match": "^1.1.11",
     "@tootallnate/once": "^3.0.1",
     "axios": "^1.22.0",
     "brace-expansion": "^5.0.12",

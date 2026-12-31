@@ -5,10 +5,6 @@ const { deriveAes256GcmKey, safeCompareBase64Url } = require('./cryptoKdf');
 const OTP_FLOW_TTL_SECONDS = 5 * 60;
 const OTP_FLOW_TOKEN_VERSION = 'v1';
 const OTP_FLOW_TOKEN_KEY_CONTEXT = 'otp.flow.token.payload';
-// Frozen legacy key context string. Kept as a named constant purely so the
-// pre-HKDF derivation is documented next to the new one; the legacy key itself
-// is a literal sha256 over this string (see deriveLegacyEncryptionKey).
-const OTP_FLOW_TOKEN_LEGACY_CONTEXT = 'aura-otp-flow-token';
 const OTP_FLOW_TOKEN_ALGORITHM = 'aes-256-gcm';
 const DEFAULT_NEXT_STEP_BY_PURPOSE = {
     login: 'auth-sync',
@@ -54,15 +50,6 @@ const deriveEncryptionKey = () => deriveAes256GcmKey({
     context: OTP_FLOW_TOKEN_KEY_CONTEXT,
 });
 
-// Frozen: reproduces the pre-HKDF `sha256(secret:aura-otp-flow-token)` derivation
-// exactly, so tokens issued before this change still decrypt. HKDF with a
-// different context would NOT reproduce this value — it must stay a literal
-// SHA-256 over the old context string. Tokens live 5 minutes, so this path only
-// needs to survive one deploy.
-const deriveLegacyEncryptionKey = () => crypto.createHash('sha256')
-    .update(`${getSecret()}:${OTP_FLOW_TOKEN_LEGACY_CONTEXT}`)
-    .digest();
-
 const encryptPayload = (payload) => {
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv(OTP_FLOW_TOKEN_ALGORITHM, deriveEncryptionKey(), iv, { authTagLength: 16 });
@@ -91,12 +78,9 @@ const decryptPayload = (encodedPayload) => {
     try {
         return decryptPayloadWithKey(encodedPayload, deriveEncryptionKey());
     } catch {
-        // Fall through to the frozen legacy derivation.
-    }
-
-    try {
-        return decryptPayloadWithKey(encodedPayload, deriveLegacyEncryptionKey());
-    } catch {
+        // The pre-HKDF sha256 fallback was retired on 2026-12-31: tokens live
+        // only 5 minutes, so no token sealed before the HKDF migration can
+        // still be valid.
         throw createInvalidTokenError();
     }
 };

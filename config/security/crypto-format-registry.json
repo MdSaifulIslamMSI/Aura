@@ -122,14 +122,12 @@
     {
       "id": "kdf.sha256.otp-flow-token.legacy",
       "purpose": "OTP flow tokens issued before the HKDF migration",
-      "status": "LEGACY_READ",
+      "status": "RETIRED",
       "kdf": "single-round SHA-256 (no extract step, no salt, no work factor)",
       "params": { "construction": "sha256(<secret> + ':aura-otp-flow-token')" },
       "implementation": "server/utils/otpFlowToken.js",
       "evidence": "server/utils/otpFlowToken.js",
-      "retireAfter": "2026-12-31",
-      "migrationTrigger": "decryptPayload tries HKDF first and falls back to this derivation. Tokens live 5 minutes, so this is already unreachable for any token issued after the migration deployed. Delete once one TTL has elapsed in every environment.",
-      "notes": "The version tag OTP_FLOW_TOKEN_VERSION is still 'v1' but is a label, not a key selector; new tokens are encrypted with HKDF via deriveEncryptionKey."
+      "notes": "Migration complete 2026-12-31. The HKDF path shipped in #620 on 2026-10-09 and tokens live only 5 minutes (OTP_FLOW_TTL_SECONDS = 300), so no pre-HKDF token can still be valid. The legacy sha256 fallback and deriveLegacyEncryptionKey were deleted from server/utils/otpFlowToken.js; decryptPayload now accepts only the HKDF-derived key. The version tag OTP_FLOW_TOKEN_VERSION remains 'v1' as a label, not a key selector. Tombstone: do not reintroduce the pre-HKDF derivation."
     },
     {
       "id": "hmac.recovery-code.legacy",
