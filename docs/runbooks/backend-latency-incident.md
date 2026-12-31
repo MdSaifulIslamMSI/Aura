@@ -10,11 +10,11 @@
 ## Immediate Checks
 
 ```sh
-npm run smoke:env-contract
-npm run sre:synthetic:staging
-npm run sre:latency:staging
-npm run aws:observability:guard
-npm run release:rollback-ready
+bun run smoke:env-contract
+bun run sre:synthetic:staging
+bun run sre:latency:staging
+bun run aws:observability:guard
+bun run release:rollback-ready
 ```
 
 Check logs for:
@@ -56,12 +56,12 @@ Rollback when:
 After fix or rollback:
 
 ```sh
-npm run smoke:staging
-npm run smoke:staging:frontend
-npm run smoke:env-contract
-npm run sre:synthetic:staging
-npm run sre:latency:staging
-npm run release:rollback-ready
+bun run smoke:staging
+bun run smoke:staging:frontend
+bun run smoke:env-contract
+bun run sre:synthetic:staging
+bun run sre:latency:staging
+bun run release:rollback-ready
 ```
 
 ## Incident Notes Template

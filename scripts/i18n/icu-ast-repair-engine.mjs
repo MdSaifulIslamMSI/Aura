@@ -186,9 +186,9 @@ const DETECTION_IGNORED_LATIN_TERMS = [
   'X',
 ];
 
-const STRICT_VERBATIM_LITERAL_RE = /^(?:https?:\/\/\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|npm\s+run\s+[a-z0-9:_-]+|[Nn]\/[Aa]|MM\s*\/\s*YY|Gmail|Gatus|Uptime Kuma|Aura Marketplace Desktop|Aura Marketplace \{\{?version\}\}?|\{\{?phoneCode\}\}?\s*98X+)$/;
+const STRICT_VERBATIM_LITERAL_RE = /^(?:https?:\/\/\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|(?:npm|bun)\s+run\s+[a-z0-9:_-]+|[Nn]\/[Aa]|MM\s*\/\s*YY|Gmail|Gatus|Uptime Kuma|Aura Marketplace Desktop|Aura Marketplace \{\{?version\}\}?|\{\{?phoneCode\}\}?\s*98X+)$/;
 
-const NON_TRANSLATABLE_EXACT_RE = /^(?:[\d\s.,:%+\-–—/|·•()#*_[\]{}]+|https?:\/\/\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|npm\s+run\s+[a-z0-9:_-]+|[Nn]\/[Aa]|MM\s*\/\s*YY|Gmail|Gatus|Uptime Kuma|Aura Marketplace Desktop|Aura Marketplace \{\{?version\}\}?|\{\{?phoneCode\}\}?\s*98X+|(?:[A-Z0-9_.-]{1,3}|[A-Z0-9]+_[A-Z0-9_]+))$/;
+const NON_TRANSLATABLE_EXACT_RE = /^(?:[\d\s.,:%+\-–—/|·•()#*_[\]{}]+|https?:\/\/\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|(?:npm|bun)\s+run\s+[a-z0-9:_-]+|[Nn]\/[Aa]|MM\s*\/\s*YY|Gmail|Gatus|Uptime Kuma|Aura Marketplace Desktop|Aura Marketplace \{\{?version\}\}?|\{\{?phoneCode\}\}?\s*98X+|(?:[A-Z0-9_.-]{1,3}|[A-Z0-9]+_[A-Z0-9_]+))$/;
 
 const FOOTER_CLEAN_BODY_NEW = 'Search, deals, marketplace browsing, and support stay connected across every storefront session.';
 

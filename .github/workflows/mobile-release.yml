@@ -103,7 +103,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   prepare:
@@ -275,13 +274,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Use Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -292,7 +288,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Install frontend and mobile dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Materialize Android Firebase config
         env:
@@ -338,7 +334,7 @@ jobs:
           fi
 
       - name: Sync Capacitor Android shell
-        run: npm --prefix app run mobile:sync:android
+        run: bun run --cwd app mobile:sync:android
 
       - name: Build Android release artifacts
         working-directory: app/android
@@ -449,15 +445,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install frontend and mobile dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Materialize iOS Firebase config
         env:
@@ -489,7 +482,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string ${REVERSED_CLIENT_ID}" "${IOS_INFO_PLIST}"
 
       - name: Sync Capacitor iOS shell
-        run: npm --prefix app run mobile:sync:ios
+        run: bun run --cwd app mobile:sync:ios
 
       - name: Build iOS simulator app
         env:
@@ -797,6 +790,10 @@ jobs:
           path: release-artifacts
           merge-multiple: true
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Build release context
         shell: bash
         env:
@@ -880,7 +877,7 @@ jobs:
             git log --no-merges --pretty='  - `%h` %s' -n 18 "${COMMIT_RANGE}" || true
           } > release-notes.md
 
-          node <<'EOF'
+          bun - <<'EOF'
           const fs = require('fs');
           const path = require('path');
           const crypto = require('crypto');

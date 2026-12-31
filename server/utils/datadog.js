@@ -103,7 +103,7 @@ const initDatadog = (env = process.env, deps = {}) => {
 
     try {
         // Lazy require so servers without Datadog configured never pay the SDK cost.
-        // Install with: npm --prefix server install dd-trace
+        // Install with: bun add --cwd server dd-trace
         tracerModule = (deps.tracerLoader || defaultTracerLoader)();
         tracerModule.init({
             service: config.service,

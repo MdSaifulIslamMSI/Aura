@@ -29,8 +29,8 @@ function Trim-TrailingSlash {
 }
 
 Require-Command -Name "aws"
-Require-Command -Name "node"
-Require-Command -Name "npm"
+Require-Command -Name "bun"
+Require-Command -Name "bun"
 
 if (-not [string]::IsNullOrWhiteSpace($AwsProfile)) {
     $env:AWS_PROFILE = $AwsProfile.Trim()
@@ -48,7 +48,7 @@ $resolvedBucketName = if ([string]::IsNullOrWhiteSpace($BucketName)) {
 }
 
 $resolvedBackendOrigin = if ([string]::IsNullOrWhiteSpace($BackendOrigin)) {
-    node ./app/scripts/print_hosted_backend_origin.mjs
+    bun ./app/scripts/print_hosted_backend_origin.mjs
 } else {
     $BackendOrigin
 }
@@ -68,7 +68,8 @@ if (-not $SkipBuild) {
     $env:VITE_RELEASE_SOURCE = "local-aws-s3"
     $env:VITE_RELEASE_TIME = [DateTimeOffset]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
 
-    npm --prefix app run build
+    bun install --frozen-lockfile --cwd app
+    bun run --cwd app build
 }
 
 $resolvedDistDir = Resolve-Path -LiteralPath $DistDir

@@ -240,8 +240,8 @@ const run = async () => {
     throw new Error(`No benchmark targets found in ${configPath}`);
   }
 
-  const { chromium, devices } = await requireModule('playwright', 'npm install -D playwright');
-  const lighthouseModule = await requireModule('lighthouse', 'npm install -D lighthouse');
+  const { chromium, devices } = await requireModule('playwright', 'bun add -D playwright');
+  const lighthouseModule = await requireModule('lighthouse', 'bun add -D lighthouse');
   const lighthouse = lighthouseModule.default || lighthouseModule;
 
   const settings = config.settings || {};

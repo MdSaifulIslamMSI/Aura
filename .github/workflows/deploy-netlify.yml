@@ -21,7 +21,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || secrets.NETLIFY_SITE_ID }}
   NETLIFY_SITE_NAME: ${{ vars.NETLIFY_SITE_NAME || 'aurapilot' }}
   VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || secrets.VERCEL_ORG_ID }}
@@ -60,13 +59,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Validate storefront preview configuration
         # Preview deploy credentials must never reach a pull-request run: a
         # same-repo pull request receives repository secrets, so an unguarded
@@ -87,7 +83,7 @@ jobs:
           test -n "${VERCEL_PROJECT_ID}" || { echo "Missing GitHub variable or secret VERCEL_PROJECT_ID"; exit 1; }
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Resolve hosted backend origin
         working-directory: .
@@ -95,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           ERROR_LOG="${RUNNER_TEMP}/hosted-backend-origin.err"
-          if ORIGIN="$(node ./app/scripts/print_hosted_backend_origin.mjs 2>"${ERROR_LOG}")"; then
+          if ORIGIN="$(bun ./app/scripts/print_hosted_backend_origin.mjs 2>"${ERROR_LOG}")"; then
             echo "origin=${ORIGIN}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -142,7 +138,7 @@ jobs:
               echo "dropped empty ${key}"
             fi
           done < <(env | grep -E '^VITE_[A-Za-z0-9_]*=' || true)
-          npm run build
+          bun run build
 
       - name: Publish Sentry release and sourcemaps
         # No `if:` on secrets here: reusable workflows forbid the secrets
@@ -178,8 +174,8 @@ jobs:
             echo "Sentry secrets absent; skipping release upload."
             exit 0
           fi
-          # npx -p puts sentry-cli on PATH for the release script without a new dependency.
-          npx --yes -p @sentry/cli@3.4.2 node scripts/student-pack-sentry-release.mjs
+          # The release script resolves the pinned Sentry CLI through bunx.
+          SENTRY_CLI_USE_BUNX=1 bun scripts/student-pack-sentry-release.mjs
 
       - name: Strip sourcemaps from the deploy payload
         # This job defaults to ./app; run at the repo root so app/dist
@@ -217,11 +213,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Download shared frontend
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -231,7 +226,7 @@ jobs:
       - name: Create Vercel prebuilt output from shared artifact
         env:
           AURA_BACKEND_ORIGIN: ${{ needs.build-frontend.outputs.backend_origin }}
-        run: node app/scripts/create_vercel_static_output.mjs
+        run: bun app/scripts/create_vercel_static_output.mjs
 
       - name: Verify Vercel output mirrors shared artifact
         # Sourcemaps are intentionally excluded from the deploy copy: the
@@ -285,11 +280,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Download built frontend
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -308,7 +302,7 @@ jobs:
         run: |
           set -euo pipefail
           DEPLOY_JSON="${RUNNER_TEMP}/netlify-preview.json"
-          npx netlify-cli deploy \
+          bunx --bun netlify-cli deploy \
             --dir app/dist \
             --site "${NETLIFY_SITE_ID}" \
             --auth "${NETLIFY_AUTH_TOKEN}" \
@@ -316,7 +310,7 @@ jobs:
             --json \
             --message "GitHub Actions preview for ${GITHUB_REF_NAME} @ ${GITHUB_SHA}" \
             > "${DEPLOY_JSON}"
-          DEPLOY_JSON="${DEPLOY_JSON}" node <<'EOF'
+          DEPLOY_JSON="${DEPLOY_JSON}" bun - <<'EOF'
           const fs = require('fs');
           const payload = JSON.parse(fs.readFileSync(process.env.DEPLOY_JSON, 'utf8'));
           const deployUrl = payload.deploy_ssl_url || payload.deploy_url || '';
@@ -412,11 +406,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Download Vercel prebuilt output
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -441,7 +434,7 @@ jobs:
           fi
           echo "::add-mask::${SANITIZED_VERCEL_TOKEN}"
           for attempt in 1 2 3; do
-            if DEPLOY_OUTPUT="$(npx vercel deploy --prebuilt --token "${SANITIZED_VERCEL_TOKEN}" --yes 2>&1)"; then
+            if DEPLOY_OUTPUT="$(bunx --bun vercel deploy --prebuilt --token "${SANITIZED_VERCEL_TOKEN}" --yes 2>&1)"; then
               break
             fi
             printf '%s\n' "${DEPLOY_OUTPUT}" >&2
@@ -461,8 +454,8 @@ jobs:
           printf 'deploy_url=%s\n' "${DEPLOY_URL}" >> "$GITHUB_OUTPUT"
           # Free-tier Deployment Storage is a 10 GB team-wide cap, so the
           # cleanup job needs the immutable deployment id, not just the URL.
-          DEPLOY_ID="$(npx vercel inspect "${DEPLOY_URL}" --token "${SANITIZED_VERCEL_TOKEN}" --format=json 2>/dev/null \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.id||"")})' || true)"
+          DEPLOY_ID="$(bunx --bun vercel inspect "${DEPLOY_URL}" --token "${SANITIZED_VERCEL_TOKEN}" --format=json 2>/dev/null \
+            | bun -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.id||"")})' || true)"
           printf 'deployment_id=%s\n' "${DEPLOY_ID}" >> "$GITHUB_OUTPUT"
 
       - name: Add Vercel preview to job summary
@@ -535,11 +528,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Fetch protected Vercel preview HTML
         if: github.event_name != 'pull_request'
         env:
@@ -554,17 +546,17 @@ jobs:
           fi
           echo "::add-mask::${SANITIZED_VERCEL_TOKEN}"
           mkdir -p "${RUNNER_TEMP}/aura-release"
-          VERCEL_TOKEN="${SANITIZED_VERCEL_TOKEN}" npx vercel curl / \
+          VERCEL_TOKEN="${SANITIZED_VERCEL_TOKEN}" bunx --bun vercel curl / \
             --deployment "${VERCEL_DEPLOY_URL}" \
             -- --fail --silent --show-error --location \
             > "${RUNNER_TEMP}/aura-release/vercel-preview.html"
 
-          BUNDLE_SRC="$(node -e 'const html=require("fs").readFileSync(0,"utf8");const m=html.match(/<script[^>]+src="([^"]+\.js)"/);if(!m){console.error("No entry script found in the Vercel HTML.");process.exit(1);}process.stdout.write(m[1]);' < "${RUNNER_TEMP}/aura-release/vercel-preview.html")"
+          BUNDLE_SRC="$(bun -e 'const html=require("fs").readFileSync(0,"utf8");const m=html.match(/<script[^>]+src="([^"]+\.js)"/);if(!m){console.error("No entry script found in the Vercel HTML.");process.exit(1);}process.stdout.write(m[1]);' < "${RUNNER_TEMP}/aura-release/vercel-preview.html")"
           echo "Vercel entry bundle src: ${BUNDLE_SRC}"
           # Fetch every asset the shell HTML references (entry, modulepreload
           # chunks, stylesheets) so the coherence verifier hashes all of them
           # for this protection-gated deployment, not just the entry bundle.
-          node -e '
+          bun -e '
             const html = require("fs").readFileSync(0, "utf8");
             const assets = new Set();
             for (const re of [
@@ -582,7 +574,7 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/aura-release/assets"
           while IFS= read -r ASSET; do
             OUT_NAME="$(basename "${ASSET}")"
-            VERCEL_TOKEN="${SANITIZED_VERCEL_TOKEN}" npx vercel curl "${ASSET}" \
+            VERCEL_TOKEN="${SANITIZED_VERCEL_TOKEN}" bunx --bun vercel curl "${ASSET}" \
               --deployment "${VERCEL_DEPLOY_URL}" \
               -- --fail --silent --show-error --location \
               > "${RUNNER_TEMP}/aura-release/assets/${OUT_NAME}"
@@ -600,7 +592,7 @@ jobs:
               {"name":"netlify-preview","url":"${{ needs.deploy-preview.outputs.deploy_url }}"},
               {"name":"vercel-preview","url":"${{ needs.deploy-vercel-preview.outputs.deploy_url }}","htmlPath":"${{ runner.temp }}/aura-release/vercel-preview.html","assetsDir":"${{ runner.temp }}/aura-release/assets"}
             ]
-        run: node app/scripts/verify_deployed_release_coherence.mjs
+        run: bun app/scripts/verify_deployed_release_coherence.mjs
 
   cleanup-vercel-preview:
     # Vercel free tier caps Deployment Storage at 10 GB per team and nothing
@@ -624,6 +616,10 @@ jobs:
       contents: read
 
     steps:
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
       - name: Delete the ephemeral Vercel preview deployment
         if: github.event_name != 'pull_request'
         env:
@@ -655,7 +651,7 @@ jobs:
             -H "Authorization: Bearer ${SANITIZED_VERCEL_TOKEN}" \
             "https://api.vercel.com/v4/aliases/${ALIAS_HOST}" || true)"
           PROTECTED_ID="$(printf '%s' "${ALIAS_STATE}" \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(j.deploymentId||j.deployment?.id||"")}catch{}})' || true)"
+            | bun -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(j.deploymentId||j.deployment?.id||"")}catch{}})' || true)"
           if [ -n "${PROTECTED_ID}" ] && [ "${PROTECTED_ID}" = "${DEPLOYMENT_ID}" ]; then
             echo "::warning::Deployment ${DEPLOYMENT_ID} holds the production alias; refusing to delete."
             exit 0

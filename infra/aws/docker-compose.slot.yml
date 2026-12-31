@@ -16,7 +16,7 @@ services:
     image: ${AURA_BACKEND_IMAGE:?AURA_BACKEND_IMAGE is required}
     restart: unless-stopped
     logging: *default-logging
-    command: ["node", "scripts/start_api_runtime.js"]
+    command: ["bun", "scripts/start_api_runtime.js"]
     env_file:
       - /opt/aura/shared/base.env
       - /opt/aura/shared/runtime-secrets.env
@@ -66,7 +66,7 @@ services:
     image: ${AURA_BACKEND_IMAGE:?AURA_BACKEND_IMAGE is required}
     restart: unless-stopped
     logging: *default-logging
-    command: ["node", "scripts/start_worker_runtime.js"]
+    command: ["bun", "scripts/start_worker_runtime.js"]
     env_file:
       - /opt/aura/shared/base.env
       - /opt/aura/shared/runtime-secrets.env

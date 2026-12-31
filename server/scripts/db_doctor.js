@@ -9,7 +9,7 @@ const { getMigrationStatus } = require('../migrations/runner');
 // guarantees actually exist on the connected database (production runs with
 // autoIndex disabled, so a missing index is a silent correctness bug).
 //
-// Usage: npm --prefix server run db:doctor
+// Usage: bun run --cwd server db:doctor
 
 const TTL_DAY_SECONDS = 24 * 60 * 60;
 

@@ -58,8 +58,8 @@ VITE_ALIEN_OTP_ENABLED=false
 ## Verification Commands
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/alienOtpChallengeService.test.js tests/alienOtpWebAuthnService.test.js tests/alienOtpRequired.test.js tests/alienOtpRiskEngine.test.js tests/alienDeviceBindingService.test.js tests/alienOtpAudit.test.js tests/alienOtpEnvContract.test.js --forceExit
-npm run security:auth
-npm run security:free-stack
+bun run --cwd server test -- --runTestsByPath tests/alienOtpChallengeService.test.js tests/alienOtpWebAuthnService.test.js tests/alienOtpRequired.test.js tests/alienOtpRiskEngine.test.js tests/alienDeviceBindingService.test.js tests/alienOtpAudit.test.js tests/alienOtpEnvContract.test.js --forceExit
+bun run security:auth
+bun run security:free-stack
 git diff --check
 ```

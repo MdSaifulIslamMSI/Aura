@@ -29,14 +29,14 @@ Trusted edge mode must stay off until the CDN, WAF, tunnel, or reverse proxy inj
 Run:
 
 ```sh
-npm run security:invisible-fabric
-npm run security:route-exposure
-npm run security:frontend-secrets
-npm run security:authz
-npm run security:internal-exposure
+bun run security:invisible-fabric
+bun run security:route-exposure
+bun run security:frontend-secrets
+bun run security:authz
+bun run security:internal-exposure
 ```
 
-For broad changes, also run `npm test`, `npm run lint`, and `npm run build`.
+For broad changes, also run `bun run test`, `bun run lint`, and `bun run build`.
 
 ## Rollback
 

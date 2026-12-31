@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Generate a CycloneDX 1.6 Cryptography Bill of Materials (CBOM) for the Aura
  * application-layer post-quantum layer.

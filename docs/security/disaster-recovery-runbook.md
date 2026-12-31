@@ -12,8 +12,8 @@ This runbook is intentionally non-destructive by default. Do not run production 
 Run:
 
 ```sh
-npm run security:backup-restore-check
-npm run security:backup-restore-drill
+bun run security:backup-restore-check
+bun run security:backup-restore-drill
 ```
 
 The verifier checks that backup command, restore command, and backup storage configuration are present. A successful dry run is configuration-only evidence: it does not execute a backup or restore and does not prove a restore drill. The JSON output records those limits explicitly. It does not print secrets, database URIs, backup bucket names, tokens, or command contents.
@@ -29,7 +29,7 @@ Production restore is blocked unless all are true:
 ## Restore Drill Checklist
 
 1. Assign incident commander, database owner, and communications owner.
-2. Run `npm run security:backup-restore-drill` locally to confirm the restore harness still works.
+2. Run `bun run security:backup-restore-drill` locally to confirm the restore harness still works.
 3. Restore into isolated staging or a disposable private environment first.
 4. Verify MongoDB collections, indexes, and application health.
 5. Verify Redis/session assumptions; do not resurrect expired OTP, recovery, or session material.
@@ -41,7 +41,7 @@ Production restore is blocked unless all are true:
 ## Verification
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/disasterRecoveryRunbook.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/disasterRecoveryRunbook.test.js --forceExit
 ```
 
 ## Production Backup Mechanism

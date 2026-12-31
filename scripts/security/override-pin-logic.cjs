@@ -17,8 +17,8 @@ const MANIFESTS = [
  * True when an override value is an EXACT version pin.
  *
  * A range pin (`^1.2.3`) still admits a patched release, so it cannot revert
- * a security fix. An exact pin does: npm forces it across the whole tree, so
- * a Dependabot bump is silently reverted on the next install.
+ * a security fix. An exact pin does: `overrides` forces it across the whole
+ * tree, so a Dependabot bump is silently reverted on the next install.
  */
 const isExactPin = (value) => {
   const raw = String(value ?? '').trim();

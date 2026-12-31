@@ -21,7 +21,7 @@ Internal services must not be exposed directly to the public internet.
 Run:
 
 ```sh
-npm run security:internal-exposure
+bun run security:internal-exposure
 ```
 
 The script performs high-confidence config checks and writes `reports/security/internal-exposure-check.json`.

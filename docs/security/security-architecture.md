@@ -147,7 +147,7 @@ flowchart TD
     Git --> Pipeline
     Pipeline --> Tests["Unit and Security Tests"]
     Pipeline --> Sast["SAST: Semgrep or CodeQL"]
-    Pipeline --> Sca["SCA: npm audit and audit-ci"]
+    Pipeline --> Sca["SCA: bun audit and audit-ci"]
     Pipeline --> SecretScan["Secret Scan: Gitleaks"]
     Pipeline --> Trivy["Trivy Filesystem, Config, and Image Scans"]
     Pipeline --> Zap["DAST: OWASP ZAP Baseline"]

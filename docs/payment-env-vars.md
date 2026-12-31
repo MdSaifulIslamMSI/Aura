@@ -3,7 +3,7 @@
 Validation entrypoint:
 
 ```sh
-npm run payment:env:validate
+bun run payment:env:validate
 ```
 
 Core variables:

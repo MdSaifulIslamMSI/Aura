@@ -20,9 +20,9 @@ lanes are available only when the workflow is manually dispatched with
 `confirm_production=PRODUCTION`.
 
 1. Preflight
-   - `npm run ci:doctor`
-   - `npm run auth:env:validate`
-   - `npm run auth:smoke`
+   - `bun run ci:doctor`
+   - `bun run auth:env:validate`
+   - `bun run auth:smoke`
 2. Same-commit staging promotion gate
    - Dispatches and watches `.github/workflows/staging-ops-watch.yml`
    - Blocks production dispatches unless the staging gate succeeds
@@ -146,7 +146,7 @@ AWS deployment is configured through OIDC in `.github/workflows/deploy-backend-a
 
 The workflows intentionally do not carry account-specific AWS resource defaults.
 
-The backend deploy lane uses a native `ubuntu-24.04-arm` runner for the default `linux/arm64` image build. Keep that guard in place; building the backend image through QEMU emulation can crash during `npm ci` with `Illegal instruction` and block the full production release train.
+The backend deploy lane uses a native `ubuntu-24.04-arm` runner for the default `linux/arm64` image build. Keep that guard in place; building the backend image through QEMU emulation can crash during `bun install --frozen-lockfile` with `Illegal instruction` and block the full production release train.
 
 The same backend deploy role must allow `ssm:PutParameter` only for the configured runtime prefix, such as `/aura/prod/*`. Re-run `infra/aws/bootstrap-github-oidc.ps1` after this policy changes so manual production admin access can update the allowlist in Parameter Store. Until that IAM refresh is applied, the admin workflow uses the existing SSM command channel to patch the EC2 runtime env and restart the API without committing secrets.
 
@@ -156,7 +156,7 @@ Local `gh auth login` is not required for automated releases.
 
 The desktop release workflow uses GitHub Actions `GITHUB_TOKEN` with `contents: write` to create tags, publish release assets, and update the latest release channel. If a local machine is not logged into GitHub CLI, pushes/releases from that machine can fail, but CI/CD still works once the workflow files are pushed to GitHub.
 
-Local `npm run mobile:doctor` is cross-platform aware. On Windows it still runs the Capacitor doctor and verifies Android, but it treats missing Xcode as an expected local limitation because iOS release validation runs on the `macos-latest` GitHub runner.
+Local `bun run mobile:doctor` is cross-platform aware. On Windows it still runs the Capacitor doctor and verifies Android, but it treats missing Xcode as an expected local limitation because iOS release validation runs on the `macos-latest` GitHub runner.
 
 ## Manual Runs
 

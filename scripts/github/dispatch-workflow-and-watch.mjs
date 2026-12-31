@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 const DEFAULT_TIMEOUT_MINUTES = 45;
 const DEFAULT_POLL_SECONDS = 15;
@@ -32,7 +32,7 @@ const repository = process.env.GITHUB_REPOSITORY;
 if (args.has('help')) {
   console.log([
     'Usage:',
-    '  node scripts/github/dispatch-workflow-and-watch.mjs --workflow <file.yml> --inputs <json>',
+    '  bun scripts/github/dispatch-workflow-and-watch.mjs --workflow <file.yml> --inputs <json>',
     '',
     'Required in GitHub Actions:',
     '  GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_SHA',

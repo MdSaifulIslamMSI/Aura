@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Policy-driven auto-merge controller for Dependabot pull requests.
 //
 // Two entry points:
@@ -261,7 +261,7 @@ function armAutoMerge(pr, dryRun) {
       // GitHub's platform policy: GITHUB_TOKEN can never modify Dependabot PR
       // merge state. Arming needs a PAT (set the DEPENDABOT_MERGE_TOKEN secret,
       // the workflow prefers it) or the scheduled local sweep with gh auth.
-      log('GITHUB_TOKEN cannot arm Dependabot PRs (GitHub policy). Add the DEPENDABOT_MERGE_TOKEN secret — the workflow uses it automatically — or run the local sweep: node scripts/github/dependency-automerge-policy.mjs --sweep');
+      log('GITHUB_TOKEN cannot arm Dependabot PRs (GitHub policy). Add the DEPENDABOT_MERGE_TOKEN secret — the workflow uses it automatically — or run the local sweep: bun scripts/github/dependency-automerge-policy.mjs --sweep');
     }
     return 'arm-failed';
   }

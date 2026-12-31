@@ -146,19 +146,14 @@ jobs:
           persist-credentials: false
           ref: ${{ needs.ref-guard.outputs.release_sha }}
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install dependencies
         run: |
-          npm ci
-          npm --prefix app ci
+          bun install --frozen-lockfile
+          bun install --frozen-lockfile --cwd app
 
       - name: Fail closed unless staging deploy is explicitly enabled
         env:
@@ -175,7 +170,7 @@ jobs:
       - name: Validate staging qualification contract without mutation
         env:
           STAGING_PREFLIGHT_DRY_RUN: "true"
-        run: npm run staging:preflight
+        run: bun run staging:preflight
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
@@ -187,7 +182,7 @@ jobs:
           unset-current-credentials: true
 
       - name: Ensure non-rotating Account Center staging secrets
-        run: node scripts/run-bash.mjs scripts/staging/03c-ensure-account-center-ssm-params.sh
+        run: bun scripts/run-bash.mjs scripts/staging/03c-ensure-account-center-ssm-params.sh
 
       - name: Resolve isolated staging EC2
         run: |
@@ -204,7 +199,7 @@ jobs:
             --output json)"
           test "${INSTANCE_JSON}" != "null" || { echo "No running staging EC2 instance found."; exit 1; }
           export INSTANCE_JSON
-          node --input-type=module <<'NODE'
+          bun - <<'NODE'
           import fs from 'node:fs';
           const instance = JSON.parse(process.env.INSTANCE_JSON);
           const state = {
@@ -224,7 +219,7 @@ jobs:
         id: lease-runner-ssh
         run: |
           set -euo pipefail
-          INSTANCE_ID="$(node --input-type=module -e "import fs from 'node:fs'; const state = JSON.parse(fs.readFileSync('.staging/state.json', 'utf8')); process.stdout.write(String(state.instance_id || '')); ")"
+          INSTANCE_ID="$(bun -e "const fs=require('node:fs'); const state = JSON.parse(fs.readFileSync('.staging/state.json', 'utf8')); process.stdout.write(String(state.instance_id || '')); ")"
           test -n "${INSTANCE_ID}" || { echo "Staging instance ID is missing."; exit 1; }
 
           SECURITY_GROUP_ID="$(aws ec2 describe-instances \
@@ -257,7 +252,7 @@ jobs:
           test "${SG_MANAGED_BY}" = "codex-staging-bootstrap" || { echo "Staging security group ownership tag mismatch."; exit 1; }
 
           RUNNER_IP="$(curl --fail --silent --show-error --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')"
-          RUNNER_IP="${RUNNER_IP}" node --input-type=module <<'NODE'
+          RUNNER_IP="${RUNNER_IP}" bun - <<'NODE'
           import net from 'node:net';
           if (!net.isIPv4(process.env.RUNNER_IP || '')) {
             throw new Error('GitHub runner did not resolve to one IPv4 address.');
@@ -296,13 +291,13 @@ jobs:
           set -euo pipefail
           printf '%s\n' "${STAGING_SSH_PRIVATE_KEY}" > .staging/staging-key.pem
           chmod 600 .staging/staging-key.pem
-          node scripts/smoke/assert-staging-contract.mjs
-          STAGING_KEY_PATH="$PWD/.staging/staging-key.pem" node scripts/run-bash.mjs scripts/staging/06-render-ssh-config.sh
+          bun scripts/smoke/assert-staging-contract.mjs
+          STAGING_KEY_PATH="$PWD/.staging/staging-key.pem" bun scripts/run-bash.mjs scripts/staging/06-render-ssh-config.sh
 
       - name: Deploy and verify isolated staging
         env:
           STAGING_ALLOWED_SSH_CIDR: ${{ steps.lease-runner-ssh.outputs.runner_cidr }}
-        run: STAGING_KEY_PATH="$PWD/.staging/staging-key.pem" npm run staging:deploy
+        run: STAGING_KEY_PATH="$PWD/.staging/staging-key.pem" bun run staging:deploy
 
       - name: Validate Account Center qualification inputs
         if: ${{ inputs.qualification_enabled == 'true' }}
@@ -325,7 +320,7 @@ jobs:
         if: ${{ inputs.qualification_enabled == 'true' }}
         run: |
           set -euo pipefail
-          node --input-type=module <<'NODE'
+          bun - <<'NODE'
           import fs from 'node:fs';
           const fail = (message) => {
             console.error(message);
@@ -388,9 +383,9 @@ jobs:
           STAGING_RESTORE_TRANSPORT: ssh
         run: |
           set -euo pipefail
-          STAGING_BACKUP_SOURCE_SHA="$(git rev-parse HEAD)" npm run staging:backup
-          npm run staging:restore-drill
-          npm run staging:observability
+          STAGING_BACKUP_SOURCE_SHA="$(git rev-parse HEAD)" bun run staging:backup
+          bun run staging:restore-drill
+          bun run staging:observability
 
       - name: Apply and verify Account Center staging migration
         if: ${{ inputs.qualification_enabled == 'true' }}
@@ -398,7 +393,7 @@ jobs:
           QUALIFICATION_ROLLBACK_SHA: ${{ inputs.rollback_sha }}
         run: |
           set -euo pipefail
-          BACKUP_EVIDENCE="$(node --input-type=module -e "import fs from 'node:fs'; const state=JSON.parse(fs.readFileSync('.staging/state.json','utf8')); process.stdout.write(String(state.last_backup_s3_key || ''));")"
+          BACKUP_EVIDENCE="$(bun -e "const fs=require('node:fs'); const state=JSON.parse(fs.readFileSync('.staging/state.json','utf8')); process.stdout.write(String(state.last_backup_s3_key || ''));")"
           [[ "${BACKUP_EVIDENCE}" =~ ^backups/[0-9]{8}-[0-9]{6}/aura-staging-backup\.tar\.gz$ ]] || {
             echo "Versioned staging backup evidence is missing."
             exit 1
@@ -482,12 +477,12 @@ jobs:
           }
           trap account_center_failure_diagnostics ERR
           docker compose exec -T backend \
-            node scripts/migrate_account_center_v2.js \
+            bun scripts/migrate_account_center_v2.js \
               --mode=audit \
               "--run-id=${ACCOUNT_MIGRATION_RUN_ID}-audit" </dev/null
           docker compose exec -T \
             -e ACCOUNT_CENTER_MIGRATION_APPLY_ENABLED=true \
-            backend node scripts/migrate_account_center_v2.js \
+            backend bun scripts/migrate_account_center_v2.js \
               --mode=apply \
               --execute \
               "--run-id=${ACCOUNT_MIGRATION_RUN_ID}-apply" \
@@ -507,10 +502,10 @@ jobs:
             -e SMOKE_OTHER_USER_PASSWORD \
             -e SMOKE_OTHER_USER_NAME \
             -e SMOKE_OTHER_USER_PHONE \
-            backend node scripts/bootstrap_staging_smoke_accounts.js </dev/null
+            backend bun scripts/bootstrap_staging_smoke_accounts.js </dev/null
           docker compose exec -T \
             -e SMOKE_USER_EMAIL \
-            backend node scripts/verify_account_center_queries.js \
+            backend bun scripts/verify_account_center_queries.js \
               --strict \
               --explain \
               --owner-from-env=SMOKE_USER_EMAIL </dev/null
@@ -531,7 +526,7 @@ jobs:
             -e STAGING_SSM_PREFIX \
             -e PROD_BASE_URL \
             -e PROD_API_BASE_URL \
-            backend node scripts/account_center_staging_smoke.js </dev/null
+            backend bun scripts/account_center_staging_smoke.js </dev/null
           metrics_secret="$(sed -n 's/^METRICS_SECRET=//p' .env.staging | tail -n 1)"
           backend_port="$(sed -n 's/^PORT=//p' .env.staging | tail -n 1)"
           [[ "$metrics_secret" =~ ^[A-Za-z0-9._-]{32,256}$ ]] || {
@@ -606,7 +601,7 @@ jobs:
           set -a
           source .staging/account-center-qualification.env
           set +a
-          node scripts/performance/run-account-center-k6.mjs
+          bun scripts/performance/run-account-center-k6.mjs
 
       - name: Run responsive authenticated Account Center browser gate
         if: ${{ inputs.qualification_enabled == 'true' }}
@@ -616,7 +611,7 @@ jobs:
           source .staging/account-center-qualification.env
           set +a
           app/node_modules/.bin/playwright install --with-deps chromium
-          npm --prefix app exec -- playwright test --config=app/playwright.staging.config.js
+          bunx --bun --cwd app playwright test --config=playwright.staging.config.js
         env:
           ACCOUNT_CENTER_STAGING_E2E: "true"
 

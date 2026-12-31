@@ -16,7 +16,7 @@ Aura can improve SSH readiness on controllable infrastructure now, but only wher
 
 ```sh
 ssh -Q kex | grep -E "mlkem|sntrup"
-node scripts/security/check-ssh-pqc-readiness.mjs --json --markdown
+bun scripts/security/check-ssh-pqc-readiness.mjs --json --markdown
 ```
 
 If the KEX query does not list the preferred algorithms, record the host OS, OpenSSH version, package source, and upgrade path. This is a warning for local proof, not a reason to disable existing access controls.
@@ -24,7 +24,7 @@ If the KEX query does not list the preferred algorithms, record the host OS, Ope
 Optional staging evidence:
 
 ```sh
-PQC_SSH_PROOF_MODE=staging PQC_SSH_HOST=<staging-host> node scripts/security/check-ssh-pqc-readiness.mjs --json --markdown
+PQC_SSH_PROOF_MODE=staging PQC_SSH_HOST=<staging-host> bun scripts/security/check-ssh-pqc-readiness.mjs --json --markdown
 ```
 
 The environment proof report redacts host, user, key paths, and command output. It runs a local client configuration dry-run by default. A remote read-only connect probe stays disabled unless `PQC_SSH_CONNECT_PROBE=true` is explicitly set.
@@ -43,7 +43,7 @@ The environment proof report redacts host, user, key paths, and command output. 
 1. Use emergency console access if SSH login fails.
 2. Restore the previous daemon config.
 3. Restart SSH only after syntax validation.
-4. Re-run `ssh -Q kex` and `node scripts/security/check-ssh-pqc-readiness.mjs`.
+4. Re-run `ssh -Q kex` and `bun scripts/security/check-ssh-pqc-readiness.mjs`.
 5. Rotate any deploy key exposed during the incident response window.
 
 ## Production Guardrails

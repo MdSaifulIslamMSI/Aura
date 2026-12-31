@@ -13,7 +13,7 @@ Grounded in what this repo already measures. No new telemetry required.
 
 ## SLI 1 — Storefront availability (synthetic)
 
-- Source: `npm run sre:synthetic:staging` (`scripts/sre/synthetic-staging-check.mjs`).
+- Source: `bun run sre:synthetic:staging` (`scripts/sre/synthetic-staging-check.mjs`).
 - Evidence: `artifacts/sre/synthetic-staging-check.json`.
 - SLI: fraction of synthetic staging checks with `status: pass` over a 30-day window.
 - SLO: 99.5% of checks pass.
@@ -24,7 +24,7 @@ Grounded in what this repo already measures. No new telemetry required.
 
 ## SLI 2 — Backend p95 latency
 
-- Source: `npm run sre:latency:staging` (`scripts/sre/backend-latency-probe.mjs`).
+- Source: `bun run sre:latency:staging` (`scripts/sre/backend-latency-probe.mjs`).
 - Evidence: `artifacts/sre/backend-latency-probe.json`.
 - SLI: fraction of probed paths whose p95 stays within budget
   (health 250ms, normal API 800ms per `docs/sre/latency-and-reliability-budgets.md`).
@@ -35,8 +35,8 @@ Grounded in what this repo already measures. No new telemetry required.
 
 ## SLI 3 — Checkout / payment success
 
-- Source: `npm run security:business-logic`, `npm run security:webhooks`,
-  `npm run test:reliability` (payment integrity, webhook transition guards,
+- Source: `bun run security:business-logic`, `bun run security:webhooks`,
+  `bun run test:reliability` (payment integrity, webhook transition guards,
   provider retry tests).
 - SLI: fraction of payment-order state transitions that complete without an
   integrity-guard rejection or unhandled provider failure, per provider retry
@@ -50,7 +50,7 @@ Grounded in what this repo already measures. No new telemetry required.
 
 - Burn rate = observed error ratio / budget ratio, where
   budget ratio = 1 - SLO target (e.g. 0.001 for 99.9%).
-- Calculator: `npm run sre:slo:burn -- --window 1h --errors <n> --total <m> --slo-target 0.999`.
+- Calculator: `bun run sre:slo:burn -- --window 1h --errors <n> --total <m> --slo-target 0.999`.
 - Thresholds (30-day SLO basis, Google SRE multiwindow style):
 
 | Alert | Burn rate | Long window | Short window | Routing |
@@ -75,7 +75,7 @@ SLO 99.9% over 30 days gives a budget ratio of 0.001. In the last hour,
 20 of 10,000 payment transitions failed:
 
 ```sh
-npm run sre:slo:burn -- --window 1h --errors 20 --total 10000 --slo-target 0.999
+bun run sre:slo:burn -- --window 1h --errors 20 --total 10000 --slo-target 0.999
 ```
 
 Error ratio = 0.002, burn rate = 0.002 / 0.001 = 2x → verdict `ok`.
@@ -96,7 +96,7 @@ slow-burn) before paging, so a single bad 5-minute spike alone does not page.
 ## Verification
 
 ```sh
-npm run sre:synthetic:staging
-npm run sre:latency:staging
-npm run sre:slo:burn -- --self-test
+bun run sre:synthetic:staging
+bun run sre:latency:staging
+bun run sre:slo:burn -- --self-test
 ```

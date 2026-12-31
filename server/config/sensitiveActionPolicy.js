@@ -253,6 +253,8 @@ const classifySensitiveActionFromRequest = (req = {}) => {
     return null;
 };
 
+const KNOWN_SENSITIVE_ACTION_CATEGORIES = new Set(Object.values(SENSITIVE_ACTION_CATEGORIES));
+
 const getCategoryPolicy = (category, config = resolveSensitiveActionPolicyConfig(), actor = {}) => {
     const requiredAssurance = ['authenticated'];
     const adminActor = hasAdminRole(actor);
@@ -294,6 +296,7 @@ const getCategoryPolicy = (category, config = resolveSensitiveActionPolicyConfig
 
     return {
         requiredAssurance,
+        knownCategory: KNOWN_SENSITIVE_ACTION_CATEGORIES.has(category),
         failClosedInProduction: [
             SENSITIVE_ACTION_CATEGORIES.ADMIN_USER_MANAGEMENT,
             SENSITIVE_ACTION_CATEGORIES.ADMIN_SECURITY_CONFIG_CHANGE,

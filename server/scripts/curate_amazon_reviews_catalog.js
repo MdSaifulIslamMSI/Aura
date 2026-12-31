@@ -10,7 +10,7 @@
  *   dataset-server rows until the laptop target is filled.
  *
  * Usage:
- *   node server/scripts/curate_amazon_reviews_catalog.js --out output/catalog/raw.jsonl
+ *   bun server/scripts/curate_amazon_reviews_catalog.js --out output/catalog/raw.jsonl
  */
 
 const crypto = require('crypto');

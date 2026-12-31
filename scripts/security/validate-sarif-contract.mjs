@@ -34,7 +34,7 @@ expectIncludes('CodeQL advanced setup', codeqlWorkflow, [
   // The finding gate: the analyze step keeps the report on disk and a
   // following step fails the build on findings that are not accepted.
   'output: ${{ runner.temp }}/codeql-results',
-  'node scripts/security/check-codeql-sarif.mjs',
+  'bun scripts/security/check-codeql-sarif.mjs',
 ]);
 
 expectIncludes('CodeQL finding gate acceptance list', read('config/security/codeql-accepted-findings.json'), [
@@ -87,8 +87,8 @@ expectIncludes('Nuclei SARIF output', dockerRunner, [
 const nucleiWorkflow = read('.github/workflows/nuclei-scan.yml');
 
 expectIncludes('Nuclei scan workflow', nucleiWorkflow, [
-  'npm run security:nuclei -- "$NUCLEI_TARGET"',
-  'npm run security:nuclei:strict -- "$NUCLEI_TARGET"',
+  'bun run security:nuclei -- "$NUCLEI_TARGET"',
+  'bun run security:nuclei:strict -- "$NUCLEI_TARGET"',
   'sarif_file: security-reports/nuclei-report.sarif',
   'category: nuclei',
 ]);
@@ -104,7 +104,7 @@ expectIncludes('Dependency review high-risk gate', securityGatesWorkflow, [
 ]);
 
 expectIncludes('Dependabot update coverage', dependabot, [
-  'package-ecosystem: npm',
+  'package-ecosystem: bun',
   '- /app',
   '- /server',
   'package-ecosystem: github-actions',

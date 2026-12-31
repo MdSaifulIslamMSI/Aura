@@ -11,9 +11,10 @@
 //   1. EVERY route mounted under /api/admin/ (including the ones gated by a
 //      router-level `router.use(protect, admin)`) has a policy entry.
 //   2. The PDP refuses an unmapped /api/admin/ route.
-//   3. The PDP keeps its historical fail-open behaviour for routes outside
-//      /api/admin/ (several admin-gated routes live there: order admin
-//      commands, product administration, support administration, observability).
+//   3. The PDP refuses EVERY unmapped route, including routes outside
+//      /api/admin/ (admin-gated routes there — order admin commands, product
+//      administration, support administration, observability — now have
+//      explicit policy entries).
 const { evaluateAuthorization, resolveAuthorizationPolicy } = require('../services/auth/authorizationService');
 
 // Mirrors the app.use('/api/admin/...', ...) mounts in server/index.js.
@@ -111,20 +112,45 @@ describe('admin authorization policy coverage and fail-closed PDP', () => {
         expect(decision.reason).toBe('no_policy_match_admin');
     });
 
-    test('the PDP still allows a non-admin route without a policy entry', () => {
-        // Admin-gated routes exist outside /api/admin/ (order admin commands,
-        // product administration, support administration, observability).
-        // Flipping them to deny would break the app.
+    test('the PDP refuses any unmatched route outside /api/admin', () => {
         const decision = evaluateAuthorization({
+            user: { isAdmin: true },
+            method: 'GET',
+            path: '/api/unmapped/route',
+        });
+
+        expect(decision).toMatchObject({
+            allowed: false,
+            reason: 'no_policy_match',
+            code: 'AUTHZ_NO_POLICY_MATCH',
+            statusCode: 403,
+        });
+    });
+
+    test('admin-gated routes outside /api/admin are decided by their policy', () => {
+        const allowed = evaluateAuthorization({
             user: { isAdmin: true },
             method: 'GET',
             path: '/api/observability/client-diagnostics',
         });
+        const denied = evaluateAuthorization({
+            user: { isSeller: true },
+            method: 'GET',
+            path: '/api/orders',
+        });
 
-        expect(decision).toMatchObject({
+        expect(allowed).toMatchObject({
             allowed: true,
-            reason: 'no_policy_match',
-            code: 'NO_POLICY_MATCH',
+            reason: 'policy_satisfied',
+            permission: 'admin.ops.read',
+            role: 'admin',
+        });
+        expect(denied).toMatchObject({
+            allowed: false,
+            reason: 'role_required',
+            code: 'AUTHZ_ROLE_REQUIRED',
+            permission: 'admin.orders.read',
+            role: 'admin',
         });
     });
 

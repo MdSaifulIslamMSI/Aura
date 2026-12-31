@@ -4,7 +4,7 @@ Date: 2026-06-01
 
 ## Blocking Gates
 
-`npm --prefix app run i18n:check` extracts source messages, generates `en-XA`,
+`bun run --cwd app i18n:check` extracts source messages, generates `en-XA`,
 compiles reviewed catalogs, verifies structural equality, and runs locale QA.
 
 The QA script fails on:
@@ -23,8 +23,8 @@ Compact-label expansion is reported as a warning for human layout review.
 ## Browser QA
 
 ```sh
-npm --prefix app run test:e2e:locale
-npm --prefix app run test:e2e:locale:a11y
+bun run --cwd app test:e2e:locale
+bun run --cwd app test:e2e:locale:a11y
 ```
 
 Visual QA exercises login, marketplace, product, and review shells on desktop

@@ -20,6 +20,7 @@ const requireObjectOwnership = (options = {}) => async (req, res, next) => {
             allowAdminOverride: Boolean(options.allowAdminOverride),
             supportRedaction: options.supportRedaction !== false,
             resourceSensitivity: options.resourceSensitivity || 'medium',
+            requireTenantMatch: options.requireTenantMatch !== false,
         });
         req.objectOwnershipDecision = decision;
 

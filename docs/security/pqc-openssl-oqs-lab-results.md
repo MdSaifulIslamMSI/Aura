@@ -5,7 +5,7 @@ Aura prefers OpenSSL 3.5+ native standardized PQ algorithms for lab proof when t
 ## Current Evidence Command
 
 ```sh
-node scripts/security/pqc-lab-smoke.mjs --json --markdown
+bun scripts/security/pqc-lab-smoke.mjs --json --markdown
 ```
 
 The lab smoke captures:

@@ -67,7 +67,7 @@ This map was reviewed against the current repository, production example contrac
 | Control | Requirement | Evidence Status |
 |---|---|---|
 | PII detection | Scan logs, support exports, uploads, and CI artifacts for accidental PII/secrets | Missing DLP scan report; `dlp.match.detected` alert rule exists but no emitter was found in repo review (R-008, R-019) |
-| Redaction | Redact tokens, passwords, cookies, OTPs, API keys, private keys, and payment details | Logging redaction tests via `npm run security:logging` exist |
+| Redaction | Redact tokens, passwords, cookies, OTPs, API keys, private keys, and payment details | Logging redaction tests via `bun run security:logging` exist |
 | Field-level encryption | Use for restricted fields where platform support exists | Implemented and required by production contract; schema map, KMS envelope service, `server/scripts/backfill-field-encryption.js`, and field-encryption tests exist; live production backfill coverage not captured |
 | Tokenization | Prefer provider tokens for payment-like data and secrets instead of raw values | Razorpay/Stripe provider intent IDs; no raw card storage in Aura |
 | Sensitive-read audit | Log privileged reads of restricted data | No `db.sensitive_read` emitter found in repo review; evidence missing (R-019) |

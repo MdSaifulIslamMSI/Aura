@@ -13,6 +13,10 @@ name: npm publish
 # present; otherwise npm falls back to OIDC trusted publishing, which requires
 # the package to be configured on npmjs.com for this repo+workflow (see
 # packages/README.md).
+#
+# Package manager: dependency installation and tests run on Bun. The publish
+# step intentionally retains the npm CLI (and setup-node to provide it) because
+# Bun 1.5.0 does not support npm's --provenance / OIDC trusted-publishing flags.
 
 on:
   workflow_dispatch:
@@ -48,16 +52,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          # Publishing workflow: no dependency cache — keeps the zizmor
-          # cache-poisoning audit clean for a job that runs npm publish.
-          package-manager-cache: false
-          # Writes //registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN} into the
-          # runner .npmrc — without this line npm ignores NODE_AUTH_TOKEN.
-          registry-url: 'https://registry.npmjs.org'
+          bun-version-file: .bun-version
+          no-cache: true
       - name: Resolve package directory
         id: pkg
         env:
@@ -85,7 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           tag_version="${REF_NAME##*-v}"
-          pkg_version="$(node -p "require('./packages/' + process.env.PKG_DIR + '/package.json').version")"
+          pkg_version="$(bun -p "require('./packages/' + process.env.PKG_DIR + '/package.json').version")"
           if [ "${tag_version}" != "${pkg_version}" ]; then
             echo "tag ${REF_NAME} does not match packages/${PKG_DIR} version ${pkg_version}" >&2
             exit 1
@@ -96,10 +95,23 @@ jobs:
         run: |
           set -euo pipefail
           cd "packages/${PKG_DIR}"
-          if [ -f package-lock.json ]; then
-            npm ci --no-fund --no-audit
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile
           fi
-          npm test
+          bun run test
+      # npm CLI exception: Bun 1.5.0 has no --provenance/OIDC trusted-publishing
+      # flags, so the publish step keeps npm + setup-node rather than weakening
+      # provenance. Install and test run on Bun; Node exists only for npm publish.
+      - name: Use Node.js 24.x for npm provenance publish
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          # Publishing workflow: no dependency cache — keeps the zizmor
+          # cache-poisoning audit clean for a job that runs npm publish.
+          package-manager-cache: false
+          # Writes //registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN} into the
+          # runner .npmrc — without this line npm ignores NODE_AUTH_TOKEN.
+          registry-url: 'https://registry.npmjs.org'
       - name: Publish
         env:
           PKG_DIR: ${{ steps.pkg.outputs.dir }}

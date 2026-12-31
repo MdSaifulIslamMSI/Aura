@@ -63,19 +63,19 @@ Security invariants:
 
 ## Commands
 
-- `npm run desktop:start`
+- `bun run desktop:start`
   - Builds the frontend and opens the Electron desktop shell locally.
-- `npm run desktop:pack`
+- `bun run desktop:pack`
   - Creates an unpacked desktop app directory for quick inspection.
-- `npm run desktop:dist`
+- `bun run desktop:dist`
   - Builds the default Windows x64 installer and portable app into `desktop-release/`.
-- `npm run desktop:dist:win:all`
+- `bun run desktop:dist:win:all`
   - Builds Windows x64, ARM64, and 32-bit installer/portable artifacts.
-- `npm run desktop:dist:mac`
+- `bun run desktop:dist:mac`
   - Builds macOS DMG and ZIP artifacts for Apple Silicon and Intel Macs. Run this on macOS.
-- `npm run desktop:dist:linux`
+- `bun run desktop:dist:linux`
   - Builds Linux AppImage, Deb, RPM, and tar.gz artifacts for x64 and ARM64. Run this on Linux.
-- `npm run desktop:dist:portable`
+- `bun run desktop:dist:portable`
   - Builds a portable Windows x64 executable into `desktop-release/`.
 
 ## Module Layout
@@ -109,20 +109,20 @@ If you move code between these modules, update both files.
 
 These run in the `desktop-package-smoke` CI job whenever `desktop/**` changes.
 
-- `npm run lint:desktop`
+- `bun run lint:desktop`
   - Parses every `desktop/*.cjs` with the Node parser. This is a **syntax** floor, not a style linter.
-- `npm run lint:node`
+- `bun run lint:node`
   - Real ESLint (`eslint.config.mjs`) over `desktop/` and `scripts/`. `desktop/` runs the correctness rules plus `no-undef`, which is the rule that catches a constant destructured from a module that does not export it — a silent `undefined` that disables a guard instead of raising.
   - `app/` keeps its own ESLint project in `app/eslint.config.js`; the two do not overlap.
-- `npm run test:desktop`
-  - Runs the `desktop/*.test.cjs` suites with the Node test runner. Note the quoted glob — `node --test desktop/` fails, because Node 24 reads a bare directory as a module path, and `cmd.exe` does not expand the glob itself.
-- `npm run test:desktop:boot`
+- `bun run test:desktop`
+  - Runs the `desktop/*.test.cjs` suites with the Node test runner. Note the quoted glob — `bun test desktop/` fails, because Node 24 reads a bare directory as a module path, and `cmd.exe` does not expand the glob itself.
+- `bun run test:desktop:boot`
   - Launches the real Electron shell and asserts a window reached the loopback runtime origin at `/login`, that the runtime serves the built SPA, that the DNS-rebinding `Host` guard answers a foreign header with `421`, and that the process stays alive.
-  - Requires `npm run desktop:frontend:build` first. On a headless Linux runner, wrap it in `xvfb-run -a`.
+  - Requires `bun run desktop:frontend:build` first. On a headless Linux runner, wrap it in `xvfb-run -a`.
   - Close any running dev instance first: Electron's single-instance lock makes a second shell exit before the window loads.
   - The shell is launched unpackaged with `AURA_DESKTOP_BOOT_SMOKE=1`, which makes `desktop/main.cjs` report the loaded URL and skip the rest of boot. The hook is gated on `!app.isPackaged`, so it cannot run in a shipped build.
   - It also reports the two startup figures the shell logs — the perceived reveal and the interactive backstop — and enforces both. The reveal budget additionally fails the build when `AURA_DESKTOP_STARTUP_STRICT=1`, which CI sets.
-- `node scripts/desktop/verify-packaged-runtime.mjs`
+- `bun scripts/desktop/verify-packaged-runtime.mjs`
   - Packaging assertion, run against `desktop-release/linux-unpacked`. Extracts `app.asar` and `require()`s the packaged runtime to prove `config/backend-origin.json` shipped and resolves.
 
 ## Desktop Startup Budget
@@ -155,7 +155,7 @@ Two startup costs that were removed rather than budgeted:
 
 `build.extraResources` copies the whole of `app/dist` into the installer, so the packaged artifact carries every route chunk and image whether or not a given user ever navigates to it.
 
-Current shape, from a fresh `npm run desktop:frontend:build`:
+Current shape, from a fresh `bun run desktop:frontend:build`:
 
 - `app/dist` totals ~33 MB: ~19.6 MB of JS, ~12.6 MB of PNG, the rest CSS/icons/HTML.
 - Only ~1.2 MB raw (~333 KB gzip) is fetched at first paint. The rest is route-split and lazy-loaded — `check_bundle_budget.mjs` measures eager shell JS specifically so lazy chunks do not count against first-load budgets.
@@ -166,9 +166,9 @@ The ~12.6 MB of PNG is seeded demo catalogue imagery (`nano_*`, `banner_*`) refe
 ## First-Time Setup
 
 1. Install root dependencies:
-   - `npm install`
+   - `bun install`
 2. Make sure app dependencies are installed:
-   - `npm --prefix app install`
+   - `bun install --cwd app`
 3. Configure the frontend auth env in `app/.env` or the release environment:
    - `VITE_FIREBASE_API_KEY`
    - `VITE_FIREBASE_AUTH_DOMAIN`

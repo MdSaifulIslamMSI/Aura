@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build --prefix app"
+  command = "bun install --frozen-lockfile --cwd app && bun run --cwd app build"
   publish = "app/dist"
 
 [[headers]]

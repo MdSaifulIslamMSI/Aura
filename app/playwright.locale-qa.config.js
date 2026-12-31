@@ -32,7 +32,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build -- --mode test && npm run preview -- --host ${previewHost} --port ${previewPort}`,
+    command: `bun run build -- --mode test && bun run preview -- --host ${previewHost} --port ${previewPort}`,
     cwd: appDir,
     url: previewBaseUrl,
     reuseExistingServer: !isCi,

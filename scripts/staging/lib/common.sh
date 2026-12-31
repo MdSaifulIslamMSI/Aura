@@ -53,7 +53,7 @@ need_env() {
 require_dns_hostname() {
   local name="$1"
   local value="${2:-}"
-  node -e '
+  bun -e '
 const [name, value] = process.argv.slice(1);
 const normalized = String(value || "").trim().toLowerCase();
 const labels = normalized.split(".");
@@ -114,7 +114,7 @@ validate_staging_firebase_isolation() {
   need_env STAGING_FIREBASE_WEB_CONFIG
   need_env PROD_FIREBASE_PROJECT_ID
 
-  node <<'NODE'
+  bun - <<'NODE'
 const {
   STAGING_FIREBASE_PROJECT_ID: stagingProjectId,
   PROD_FIREBASE_PROJECT_ID: productionProjectId,
@@ -183,7 +183,7 @@ validate_staging_otp_email_delivery() {
       ;;
   esac
 
-  node - \
+  bun - \
     "$STAGING_EMAIL_PROVIDER" \
     "${STAGING_GMAIL_USER:-}" \
     "${STAGING_GMAIL_APP_PASSWORD:-}" \
@@ -238,7 +238,7 @@ validate_staging_admin_security_phase() {
   require_boolean_value STAGING_ADMIN_RECOVERY_TWO_PERSON_REQUIRED "$STAGING_ADMIN_RECOVERY_TWO_PERSON_REQUIRED"
   require_no_prod_value STAGING_API_HOST "$STAGING_API_HOST" "${PROD_API_BASE_URL:-}"
 
-  node - \
+  bun - \
     "$STAGING_API_HOST" \
     "$STAGING_HTTPS_MODE" \
     "${STAGING_ORIGIN_HOST:-}" \
@@ -363,7 +363,7 @@ node_path() {
 json_get() {
   local filter="$1"
   local file="$2"
-  node -e '
+  bun -e '
 const fs = require("fs");
 const filter = process.argv[1].replace(/\s*\/\/\s*empty\s*$/, "");
 const file = process.argv[2];
@@ -423,7 +423,7 @@ assert_staging_bucket_safe() {
 
 resolve_dns_ipv4() {
   local host="$1"
-  node -e '
+  bun -e '
 const dns = require("dns");
 dns.lookup(process.argv[1], { family: 4 }, (error, address) => {
   if (error) process.exit(1);
@@ -448,7 +448,7 @@ nginx_staging_server_name() {
     return 0
   fi
 
-  host="$(node -e '
+  host="$(bun -e '
 const input = process.argv[1] || "";
 try {
   const host = new URL(input).hostname;
@@ -484,7 +484,7 @@ state_set() {
   local value="$2"
   local tmp
   tmp="$(mktemp)"
-  node -e '
+  bun -e '
 const fs = require("fs");
 const [file, key, value] = process.argv.slice(1);
 const data = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -500,7 +500,7 @@ state_set_json() {
   local value="$2"
   local tmp
   tmp="$(mktemp)"
-  node -e '
+  bun -e '
 const fs = require("fs");
 const [file, key, rawValue, output] = process.argv.slice(1);
 const data = JSON.parse(fs.readFileSync(file, "utf8"));

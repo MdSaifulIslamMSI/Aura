@@ -9,12 +9,12 @@ services:
     image: ${AURA_BACKEND_IMAGE:?AURA_BACKEND_IMAGE is required}
     restart: unless-stopped
     # Single small host shared with worker/edge/redis/monitoring: cap each
-    # container so one memory-hungry process cannot starve the rest. The Node
+    # container so one memory-hungry process cannot starve the rest. The Bun
     # heap cap stays below the container cap so OOM kills happen in-process
     # (restartable) rather than at the cgroup boundary.
     mem_limit: 768m
     logging: *default-logging
-    command: ["node", "scripts/start_api_runtime.js"]
+    command: ["bun", "scripts/start_api_runtime.js"]
     env_file:
       - /opt/aura/shared/base.env
       - /opt/aura/shared/runtime-secrets.env
@@ -94,7 +94,7 @@ services:
     restart: unless-stopped
     mem_limit: 640m
     logging: *default-logging
-    command: ["node", "scripts/start_worker_runtime.js"]
+    command: ["bun", "scripts/start_worker_runtime.js"]
     env_file:
       - /opt/aura/shared/base.env
       - /opt/aura/shared/runtime-secrets.env

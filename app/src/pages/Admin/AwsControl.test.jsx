@@ -57,7 +57,7 @@ const buildControlPayload = () => ({
                     key: 'parameter_store_audit',
                     label: 'Parameter Store contract audit',
                     mode: 'read_only',
-                    command: 'npm --prefix server run aws:ssm:audit',
+                    command: 'bun run --cwd server aws:ssm:audit',
                 },
             ],
         },

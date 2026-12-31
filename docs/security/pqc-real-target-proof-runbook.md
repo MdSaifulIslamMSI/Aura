@@ -1,6 +1,6 @@
 # PQC Real Target Proof Runbook
 
-`npm run security:pqc:real-target` writes disabled/skipped reports by default.
+`bun run security:pqc:real-target` writes disabled/skipped reports by default.
 
 Modes:
 

@@ -194,7 +194,7 @@ function New-ProxyCacheBehavior {
 }
 
 Require-Command -Name "aws"
-Require-Command -Name "node"
+Require-Command -Name "bun"
 
 if (-not [string]::IsNullOrWhiteSpace($AwsProfile)) {
     $env:AWS_PROFILE = $AwsProfile.Trim()
@@ -218,7 +218,7 @@ if (-not (Test-Path -LiteralPath $renderSecurityConfigScript)) {
 }
 $securityFunctionCodeFile = Join-Path $env:TEMP "$StackPrefix-frontend-security-headers.generated.js"
 $responseHeadersPolicyConfigFile = Join-Path $env:TEMP "$StackPrefix-frontend-response-headers.generated.json"
-& node $renderSecurityConfigScript `
+& bun $renderSecurityConfigScript `
     --stack-prefix $StackPrefix `
     --function-code $securityFunctionCodeFile `
     --policy-config $responseHeadersPolicyConfigFile
@@ -536,7 +536,7 @@ $bucketPolicyFile = Write-JsonFile -Name "$resolvedBucketName-cloudfront-policy.
 }
 
 # Append the OAC grant and HTTPS denial without replacing unrelated policy statements.
-& node (Join-Path $PSScriptRoot "../../scripts/security/enforce-s3-https.mjs") `
+& bun (Join-Path $PSScriptRoot "../../scripts/security/enforce-s3-https.mjs") `
     --apply --region $AwsRegion --bucket $resolvedBucketName `
     --expected-bucket-owner $accountId --merge-policy $bucketPolicyFile
 if ($LASTEXITCODE -ne 0) {

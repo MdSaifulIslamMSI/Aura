@@ -42,20 +42,20 @@ Existing route controls remain valid approved equivalents: auth shield, sensitiv
 2. Define sensitivity, auth/fresh-auth requirements, tenant or owner checks, audit requirement, rate limit policy, max risk, and containment policy.
 3. Add `requireSecurityDecision("<action>")` or an approved equivalent to the route.
 4. Add a focused test for allow, challenge/deny, and audit behavior.
-5. Run `npm run security:routes` and `npm run security:friction`.
+5. Run `bun run security:routes` and `bun run security:friction`.
 
 ## How to verify
 
 Run:
 
 ```sh
-npm test -- --runInBand
-npm run lint
-npm run build
-npm run security:secrets
-npm run security:deps
-npm run security:routes
-npm run security:auth
-npm run security:friction
+bun run test -- --runInBand
+bun run lint
+bun run build
+bun run security:secrets
+bun run security:deps
+bun run security:routes
+bun run security:auth
+bun run security:friction
 git diff --check
 ```

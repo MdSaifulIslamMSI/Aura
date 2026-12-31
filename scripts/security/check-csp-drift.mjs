@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Phase 5B: CSP drift check. The Content-Security-Policy is maintained in
 // seven places (app/index.html meta, vercel.json, netlify.toml, render.yaml,
 // app/Caddyfile, cloudflare/_headers, and the Helmet config in

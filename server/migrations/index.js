@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
 // Registry of ordered schema/data migrations executed by
-// scripts/run_migrations.js (npm run migrate:run / migrate:status).
+// scripts/run_migrations.js (bun run --cwd server migrate:run / migrate:status).
 //
 // Rules:
 // - Append-only: never edit or reorder an entry once it has been applied; the

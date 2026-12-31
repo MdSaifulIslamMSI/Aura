@@ -23,8 +23,8 @@
  *      "drop all candidates" mode on purpose.
  *
  * Usage:
- *   node scripts/prune_products_indexes.js
- *   node scripts/prune_products_indexes.js --execute --name <indexName> [--name ...]
+ *   bun scripts/prune_products_indexes.js
+ *   bun scripts/prune_products_indexes.js --execute --name <indexName> [--name ...]
  */
 const mongoose = require('mongoose');
 const Product = require('../models/Product');

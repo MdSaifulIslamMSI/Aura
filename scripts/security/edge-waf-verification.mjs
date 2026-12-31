@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -7,7 +7,7 @@
  * benign traffic through to the backend.
  *
  * Usage:
- *   node scripts/security/edge-waf-verification.mjs [--base-url http://127.0.0.1:8080]
+ *   bun scripts/security/edge-waf-verification.mjs [--base-url http://127.0.0.1:8080]
  *
  * Exit codes: 0 = all assertions passed, 1 = one or more failed.
  */

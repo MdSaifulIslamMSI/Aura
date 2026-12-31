@@ -48,5 +48,5 @@ Starting setup again creates a new pending TOTP secret. The active secret change
 ## Verification
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/totpMfaService.test.js tests/mfaRolloutSmoke.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/totpMfaService.test.js tests/mfaRolloutSmoke.test.js --forceExit
 ```

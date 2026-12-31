@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import process from 'node:process';
 import {
   getUrlHost,
@@ -200,11 +200,11 @@ console.log(`managed by: ${tags.ManagedBy}`);
 const stale = oldHost && oldHost !== newHost;
 if (checkOnly) {
   if (!oldHost) {
-    console.error('FAIL: .staging/state.json has no staging host; run npm run staging:state:refresh.');
+    console.error('FAIL: .staging/state.json has no staging host; run bun run staging:state:refresh.');
     process.exit(1);
   }
   if (stale) {
-    console.error('FAIL: .staging/state.json is stale; run npm run staging:state:refresh.');
+    console.error('FAIL: .staging/state.json is stale; run bun run staging:state:refresh.');
     process.exit(1);
   }
   console.log('PASS: .staging/state.json matches the active AWS staging instance.');

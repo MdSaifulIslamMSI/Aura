@@ -13,8 +13,8 @@
  * re-run.
  *
  * Usage:
- *   node scripts/migrate_product_id_unique.js            # audit only
- *   node scripts/migrate_product_id_unique.js --execute  # create unique index
+ *   bun scripts/migrate_product_id_unique.js            # audit only
+ *   bun scripts/migrate_product_id_unique.js --execute  # create unique index
  */
 const mongoose = require('mongoose');
 require('dotenv').config();

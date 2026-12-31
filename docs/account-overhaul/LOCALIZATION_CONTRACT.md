@@ -18,11 +18,11 @@ Localization is part of each Account Center wave, not a release-end translation 
 Run after every wave that changes user-visible text:
 
 ```sh
-npm run test:i18n
-npm --prefix app run i18n:check
-npm run i18n:language-quality
-npm run i18n:outperform
-npm run i18n:discover-text:check
+bun run test:i18n
+bun run --cwd app i18n:check
+bun run i18n:language-quality
+bun run i18n:outperform
+bun run i18n:discover-text:check
 ```
 
 Also run the wave's responsive and accessibility tests in at least English, the pseudo-locale, one right-to-left locale, and one long-text locale.

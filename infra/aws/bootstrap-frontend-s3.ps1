@@ -179,7 +179,7 @@ function Configure-FrontendBucket {
         --website-configuration "file://$websiteFile" | Out-Null
 
     # Keep the public HTTPS object grant, but never replace unrelated statements.
-    & node (Join-Path $PSScriptRoot "../../scripts/security/enforce-s3-https.mjs") `
+    & bun (Join-Path $PSScriptRoot "../../scripts/security/enforce-s3-https.mjs") `
         --apply --region $Region --bucket $ResolvedBucketName `
         --expected-bucket-owner $ExpectedBucketOwner --merge-policy $policyFile
     if ($LASTEXITCODE -ne 0) {
@@ -278,7 +278,7 @@ function Ensure-FrontendBudget {
 }
 
 Require-Command -Name "aws"
-Require-Command -Name "node"
+Require-Command -Name "bun"
 
 if (-not [string]::IsNullOrWhiteSpace($AwsProfile)) {
     $env:AWS_PROFILE = $AwsProfile.Trim()

@@ -22,7 +22,7 @@ set -euo pipefail
 cd /opt/aura-staging/src/infra/staging
 sudo docker compose ps scanner
 sudo docker compose logs --tail=80 scanner
-sudo docker compose exec -T backend node <<'NODE'
+sudo docker compose exec -T backend bun - <<'NODE'
 const net = require('net');
 const socket = net.createConnection({ host: 'scanner', port: 3310 });
 let settled = false;

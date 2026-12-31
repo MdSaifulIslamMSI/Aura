@@ -76,7 +76,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
   AWS_FRONTEND_BUCKET: ${{ vars.AWS_FRONTEND_BUCKET || '' }}
   AWS_FRONTEND_DISTRIBUTION_ID: ${{ vars.AWS_FRONTEND_DISTRIBUTION_ID || '' }}
@@ -110,23 +109,20 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Resolve hosted backend origin
         id: backend
         run: |
           set -euo pipefail
-          ORIGIN="$(node ./app/scripts/print_hosted_backend_origin.mjs)"
+          ORIGIN="$(bun ./app/scripts/print_hosted_backend_origin.mjs)"
           echo "origin=${ORIGIN}" >> "$GITHUB_OUTPUT"
 
       - name: Install frontend dependencies
         working-directory: app
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Capture AWS release timestamp
         id: release
@@ -155,7 +151,7 @@ jobs:
           # every other build strips them. Non-VITE_ name on purpose: Vite
           # inlines VITE_* vars into the bundle, which would change its bytes.
           AURA_KEEP_SOURCEMAPS: 'true'
-        run: npm run build
+        run: bun run build
 
       - name: Publish Sentry release and sourcemaps
         # No `if:` on secrets here: reusable workflows forbid the secrets
@@ -183,8 +179,8 @@ jobs:
             echo "Sentry secrets absent; skipping release upload."
             exit 0
           fi
-          # npx -p puts sentry-cli on PATH for the release script without a new dependency.
-          npx --yes -p @sentry/cli@3.4.2 node scripts/student-pack-sentry-release.mjs
+          # The release script resolves the pinned Sentry CLI through bunx.
+          SENTRY_CLI_USE_BUNX=1 bun scripts/student-pack-sentry-release.mjs
 
       - name: Strip sourcemaps from the deploy payload
         # Run at the repo root so app/dist resolves regardless of the job's

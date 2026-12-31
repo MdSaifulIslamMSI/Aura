@@ -6,7 +6,7 @@ Controls:
 - Catalog service uses `maxTimeMS`, bounded limits, escaped regex patterns, and Atlas Search fallback handling.
 - Listing and product routes use bounded query parameters and safe escaping.
 - `scripts/db/check-index-coverage.mjs` checks model/index evidence and query guard presence.
-- `npm --prefix server run mongo:storage:audit` is read-only and now reports collection footprint, high-index collections, redacted curated query-plan evidence, and `$indexStats` availability.
+- `bun run --cwd server mongo:storage:audit` is read-only and now reports collection footprint, high-index collections, redacted curated query-plan evidence, and `$indexStats` availability.
 
 Production expectations:
 

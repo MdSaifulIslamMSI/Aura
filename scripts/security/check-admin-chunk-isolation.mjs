@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Phase 6 (P0/P1): admin chunk isolation guard. Runs against app/dist after a
 // frontend build and asserts that no admin-* chunk is transitively reachable
 // from the public entry (index.html), so unauthenticated visitors never
@@ -21,7 +21,7 @@ const indexPath = path.join(distDir, 'index.html');
 const manifestPath = path.join(distDir, 'manifest.json');
 
 if (!fs.existsSync(indexPath)) {
-    fail(`app/dist/index.html not found — run "npm --prefix app run build" before this check.`);
+    fail(`app/dist/index.html not found — run "bun run --cwd app build" before this check.`);
 }
 
 const html = fs.readFileSync(indexPath, 'utf8');

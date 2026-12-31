@@ -199,7 +199,7 @@ module.exports = {
 if (require.main === module) {
     const options = parseArgs(process.argv.slice(2));
     if (options.help) {
-        console.log('Usage: node scripts/backfill_catalog_titles.js [--apply] [--batch-size=500] [--sample-limit=20]');
+        console.log('Usage: bun scripts/backfill_catalog_titles.js [--apply] [--batch-size=500] [--sample-limit=20]');
         process.exit(0);
     }
 

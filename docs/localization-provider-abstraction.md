@@ -44,6 +44,6 @@ rollout decision.
 ## Verification
 
 ```sh
-npm run scan:i18n-forbidden-endpoints
-npm run test:i18n
+bun run scan:i18n-forbidden-endpoints
+bun run test:i18n
 ```

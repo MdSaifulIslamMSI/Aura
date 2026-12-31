@@ -73,10 +73,11 @@ describe('crypto format lifecycle audit', () => {
         // authProfileVault is deliberately absent: its scryptSync call is
         // pinned (four-argument), so it is not a default-cost site. Its legacy
         // fixed-salt risk is handled by rekey-on-read instead.
+        // otpFlowToken.js is intentionally absent: its short-lived (5 minute)
+        // legacy derivation was deleted and the format retired on 2026-12-31.
         for (const expected of [
             'server/services/fieldEncryptionService.js',
             'server/services/trustedDeviceChallengeService.js',
-            'server/utils/otpFlowToken.js',
             'scripts/production/backup-archive-crypto.js',
         ]) {
             expect(registered.has(expected)).toBe(true);
@@ -133,8 +134,8 @@ describe('crypto format lifecycle audit', () => {
     });
 
     test('catches a multi-line bare-SHA256 key derivation', () => {
-        // Per-line scanning cannot see this shape; it is exactly how
-        // server/utils/otpFlowToken.js derives its legacy key.
+        // Per-line scanning cannot see this shape (the retired
+        // server/utils/otpFlowToken.js legacy derivation had this form).
         const root = track(makeTempRoot(
             { formats: [baseFormat] },
             {

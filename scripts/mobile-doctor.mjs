@@ -5,17 +5,14 @@ const root = process.cwd();
 const appDir = path.join(root, 'app');
 const isWindows = process.platform === 'win32';
 
-const result = isWindows
-  ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'npx cap doctor'], {
-    cwd: appDir,
-    encoding: 'utf8',
-    shell: false,
-  })
-  : spawnSync('npx', ['cap', 'doctor'], {
-    cwd: appDir,
-    encoding: 'utf8',
-    shell: false,
-  });
+const bunCommand = process.versions.bun
+  ? process.execPath
+  : (isWindows ? 'bun.exe' : 'bun');
+const result = spawnSync(bunCommand, ['x', 'cap', 'doctor'], {
+  cwd: appDir,
+  encoding: 'utf8',
+  shell: false,
+});
 
 const stdout = result.stdout || '';
 const stderr = result.stderr || '';

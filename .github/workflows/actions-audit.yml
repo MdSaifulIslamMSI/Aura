@@ -69,5 +69,9 @@ jobs:
       - name: Run zizmor (JSON)
         run: docker run --rm -v "$PWD:/repo" "$ZIZMOR_IMAGE" --no-progress --format json /repo/.github/workflows/ > findings.json || true
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Enforce regression gate
-        run: node scripts/security/actions-audit-regression-gate.mjs findings.json
+        run: bun scripts/security/actions-audit-regression-gate.mjs findings.json

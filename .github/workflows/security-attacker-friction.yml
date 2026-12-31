@@ -13,7 +13,7 @@ on:
       - "docs/security/**"
       - ".github/workflows/security-attacker-friction.yml"
       - "package.json"
-      - "package-lock.json"
+      - "bun.lock"
   workflow_dispatch:
 
 permissions:
@@ -33,40 +33,38 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "24"
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Install app dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Test
-        run: npm run test:server:regression:stable
+        run: bun run test:server:regression:stable
 
       - name: Lint
-        run: npm run lint
+        run: bun run lint
 
       - name: Build
-        run: npm run build
+        run: bun run build
 
       - name: Secret scan
-        run: npm run security:secrets
+        run: bun run security:secrets
 
       - name: Dependency scan
-        run: npm run security:deps
+        run: bun run security:deps
 
       - name: Sensitive route coverage
-        run: npm run security:routes
+        run: bun run security:routes
 
       - name: Auth security
-        run: npm run security:auth
+        run: bun run security:auth
 
       - name: Attacker-friction fabric
-        run: npm run security:friction
+        run: bun run security:friction

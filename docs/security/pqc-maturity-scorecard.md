@@ -7,7 +7,7 @@ This scorecard tracks practical post-quantum readiness without claiming that Aur
 | Dimension | Previous | Current target | Evidence |
 | --- | --- | --- | --- |
 | Repo-owned PQC readiness | 90-95% | 95-98% | Policy, templates, docs, aggregate proof subreports |
-| Crypto inventory and policy enforcement | 90-95% | 95-98% | `npm run security:pqc`, allowlist-aware blocker policy |
+| Crypto inventory and policy enforcement | 90-95% | 95-98% | `bun run security:pqc`, allowlist-aware blocker policy |
 | CI-enforced PQC evidence | 80-88% | 94-98% | Post-Quantum Security and Security Gates workflows |
 | Controllable-surface deployment proof | 55-70% | 82-92% | SSH, TLS endpoint, internal service, backup, release, provider, lab, and real-target envelope evidence |
 | Full end-to-end PQC coverage | 35-45% | 45-55% | Provider dependency register and ecosystem caveats |
@@ -17,10 +17,10 @@ The full end-to-end score remains capped while browser/WebPKI, Firebase/Auth, pa
 ## Verification
 
 ```sh
-npm run security:pqc:scorecard
-npm run security:pqc:scorecard:strict
-npm run security:pqc:real-target
-npm run security:maturity
+bun run security:pqc:scorecard
+bun run security:pqc:scorecard:strict
+bun run security:pqc:real-target
+bun run security:maturity
 ```
 
 The strict scorecard fails repo-owned or config-owned evidence gaps. It does not fail because a provider has not announced verifiable PQC support; provider unknowns lower the full end-to-end score and remain tracked as warnings.

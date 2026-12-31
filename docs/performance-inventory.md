@@ -7,7 +7,7 @@ Generated for `codex/extreme-performance-free-stack` from package files, route f
 - Frontend framework: React 19 with Vite 7 in `app/package.json`; entry/config in `app/src/main.jsx`, `app/src/App.jsx`, and `app/vite.config.js`.
 - Backend framework: Express 5 in `server/package.json`; primary app entrypoint is `server/index.js`.
 - Desktop shell: Electron in root `package.json`, with `desktop/main.cjs` as the desktop entrypoint.
-- Package manager: npm, evidenced by root `package-lock.json`, `app/package-lock.json`, and `server/package-lock.json`.
+- Package manager: Bun, evidenced by root `bun.lock`, `app/bun.lock`, and `server/bun.lock`.
 - Database client/ORM: Mongoose 9 over MongoDB, evidenced by `server/config/db.js`, `server/package.json`, and `server/models/*.js`.
 - PostgreSQL: no application PostgreSQL client/ORM was found. PgBouncer can only be added as optional future infrastructure and must not replace the current MongoDB data path.
 
@@ -56,10 +56,10 @@ Generated for `codex/extreme-performance-free-stack` from package files, route f
 
 ## Existing Test And Security Scripts
 
-- Root test: `npm test`, currently mapped to a server regression set.
-- Root lint/typecheck/build: `npm run lint`, `npm run typecheck`, `npm run build`.
-- Frontend: `npm --prefix app test`, `npm --prefix app run lint`, `npm --prefix app run test:e2e`, `npm --prefix app run build`.
-- Backend: `npm --prefix server test`, plus many targeted `--runTestsByPath` commands through root scripts.
+- Root test: `bun run test`, currently mapped to a server regression set.
+- Root lint/typecheck/build: `bun run lint`, `bun run typecheck`, `bun run build`.
+- Frontend: `bun run --cwd app test`, `bun run --cwd app lint`, `bun run --cwd app test:e2e`, `bun run --cwd app build`.
+- Backend: `bun run --cwd server test`, plus many targeted `--runTestsByPath` commands through root scripts.
 - Existing load tests: `tests/load/auth-login.k6.js` and auth load scripts under `tests/auth/load`.
 - Existing security scans: root scripts for gitleaks, semgrep, trivy, ZAP, hadolint, IaC, dependency audits, origin protection, auth, headers, CORS/CSRF, webhooks, payments, and upload malware runtime checks.
 
@@ -101,5 +101,5 @@ Generated for `codex/extreme-performance-free-stack` from package files, route f
 
 ## Pre-Change Tracer
 
-- Command: `npm --prefix server test -- --runTestsByPath tests/healthRoutes.test.js tests/metricsAuth.test.js --forceExit`
+- Command: `bun run --cwd server test -- --runTestsByPath tests/healthRoutes.test.js tests/metricsAuth.test.js --forceExit`
 - Result: passed, 2 suites and 11 tests.

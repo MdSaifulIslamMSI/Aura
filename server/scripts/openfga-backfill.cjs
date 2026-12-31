@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -16,9 +16,9 @@
  * (OPENFGA_API_URL / OPENFGA_STORE_ID / OPENFGA_AUTHORIZATION_MODEL_ID).
  *
  * Usage (from server/):
- *   node scripts/openfga-backfill.mjs                # dry run
- *   node scripts/openfga-backfill.mjs --apply
- *   node scripts/openfga-backfill.mjs --apply --batch-size 500
+ *   bun scripts/openfga-backfill.mjs                # dry run
+ *   bun scripts/openfga-backfill.mjs --apply
+ *   bun scripts/openfga-backfill.mjs --apply --batch-size 500
  */
 
 const path = require('path');

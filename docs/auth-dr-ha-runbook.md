@@ -15,7 +15,7 @@
 2. Confirm login sessions fail closed when Redis is empty.
 3. Verify used OTP grants and recovery codes cannot be reused.
 4. Confirm trusted-device verification still requires fresh proof.
-5. Run `npm.cmd run security:login-gates`.
+5. Run `bun run security:login-gates`.
 
 ## RTO/RPO Targets
 | Layer | Target |

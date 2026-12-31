@@ -1,0 +1,8 @@
+{
+  "lockfileVersion": 3,
+  "configVersion": 0,
+  "packages": {
+    "esbuild": ["esbuild@0.25.0", "", { "hasInstallScript": true }, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+    "react": ["react@18.3.1", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+  },
+}

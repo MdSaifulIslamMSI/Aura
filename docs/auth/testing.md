@@ -3,18 +3,18 @@
 ## Focused Tests
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/authEnvironment.test.js tests/authorizationService.test.js tests/oidcTokenVerifier.test.js tests/keycloakOidcService.test.js tests/authProviderAdapter.test.js tests/observabilityRoutes.test.js --forceExit
-npm --prefix app test -- --run src/services/api/authApi.test.js src/config/cspPolicy.test.js
+bun run --cwd server test -- --runTestsByPath tests/authEnvironment.test.js tests/authorizationService.test.js tests/oidcTokenVerifier.test.js tests/keycloakOidcService.test.js tests/authProviderAdapter.test.js tests/observabilityRoutes.test.js --forceExit
+bun run --cwd app test -- --run src/services/api/authApi.test.js src/config/cspPolicy.test.js
 ```
 
 ## Smoke And Security
 
 ```sh
-npm run auth:env:validate
-npm run auth:smoke
-npm run test:auth:smoke
-npm run security:auth
-npm run security:secrets
+bun run auth:env:validate
+bun run auth:smoke
+bun run test:auth:smoke
+bun run security:auth
+bun run security:secrets
 ```
 
 ## Coverage Added
@@ -33,7 +33,7 @@ npm run security:secrets
 Live IdP smoke is intentionally opt-in:
 
 ```sh
-npm run auth:smoke -- --env-file <your-untracked-auth-env> --live
+bun run auth:smoke -- --env-file <your-untracked-auth-env> --live
 ```
 
 Do not point live smoke at production without an approved production validation window.

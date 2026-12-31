@@ -9,7 +9,7 @@ const RULES = [
     {
         riskLevel: 'CRITICAL',
         autoExpandLevel: 'level_4_critical',
-        recommendedCommand: 'npm run test:auth:critical',
+        recommendedCommand: 'bun run test:auth:critical',
         estimatedTests: '500000+',
         reason: 'Critical token, session, OTP, RBAC, recovery, or production security boundary changed.',
         patterns: [
@@ -34,7 +34,7 @@ const RULES = [
     {
         riskLevel: 'CRITICAL',
         autoExpandLevel: 'level_3_payment_security',
-        recommendedCommand: 'npm run test:auth:critical',
+        recommendedCommand: 'bun run test:auth:critical',
         estimatedTests: '500000-1000000+',
         reason: 'Payment-security authentication boundary changed.',
         patterns: [
@@ -50,7 +50,7 @@ const RULES = [
     {
         riskLevel: 'HIGH',
         autoExpandLevel: 'level_2_risk',
-        recommendedCommand: 'npm run test:auth:security',
+        recommendedCommand: 'bun run test:auth:security',
         estimatedTests: '100000-500000',
         reason: 'Suspicious-login, abuse, fraud, geo-risk, or device-risk logic changed.',
         patterns: [
@@ -67,7 +67,7 @@ const RULES = [
     {
         riskLevel: 'HIGH',
         autoExpandLevel: 'level_1_device',
-        recommendedCommand: 'npm run test:auth:security',
+        recommendedCommand: 'bun run test:auth:security',
         estimatedTests: '50000-150000',
         reason: 'Session, browser, cookie, device, or login compatibility surface changed.',
         patterns: [
@@ -82,7 +82,7 @@ const RULES = [
     {
         riskLevel: 'HIGH',
         autoExpandLevel: 'level_0_base',
-        recommendedCommand: 'npm run test:auth:generated',
+        recommendedCommand: 'bun run test:auth:generated',
         estimatedTests: '5000-20000',
         reason: 'Login API, validation, auth controller, or auth client wrapper changed.',
         patterns: [
@@ -100,7 +100,7 @@ const RULES = [
     {
         riskLevel: 'LOW',
         autoExpandLevel: 'level_1_device',
-        recommendedCommand: 'npm run test:auth:smoke',
+        recommendedCommand: 'bun run test:auth:smoke',
         estimatedTests: '500-2000',
         reason: 'Login UI or browser-facing presentation changed.',
         patterns: [
@@ -158,7 +158,7 @@ function classifyFiles(files = []) {
             enabledDimensions: [],
             baseCeiling: report.baseMatrix.logicalCeiling,
             expandedCeiling: report.selectedExpansion.logicalCeiling,
-            recommendedCommand: 'npm run test:auth:smoke',
+            recommendedCommand: 'bun run test:auth:smoke',
             estimatedTests: '100-500',
             reasons: ['No changed files detected; use the smallest auth smoke tier.'],
         };
@@ -167,7 +167,7 @@ function classifyFiles(files = []) {
     let best = {
         riskLevel: 'LOW',
         autoExpandLevel: 'level_0_base',
-        recommendedCommand: 'npm run test:auth:smoke',
+        recommendedCommand: 'bun run test:auth:smoke',
         estimatedTests: '100-500',
         reason: 'No auth-sensitive file matched high-risk rules.',
         rank: 0,

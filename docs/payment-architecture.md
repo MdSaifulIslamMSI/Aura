@@ -8,8 +8,8 @@ Foundation entrypoints:
 
 - Domain/provider/ledger/workflow modules: `server/services/payments/foundation/`
 - Focused tests: `server/tests/paymentArchitectureFoundation.test.js`
-- Env validation: `npm run payment:env:validate`
-- Foundation tests: `npm run payment:test`
+- Env validation: `bun run payment:env:validate`
+- Foundation tests: `bun run payment:test`
 - Local infra profiles: `docker-compose.payment.yml`
 
 The current production checkout behavior remains Razorpay default with optional Stripe, as described below. Hyperswitch and Lago are adapter contracts until explicitly wired behind feature flags.
@@ -159,14 +159,10 @@ Stripe is available as a second provider for card checkout.
 Focused payment verification should start with:
 
 ```powershell
-npm --prefix server test -- --runTestsByPath tests/paymentIntentCreateCartQuote.test.js tests/paymentOrderIntegrity.test.js tests/paymentSecurityGuards.test.js tests/paymentWebhookTransitionGuards.test.js tests/paymentOperationsService.test.js
+bun run --cwd server test -- --runTestsByPath tests/paymentIntentCreateCartQuote.test.js tests/paymentOrderIntegrity.test.js tests/paymentSecurityGuards.test.js tests/paymentWebhookTransitionGuards.test.js tests/paymentOperationsService.test.js
 ```
 
-On Windows PowerShell, if script execution policy blocks `npm.ps1`, use:
-
-```powershell
-npm.cmd --prefix server test -- --runTestsByPath tests/paymentIntentCreateCartQuote.test.js tests/paymentOrderIntegrity.test.js tests/paymentSecurityGuards.test.js tests/paymentWebhookTransitionGuards.test.js tests/paymentOperationsService.test.js
-```
+Bun is a native executable (`bun.exe` on Windows), so PowerShell script execution policy does not block it.
 
 Broaden to the rest of the payment tests before changing production payment behavior.
 

@@ -25,14 +25,14 @@ trim_trailing_slash() {
   printf '%s' "${value%/}"
 }
 
-require_command npx
+require_command bun
 require_env VERCEL_TOKEN
 
 rollback_ref="${ROLLBACK_REF:-}"
 vercel_scope="${VERCEL_SCOPE:-mdsaifulislammsis-projects}"
 gateway_project="${VERCEL_GATEWAY_PROJECT_NAME:-aura-gateway}"
 
-npx vercel link \
+bunx --bun vercel link \
   --cwd gateway \
   --yes \
   --project "${gateway_project}" \
@@ -41,21 +41,21 @@ npx vercel link \
 
 if [[ -n "${rollback_ref}" ]]; then
   echo "Requesting Vercel gateway rollback to ${rollback_ref}."
-  npx vercel rollback "${rollback_ref}" \
+  bunx --bun vercel rollback "${rollback_ref}" \
     --cwd gateway \
     --scope "${vercel_scope}" \
     --token "${VERCEL_TOKEN}" \
     --timeout 120s
 else
   echo "Requesting Vercel gateway rollback to the previous production deployment."
-  npx vercel rollback \
+  bunx --bun vercel rollback \
     --cwd gateway \
     --scope "${vercel_scope}" \
     --token "${VERCEL_TOKEN}" \
     --timeout 120s
 fi
 
-npx vercel rollback status "${gateway_project}" \
+bunx --bun vercel rollback status "${gateway_project}" \
   --cwd gateway \
   --scope "${vercel_scope}" \
   --token "${VERCEL_TOKEN}" \

@@ -19,7 +19,7 @@ if (!reachable) {
   process.exit(0);
 }
 
-const result = runCommand('npx', ['--yes', '@lhci/cli', 'autorun', '--config=./lighthouserc.js'], {
+const result = runCommand(process.versions.bun ? process.execPath : 'bun', ['x', '--bun', '@lhci/cli', 'autorun', '--config=./lighthouserc.js'], {
   stdio: 'inherit',
   env: process.env,
 });

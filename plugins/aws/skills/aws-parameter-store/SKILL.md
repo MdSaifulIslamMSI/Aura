@@ -11,7 +11,7 @@ flow.
 ## Do First
 
 1. Read `references/ssm-flow.md`
-2. Prefer `npm run aws:ssm:audit` or a dry-run before a live sync
+2. Prefer `bun run aws:ssm:audit` or a dry-run before a live sync
 3. Inspect `infra/aws/sync-parameter-store-env.ps1` before changing sync behavior
 
 ## Rules

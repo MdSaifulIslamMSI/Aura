@@ -30,15 +30,16 @@ describe('authorizationService', () => {
         expect(hasRole(user, 'seller')).toBe(true);
     });
 
-    test('grants role-derived permissions and wildcard permissions', () => {
+    test('grants role-derived permissions and ignores caller-supplied permissions', () => {
         const admin = { isAdmin: true };
         const seller = { isSeller: true };
 
         expect(getUserPermissions(admin)).toEqual(expect.arrayContaining(['admin:*']));
         expect(hasPermission(admin, 'payment:refund')).toBe(true);
         expect(hasPermission(admin, 'admin.users.delete')).toBe(true);
-        expect(hasPermission({ permissions: ['admin:users:*'] }, 'admin.users.delete')).toBe(true);
-        expect(hasPermission({ permissions: ['admin.products.*'] }, 'admin:products:delete')).toBe(true);
+        expect(hasPermission({ permissions: ['admin:users:*'] }, 'admin.users.delete')).toBe(false);
+        expect(hasPermission({ permissions: ['admin.products.*'] }, 'admin:products:delete')).toBe(false);
+        expect(getUserPermissions({ permissions: ['admin:*'] })).not.toContain('admin:*');
         expect(hasPermission(seller, 'listing:manage:self')).toBe(true);
         expect(hasPermission(seller, 'admin:read')).toBe(false);
     });

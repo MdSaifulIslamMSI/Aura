@@ -40,8 +40,8 @@ flowchart LR
 5. Keep `PAYMENT_FX_REFRESH_RETRY_ATTEMPTS=3`.
 6. Set `PAYMENT_FX_MAX_CALLS_PER_DAY` to match your provider plan.
 7. If you use external cron, also set `CRON_SECRET`.
-8. Start the backend with `cd server && npm start`.
-9. Optional warm-up: `cd server && npm run fx:refresh`.
+8. Start the backend with `cd server && bun run start`.
+9. Optional warm-up: `cd server && bun run fx:refresh`.
 
 ## 4. Deployment Guide
 

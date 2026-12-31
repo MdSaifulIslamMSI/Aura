@@ -73,7 +73,7 @@ const collectStaticClosure = (entryRelativePaths) => {
 const formatAssetName = (filePath) => path.relative(distDir, filePath).replace(/\\/g, '/');
 
 try {
-    assert(fs.existsSync(distDir), `Build output not found at ${distDir}. Run "npm run build" first.`);
+    assert(fs.existsSync(distDir), `Build output not found at ${distDir}. Run "bun run build" first.`);
     const assetsDir = path.join(distDir, 'assets');
     const jsAssets = readAssetSizes(listFiles(assetsDir, '.js'));
     const cssAssets = readAssetSizes(listFiles(assetsDir, '.css'));

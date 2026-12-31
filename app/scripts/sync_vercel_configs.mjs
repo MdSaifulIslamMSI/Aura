@@ -201,7 +201,7 @@ if (checkMode) {
         for (const file of drifted) {
             console.error(`  - ${file}`);
         }
-        console.error('Run `node app/scripts/sync_vercel_configs.mjs` and commit the result.');
+        console.error('Run `bun app/scripts/sync_vercel_configs.mjs` and commit the result.');
         process.exit(1);
     }
     console.log('Generated configs are in sync with the routing contract.');

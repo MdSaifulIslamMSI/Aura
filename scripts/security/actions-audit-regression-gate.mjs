@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -14,7 +14,7 @@
  * tracked in docs/security-actions-audit-policy.md — they are reported in
  * SARIF but do not block this gate.
  *
- * Usage: node scripts/security/actions-audit-regression-gate.mjs <zizmor-json-file>
+ * Usage: bun scripts/security/actions-audit-regression-gate.mjs <zizmor-json-file>
  */
 
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ const ENFORCED_AUDITS = new Set(['artipacked', 'unpinned-uses']);
 
 const file = process.argv[2];
 if (!file) {
-    console.error('usage: node scripts/security/actions-audit-regression-gate.mjs <zizmor-json>');
+    console.error('usage: bun scripts/security/actions-audit-regression-gate.mjs <zizmor-json>');
     process.exit(2);
 }
 

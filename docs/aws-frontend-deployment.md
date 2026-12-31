@@ -34,14 +34,14 @@ Run this once from the repository root to create or converge the S3 bucket and
 CloudFront distribution:
 
 ```powershell
-npm run aws:frontend:bootstrap -- -BudgetEmail you@example.com
+bun run aws:frontend:bootstrap -- -BudgetEmail you@example.com
 powershell -ExecutionPolicy Bypass -File .\infra\aws\bootstrap-frontend-cloudfront.ps1 -BackendOrigin https://<backend-origin>
 ```
 
 Then create the GitHub OIDC deploy role:
 
 ```powershell
-npm run aws:frontend:oidc
+bun run aws:frontend:oidc
 ```
 
 Add the printed values to GitHub repository variables:
@@ -64,13 +64,13 @@ publishes it to the CloudFront S3 origin. It is for local verification; route
 production changes through `deploy-frontend-aws.yml`.
 
 ```powershell
-npm run aws:frontend:deploy
+bun run aws:frontend:deploy
 ```
 
 Use `-BackendOrigin` to point a local release at a durable HTTPS backend edge:
 
 ```powershell
-npm run aws:frontend:deploy -- -BackendOrigin https://api.example.com
+bun run aws:frontend:deploy -- -BackendOrigin https://api.example.com
 ```
 
 ## GitHub Actions
@@ -115,7 +115,7 @@ the exact desktop-auth loopback ports. CloudFront rejects the longer value with
 
 Re-run `infra/aws/bootstrap-frontend-cloudfront.ps1 -BackendOrigin <origin>` after
 changing the canonical security headers or CSP so it regenerates the function code
-and policy config and updates the distribution. `npm run security:csp-drift`, the
+and policy config and updates the distribution. `bun run security:csp-drift`, the
 production smoke test, and the blocking served-header contract check fail if the
 live edge omits, shortens, or drifts from the canonical CSP.
 

@@ -23,26 +23,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Run focused traffic fortress tests
-        run: npm run traffic:fortress:test
+        run: bun run traffic:fortress:test
 
       - name: Run traffic fortress proof gate
-        run: npm run traffic:fortress:gate
+        run: bun run traffic:fortress:gate
 
       - name: Run safe local simulation dry-run
-        run: npm run traffic:fortress:load:local
+        run: bun run traffic:fortress:load:local
 
       - name: Upload traffic fortress reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

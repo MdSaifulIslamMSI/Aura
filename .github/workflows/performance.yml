@@ -29,46 +29,40 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-            server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install app dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Performance audit
-        run: npm run perf:audit
+        run: bun run perf:audit
 
       - name: Local performance services check
-        run: npm run perf:local
+        run: bun run perf:local
 
-      - name: Lint if present
-        run: npm run lint --if-present
+      - name: Lint
+        run: bun run lint
 
-      - name: Typecheck if present
-        run: npm run typecheck --if-present
+      - name: Typecheck
+        run: bun run typecheck
 
       - name: Cache safety tests
-        run: node scripts/run-test-tier.cjs server performance-cache --forceExit
+        run: bun scripts/run-test-tier.cjs server performance-cache --forceExit
 
       - name: Setup k6
         uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
 
       - name: Build local frontend performance target
         if: ${{ github.event_name == 'pull_request' || (vars.PERF_BASE_URL || '') == '' || (vars.PERF_API_BASE_URL || '') == '' }}
-        run: npm --prefix app run build
+        run: bun run --cwd app build
 
       - name: Start local performance targets
         if: ${{ github.event_name == 'pull_request' || (vars.PERF_BASE_URL || '') == '' || (vars.PERF_API_BASE_URL || '') == '' }}
@@ -76,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           docker compose up -d --build mongo redis aura-api
-          npm --prefix app run preview -- --host 0.0.0.0 --port 3000 > "${RUNNER_TEMP}/aura-vite-preview.log" 2>&1 &
+          bun run --cwd app preview -- --host 0.0.0.0 --port 3000 > "${RUNNER_TEMP}/aura-vite-preview.log" 2>&1 &
           echo "$!" > "${RUNNER_TEMP}/aura-vite-preview.pid"
 
           for attempt in $(seq 1 45); do
@@ -95,13 +89,13 @@ jobs:
           exit 1
 
       - name: Performance smoke
-        run: npm run perf:smoke
+        run: bun run perf:smoke
         env:
           PERF_BASE_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:3000' || vars.PERF_BASE_URL || 'http://127.0.0.1:3000' }}
           PERF_API_BASE_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:5000' || vars.PERF_API_BASE_URL || 'http://127.0.0.1:5000' }}
 
       - name: k6 load
-        run: npm run perf:load
+        run: bun run perf:load
         env:
           PERF_BASE_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:3000' || vars.PERF_BASE_URL || 'http://127.0.0.1:3000' }}
           PERF_API_BASE_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:5000' || vars.PERF_API_BASE_URL || 'http://127.0.0.1:5000' }}
@@ -110,13 +104,13 @@ jobs:
 
       - name: Lighthouse if configured URL available
         if: ${{ github.event_name != 'pull_request' && (vars.PERF_BASE_URL || '') != '' }}
-        run: npm run perf:lighthouse
+        run: bun run perf:lighthouse
         env:
           PERF_BASE_URL: ${{ vars.PERF_BASE_URL || 'http://127.0.0.1:3000' }}
           LIGHTHOUSE_MIN_PERFORMANCE: ${{ vars.LIGHTHOUSE_MIN_PERFORMANCE || '0.85' }}
 
       - name: Performance budget
-        run: npm run perf:budget
+        run: bun run perf:budget
         env:
           PERF_P95_MS: ${{ vars.PERF_P95_MS || '500' }}
           PERF_ERROR_RATE: ${{ vars.PERF_ERROR_RATE || '0.01' }}
@@ -173,14 +167,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Guard target
         shell: bash
@@ -200,7 +192,7 @@ jobs:
 
       - name: Stress test
         if: ${{ env.TARGET_URL != '' }}
-        run: npm run perf:stress
+        run: bun run perf:stress
         env:
           PERF_BASE_URL: ${{ env.TARGET_URL }}
           PERF_API_BASE_URL: ${{ env.TARGET_URL }}
@@ -209,7 +201,7 @@ jobs:
 
       - name: Spike test
         if: ${{ env.TARGET_URL != '' }}
-        run: node scripts/performance/run-k6.mjs spike
+        run: bun scripts/performance/run-k6.mjs spike
         env:
           PERF_BASE_URL: ${{ env.TARGET_URL }}
           PERF_API_BASE_URL: ${{ env.TARGET_URL }}

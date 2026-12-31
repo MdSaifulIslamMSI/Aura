@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -19,7 +19,7 @@
  *   7. Duplicate entries within a tier (a duplicate runs the suite twice
  *      per tier run and double-counts shard minutes).
  *
- * Usage: node scripts/check-test-tiers.cjs
+ * Usage: bun scripts/check-test-tiers.cjs
  * Exit 0 = manifest healthy; exit 1 = problems listed.
  */
 const fs = require('fs');

@@ -42,20 +42,11 @@ const decide = ({
     });
 
     reasons.push(...(identityResult.reasons || []));
-    // A missing identity is an AUTHENTICATION problem, not an authorization
-    // one. This PDP authorizes principals; it does not authenticate them.
-    // Denying here with a generic 403 would preempt the specific 401 contract
-    // the authentication layer owns (sensitiveActionMiddleware maps
-    // sensitive_action_authentication_required -> 401, and protect returns
-    // 401 for its routes). Every sensitiveActions composition runs
-    // requireSensitiveAction after this shield, and every admin/payment/auth
-    // route runs protect, so an unauthenticated request is still blocked —
-    // just with the correct, more specific error.
+    // Fail closed when there is no authenticated principal. The middleware
+    // error mapper translates identity_missing into a 401 authentication
+    // error so the specific authentication contract is preserved.
     if ((identityResult.reasons || []).includes('identity_missing')) {
-        return {
-            decision: DECISIONS.ALLOW,
-            reasons: [...new Set([...reasons, 'identity_missing_deferred_to_auth'].filter(Boolean))],
-        };
+        return deny('identity_missing');
     }
     if ((identityResult.reasons || []).some((reason) => reason.startsWith('account_'))) return deny('account_not_active');
     if ((identityResult.reasons || []).includes('identity_unverified') && isHighOrCritical(sensitivity)) {

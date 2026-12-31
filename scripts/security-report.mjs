@@ -49,19 +49,19 @@ if (failedCategories.length) {
 }
 
 const commands = [
-  rootPackage.scripts?.test ? 'npm test' : 'npm --prefix server test',
-  'npm run security:all',
-  'npm run security:secrets',
-  'npm run security:deps',
-  'npm run security:tokens',
-  'npm run security:idor',
-  'npm run security:admin',
-  'npm run security:business-logic',
-  'npm run security:webhooks',
-  'npm run security:cors-csrf',
-  'npm run security:cloudflare',
-  'npm run security:duo',
-  'npm run security:logging',
+  rootPackage.scripts?.test ? 'bun test' : 'bun run --cwd server test',
+  'bun run security:all',
+  'bun run security:secrets',
+  'bun run security:deps',
+  'bun run security:tokens',
+  'bun run security:idor',
+  'bun run security:admin',
+  'bun run security:business-logic',
+  'bun run security:webhooks',
+  'bun run security:cors-csrf',
+  'bun run security:cloudflare',
+  'bun run security:duo',
+  'bun run security:logging',
 ];
 
 const summary = `# Security Summary
@@ -96,7 +96,7 @@ ${commands.map((command) => `- \`${command}\``).join('\n')}
 
 - Automated tests verify local repository behavior only.
 - Payment provider behavior is mocked with fake webhook fixtures.
-- Dependency audit requires npm advisory availability.
+- Dependency audit requires registry advisory availability.
 - Edge/CDN controls such as production TLS and HSTS still need runtime verification.
 - Cloudflare Turnstile and Cisco Duo live enforcement require tenant credentials and staging callback testing outside local CI.
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Folder integrity gate.
 //
 // The failure this exists to prevent: work lands on origin/main, but the folder
@@ -13,14 +13,14 @@
 //
 //   1. HEAD is not behind origin/main.
 //   2. There is exactly one worktree, and no stash holds work elsewhere.
-//   3. Every package in package-lock.json is installed in node_modules.
+//   3. Every package in bun.lock is installed in node_modules.
 //
 // Exit 0 = this folder is the canonical, provisioned working copy.
 // Exit 1 = at least one invariant is false.
 //
 // Flags:
 //   --strict    Treat local-only warnings (detached HEAD, extraneous packages)
-//               as failures. Optional packages npm skips for this platform are
+//               as failures. Optional packages Bun skips for this platform are
 //               ignored in both modes: they are not load-bearing here.
 //               Commits ahead of origin/main stay a warning in both modes:
 //               that is local work, not drift.
@@ -35,6 +35,11 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    extractLockedPackages,
+    isBunLockfile,
+    parseLockfileText,
+} from '../../packages/supply-chain-gates/lib/lockfile.mjs';
 
 const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const repoRoot = process.env.FOLDER_CHECK_ROOT
@@ -227,31 +232,80 @@ function checkAlignment() {
 
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 
-const platformMatches = (meta) => {
-    const matches = (values, actual) => {
-        const positive = values.filter((value) => !value.startsWith('!'));
-        const negative = values
-            .filter((value) => value.startsWith('!'))
-            .map((value) => value.slice(1));
-        if (negative.includes(actual)) {
-            return false;
-        }
-        return positive.length === 0 || positive.includes(actual);
-    };
+const matchesPlatformValue = (values, actual) => {
+    if (values === undefined || values === null) return true;
+    const list = (Array.isArray(values) ? values : [values]).map(String);
+    const positive = list.filter((value) => !value.startsWith('!'));
+    const negative = list
+        .filter((value) => value.startsWith('!'))
+        .map((value) => value.slice(1));
+    if (negative.includes(actual)) return false;
+    return positive.length === 0 || positive.includes(actual);
+};
 
-    if (Array.isArray(meta.os) && !matches(meta.os, process.platform)) {
-        return false;
-    }
-    if (Array.isArray(meta.cpu) && !matches(meta.cpu, process.arch)) {
-        return false;
-    }
+const detectLibc = () => {
+    if (process.platform !== 'linux') return null;
+    return fs.existsSync('/etc/alpine-release') || fs.existsSync('/lib/ld-musl-x86_64.so.1')
+        ? 'musl'
+        : 'glibc';
+};
+
+const platformMatches = (meta) => {
+    if (!matchesPlatformValue(meta.os, process.platform)) return false;
+    if (!matchesPlatformValue(meta.cpu, process.arch)) return false;
+    const libc = detectLibc();
+    if (libc && !matchesPlatformValue(meta.libc, libc)) return false;
     return true;
+};
+
+const readInstalledPackages = (nodeModules) => {
+    const found = [];
+    const walk = (directory, prefix) => {
+        if (!fs.existsSync(directory)) return;
+        for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+            if (entry.name.startsWith('.')) continue;
+            const fullPath = path.join(directory, entry.name);
+            if (entry.name.startsWith('@')) {
+                if (!entry.isDirectory()) continue;
+                for (const scoped of fs.readdirSync(fullPath, { withFileTypes: true })) {
+                    if (!scoped.isDirectory()) continue;
+                    const relative = `${prefix}${entry.name}/${scoped.name}`;
+                    found.push(readInstalledPackage(relative, path.join(fullPath, scoped.name)));
+                    walk(path.join(fullPath, scoped.name, 'node_modules'), `${relative}/node_modules/`);
+                }
+                continue;
+            }
+            if (!entry.isDirectory()) continue;
+            const relative = `${prefix}${entry.name}`;
+            found.push(readInstalledPackage(relative, fullPath));
+            walk(path.join(fullPath, 'node_modules'), `${relative}/node_modules/`);
+        }
+    };
+    walk(nodeModules, 'node_modules/');
+    return found;
+};
+
+const readInstalledPackage = (relativePath, fullPath) => {
+    const packageJsonPath = path.join(fullPath, 'package.json');
+    if (!fs.existsSync(packageJsonPath)) {
+        return { path: relativePath, name: '', version: '' };
+    }
+    try {
+        const parsed = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+        return {
+            path: relativePath,
+            name: typeof parsed.name === 'string' ? parsed.name : '',
+            version: typeof parsed.version === 'string' ? parsed.version : '',
+        };
+    } catch {
+        return { path: relativePath, name: '', version: '' };
+    }
 };
 
 const checkDependencies = ({ label, dir }) => {
     const nodeModules = path.join(dir, 'node_modules');
     if (!fs.existsSync(nodeModules) || !fs.statSync(nodeModules).isDirectory()) {
-        return fail(label, 'node_modules is missing; run npm ci');
+        return fail(label, 'node_modules is missing; run bun install --frozen-lockfile');
     }
 
     let installedDirs = 0;
@@ -261,7 +315,7 @@ const checkDependencies = ({ label, dir }) => {
         return fail(label, `cannot read node_modules: ${firstLine(error.message)}`);
     }
     if (installedDirs === 0) {
-        return fail(label, 'node_modules is empty; run npm ci');
+        return fail(label, 'node_modules is empty; run bun install --frozen-lockfile');
     }
 
     const packageJson = readJson(path.join(dir, 'package.json'));
@@ -269,14 +323,15 @@ const checkDependencies = ({ label, dir }) => {
         return fail(label, `cannot read package.json: ${firstLine(packageJson.error.message)}`);
     }
 
-    const lockJson = readJson(path.join(dir, 'package-lock.json'));
-    if (lockJson.error) {
-        return fail(label, `cannot read package-lock.json: ${firstLine(lockJson.error.message)}`);
+    const lockfilePath = path.join(dir, 'bun.lock');
+    let lock;
+    try {
+        lock = parseLockfileText(fs.readFileSync(lockfilePath, 'utf8'), lockfilePath);
+    } catch (error) {
+        return fail(label, `cannot read bun.lock: ${firstLine(error.message)}`);
     }
-
-    const hiddenJson = readJson(path.join(nodeModules, '.package-lock.json'));
-    if (hiddenJson.error) {
-        return fail(label, 'node_modules has no .package-lock.json; reinstall with npm ci');
+    if (!isBunLockfile(lock)) {
+        return fail(label, 'bun.lock is not a Bun text lockfile');
     }
 
     const declared = new Set();
@@ -286,78 +341,126 @@ const checkDependencies = ({ label, dir }) => {
         }
     }
 
-    const locked = lockJson.value.packages || {};
-    const installed = hiddenJson.value.packages || {};
-
-    const unsynced = [...declared].filter((name) => !locked[`node_modules/${name}`]);
-    if (unsynced.length > 0) {
-        return fail(label, `package.json declares ${unsynced.join(', ')} but package-lock.json does not; run npm install`);
+    const entries = extractLockedPackages(lock);
+    const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+    const workspace = lock.workspaces?.[''] || {};
+    const lockedDeclared = new Set();
+    for (const field of DEPENDENCY_FIELDS) {
+        for (const name of Object.keys(workspace[field] || {})) {
+            lockedDeclared.add(name);
+        }
+    }
+    // Older or hand-authored fixtures may omit workspaces; fall back to the
+    // package keys themselves so the declared-dependency invariant still holds.
+    if (lockedDeclared.size === 0) {
+        for (const entry of entries) {
+            if (entry.key === entry.name) lockedDeclared.add(entry.key);
+        }
     }
 
-    const lockedEntries = Object.entries(locked).filter(([key]) => key !== '');
-    const skipped = [];
+    const unsynced = [...declared].filter((name) => !lockedDeclared.has(name));
+    if (unsynced.length > 0) {
+        return fail(label, `package.json declares ${unsynced.join(', ')} but bun.lock does not; run bun install`);
+    }
+
+    const installed = readInstalledPackages(nodeModules);
+    const installedVersions = new Map();
+    const installedPairs = new Set();
+    for (const pkg of installed) {
+        if (!pkg.name) continue;
+        if (!installedVersions.has(pkg.name)) installedVersions.set(pkg.name, new Set());
+        if (pkg.version) installedVersions.get(pkg.name).add(pkg.version);
+        if (pkg.version) installedPairs.add(`${pkg.name}@${pkg.version}`);
+    }
+    const isInstalled = (entry) => (
+        entry.version
+            ? installedPairs.has(`${entry.name}@${entry.version}`)
+            : installedVersions.has(entry.name)
+    );
+
+    const resolveDependencyKey = (parentKey, dependencyName) => {
+        for (const candidate of [`${parentKey}/${dependencyName}`, dependencyName]) {
+            if (byKey.has(candidate)) return candidate;
+        }
+        return null;
+    };
+    const parentsByKey = new Map();
+    for (const entry of entries) {
+        for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+            for (const dependencyName of Object.keys(entry.meta?.[field] || {})) {
+                const dependencyKey = resolveDependencyKey(entry.key, dependencyName);
+                if (!dependencyKey) continue;
+                if (!parentsByKey.has(dependencyKey)) parentsByKey.set(dependencyKey, new Set());
+                parentsByKey.get(dependencyKey).add(entry.key);
+            }
+        }
+    }
+
+    // Bun skips platform-mismatched optional packages and their dependency
+    // subtree. Propagate that skip through lockfile edges so platform-specific
+    // bindings never read as "missing" on another platform.
+    const skipped = new Set();
+    for (const entry of entries) {
+        if (!platformMatches(entry.meta || {})) skipped.add(entry.key);
+        else if (entry.meta?.optional === true && !isInstalled(entry)) skipped.add(entry.key);
+    }
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (const entry of entries) {
+            if (skipped.has(entry.key)) continue;
+            const parents = parentsByKey.get(entry.key);
+            if (!parents || parents.size === 0) continue;
+            if ([...parents].every((parentKey) => skipped.has(parentKey)) && !isInstalled(entry)) {
+                skipped.add(entry.key);
+                changed = true;
+            }
+        }
+    }
+
     const missing = [];
     const mismatched = [];
     let verified = 0;
 
-    // A platform-mismatched optional package takes its whole subtree down with
-    // it: npm never installs the children either, and those lock entries carry
-    // no os/cpu of their own to explain the absence.
-    const platformSkippedPrefixes = lockedEntries
-        .filter(([, meta]) => meta.optional && !platformMatches(meta))
-        .map(([key]) => key);
-    const skippedByPlatform = (key) => platformSkippedPrefixes.some(
-        (prefix) => key === prefix || key.startsWith(`${prefix}/`),
-    );
-
-    for (const [key, meta] of lockedEntries) {
-        if (skippedByPlatform(key)) {
-            skipped.push(key);
+    for (const entry of entries) {
+        if (skipped.has(entry.key)) continue;
+        if (isInstalled(entry)) {
+            verified += 1;
             continue;
         }
-
-        const actual = installed[key];
-        if (!actual) {
-            // Optional packages npm declines to install (platform flags or an
-            // --omit=optional install) are not load-bearing for this platform.
-            if (meta.optional) {
-                skipped.push(key);
+        if (entry.version) {
+            const versions = installedVersions.get(entry.name);
+            if (versions && versions.size > 0) {
+                mismatched.push(`${entry.key} (lock ${entry.version}, installed ${[...versions].join(', ')})`);
                 continue;
             }
-            missing.push(key);
-            continue;
         }
-
-        const versionChanged = actual.version !== meta.version;
-        const integrityChanged = meta.integrity && actual.integrity && actual.integrity !== meta.integrity;
-        if (versionChanged || integrityChanged) {
-            mismatched.push(`${key} (lock ${meta.version}, installed ${actual.version})`);
-            continue;
-        }
-
-        if (!fs.existsSync(path.join(dir, key, 'package.json'))) {
-            missing.push(`${key} (metadata present, directory missing)`);
-            continue;
-        }
-
-        verified += 1;
+        missing.push(entry.key);
     }
 
     if (missing.length > 0) {
-        return fail(label, `${missing.length} locked package(s) not installed, e.g. ${missing.slice(0, 3).join(', ')}; run npm ci`);
+        return fail(label, `${missing.length} locked package(s) not installed, e.g. ${missing.slice(0, 3).join(', ')}; run bun install --frozen-lockfile`);
     }
 
     if (mismatched.length > 0) {
-        return fail(label, `${mismatched.length} package(s) differ from package-lock.json, e.g. ${mismatched.slice(0, 3).join(', ')}; run npm ci`);
+        return fail(label, `${mismatched.length} package(s) differ from bun.lock, e.g. ${mismatched.slice(0, 3).join(', ')}; run bun install --frozen-lockfile`);
     }
 
-    const extraneous = Object.keys(installed).filter((key) => key && !locked[key]);
+    const lockedPairs = new Set(entries.filter((entry) => entry.version).map((entry) => `${entry.name}@${entry.version}`));
+    const lockedNames = new Set(entries.filter((entry) => !entry.version).map((entry) => entry.name));
+    const extraneous = installed
+        .filter((pkg) => {
+            if (!pkg.name || !pkg.version) return true;
+            if (lockedNames.has(pkg.name)) return false;
+            return !lockedPairs.has(`${pkg.name}@${pkg.version}`);
+        })
+        .map((pkg) => pkg.path);
     if (extraneous.length > 0) {
-        const detail = `${extraneous.length} installed package(s) absent from package-lock.json, e.g. ${extraneous.slice(0, 3).join(', ')}; run npm prune`;
+        const detail = `${extraneous.length} installed package(s) absent from bun.lock, e.g. ${extraneous.slice(0, 3).join(', ')}; run bun install --frozen-lockfile`;
         strict ? fail(label, detail) : warn(label, detail);
     }
 
-    pass(label, `${lockedEntries.length} locked, ${verified} verified, ${skipped.length} optional skipped`);
+    pass(label, `${entries.length} locked, ${verified} verified, ${skipped.size} platform-skipped`);
 };
 
 const targets = [

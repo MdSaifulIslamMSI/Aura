@@ -6,11 +6,19 @@ const sameId = (left, right) => {
 const hasRole = (actor = {}, role = '') => {
     const normalized = String(role || '').trim().toLowerCase();
     if (!normalized) return true;
-    const actorRole = String(actor.role || '').trim().toLowerCase();
-    if (actorRole === normalized) return true;
-    const roles = Array.isArray(actor.roles) ? actor.roles : [];
-    return roles.map((entry) => String(entry || '').trim().toLowerCase()).includes(normalized);
+    if (normalized === 'admin' && actor.isAdmin === true) return true;
+    const roles = [
+        actor.role,
+        ...(Array.isArray(actor.roles) ? actor.roles : []),
+        ...(Array.isArray(actor.adminRoles) ? actor.adminRoles : []),
+    ].map((entry) => String(entry || '').trim().toLowerCase());
+    return roles.includes(normalized);
 };
+
+const isExplicitlyPublicResource = (resource = {}) => (
+    resource?.isPublic === true
+    || String(resource?.visibility || '').trim().toLowerCase() === 'public'
+);
 
 const verifyResourceAuthorization = ({
     actor = {},
@@ -21,6 +29,7 @@ const verifyResourceAuthorization = ({
     allowAdminOverride = true,
     supportRedaction = true,
     resourceSensitivity = 'medium',
+    requireTenantMatch = true,
 } = {}) => {
     const actorId = actor?._id || actor?.id || actor?.userId || '';
     const actorTenantId = actor?.tenantId || tenantId || '';
@@ -37,7 +46,7 @@ const verifyResourceAuthorization = ({
     if (requiredRole && !hasRole(actor, requiredRole)) {
         return { allowed: false, reasonCode: 'role_missing', redacted: false, auditRequired: true };
     }
-    if (resourceTenantId && actorTenantId && !sameId(actorTenantId, resourceTenantId)) {
+    if (requireTenantMatch && !(actorTenantId && resourceTenantId && sameId(actorTenantId, resourceTenantId))) {
         return { allowed: false, reasonCode: 'tenant_mismatch', redacted: false, auditRequired: true };
     }
     if (ownerId && sameId(actorId, ownerId)) {
@@ -52,14 +61,17 @@ const verifyResourceAuthorization = ({
             resourceSensitivity,
         };
     }
-    if (allowAdminOverride && actorRole === 'admin') {
+    if (allowAdminOverride && hasRole(actor, 'admin')) {
         return { allowed: true, reasonCode: 'admin_override', redacted: false, auditRequired: true };
     }
     if (ownerId) {
         return { allowed: false, reasonCode: 'owner_mismatch', redacted: false, auditRequired: true };
     }
+    if (isExplicitlyPublicResource(resource)) {
+        return { allowed: true, reasonCode: 'resource_public', redacted: false, auditRequired: false };
+    }
 
-    return { allowed: true, reasonCode: 'resource_public_or_unowned', redacted: false, auditRequired: false };
+    return { allowed: false, reasonCode: 'owner_missing', redacted: false, auditRequired: true };
 };
 
 module.exports = {

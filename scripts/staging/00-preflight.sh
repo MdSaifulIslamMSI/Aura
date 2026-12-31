@@ -26,7 +26,7 @@ if [ "${STAGING_PREFLIGHT_DRY_RUN:-false}" = "true" ]; then
   exit 0
 fi
 
-for cmd in aws curl ssh scp node npm gh openssl; do
+for cmd in aws curl ssh scp bun gh openssl; do
   need_cmd "$cmd"
 done
 
@@ -57,7 +57,7 @@ case "$STAGING_ALLOWED_SSH_CIDR" in
 esac
 
 identity_json="$(aws_cli sts get-caller-identity --output json)"
-actual_account_id="$(node -e 'let input=""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).Account || ""));' <<< "$identity_json")"
+actual_account_id="$(bun -e 'let input=""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).Account || ""));' <<< "$identity_json")"
 [ "$actual_account_id" = "$AWS_ACCOUNT_ID" ] || die "AWS account mismatch: expected $AWS_ACCOUNT_ID, got $actual_account_id"
 
 probe_aws_read() {

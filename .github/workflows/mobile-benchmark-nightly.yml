@@ -15,7 +15,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   benchmark:
@@ -28,25 +27,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Install Playwright Chromium
         run: app/node_modules/.bin/playwright install --with-deps chromium
 
       - name: Build production frontend
-        run: npm --prefix app run build
+        run: bun run --cwd app build
 
       - name: Start production preview server
         run: |
-          npm --prefix app run preview -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/aura-preview.log" 2>&1 &
+          bun run --cwd app preview -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/aura-preview.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/aura-preview.pid"
           for attempt in $(seq 1 30); do
             if curl -fsS "http://127.0.0.1:4173" > /dev/null; then
@@ -59,7 +55,7 @@ jobs:
           exit 1
 
       - name: Run mobile benchmark with budget assertions
-        run: npm --prefix app run bench:mobile -- --assert --flows=off
+        run: bun run --cwd app bench:mobile -- --assert --flows=off
         env:
           # Interaction flows need a live backend and a populated catalog. This
           # job serves a static `vite preview`, so any flow that reaches a

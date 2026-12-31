@@ -42,7 +42,7 @@ Optional short TTL API cache:
 ## Script
 
 ```sh
-npm run cloudflare:performance:plan
+bun run cloudflare:performance:plan
 ```
 
 With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID`, the script prints the reviewed plan. Without credentials, it prints dashboard steps and exits 0.

@@ -1,6 +1,6 @@
 // Push the Railway VITE_* build contract for the storefront service.
 //
-//   node scripts/railway-vars.cjs push
+//   bun scripts/railway-vars.cjs push
 //
 // Used by scripts/deploy-railway.sh and the commit-rebuild fallback in
 // scripts/rollback-railway.sh, so a rollback rebuild is byte-comparable with

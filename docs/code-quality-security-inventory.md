@@ -4,15 +4,15 @@
 
 | Surface | Stack | Package manager | Main checks |
 |---|---|---|---|
-| Root and desktop | Node.js, Electron | npm, `package-lock.json` | `npm test`, `npm run build`, desktop packaging |
-| `app/` | React, Vite, Vitest, Playwright, Capacitor | npm, `app/package-lock.json` | `npm --prefix app run lint`, `npm --prefix app test`, `npm --prefix app run build` |
-| `server/` | Node.js, Express, Jest | npm, `server/package-lock.json` | `npm test`, `npm run test:server:coverage`, optional exhaustive `npm --prefix server run test:coverage` |
+| Root and desktop | Bun, Electron | Bun, `bun.lock` | `bun run test`, `bun run build`, desktop packaging |
+| `app/` | React, Vite, Vitest, Playwright, Capacitor | Bun, `app/bun.lock` | `bun run --cwd app lint`, `bun run --cwd app test`, `bun run --cwd app build` |
+| `server/` | Bun, Express, Jest | Bun, `server/bun.lock` | `bun run test`, `bun run test:server:coverage`, optional exhaustive `bun run --cwd server test:coverage` |
 | Infrastructure | Docker, Compose, Kubernetes, Helm, OpenTofu, CloudFormation | Docker and native CLIs | Trivy, Hadolint, Checkov, tfsec, Terrascan, Helm, OpenTofu |
 | Delivery | GitHub Actions, Netlify, Vercel, AWS | GitHub Actions | CI, staging smoke, production-on-push, desktop release, mobile release |
 
 ## Existing scanner foundation
 
-The repository already had Gitleaks, Semgrep, Trivy filesystem and image scans, Hadolint, Checkov, tfsec, Terrascan, SPDX SBOM generation, npm audit, OWASP ZAP baseline, security-focused tests, and a production release orchestrator.
+The repository already had Gitleaks, Semgrep, Trivy filesystem and image scans, Hadolint, Checkov, tfsec, Terrascan, SPDX SBOM generation, bun audit, OWASP ZAP baseline, security-focused tests, and a production release orchestrator.
 
 This foundation adds:
 
@@ -22,7 +22,7 @@ This foundation adds:
 - Knip report-mode dead-code analysis.
 - actionlint and ShellCheck gates.
 - Real frontend and backend LCOV coverage generation. The push gate covers the curated backend regression tracer; the exhaustive backend Jest coverage command remains available for manual or scheduled investigation.
-- A single local `npm run quality:all` entry point.
+- A single local `bun run quality:all` entry point.
 
 ## Detected files
 

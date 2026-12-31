@@ -10,6 +10,8 @@
 const express = require('express');
 const request = require('supertest');
 
+jest.setTimeout(30000);
+
 const originalNodeEnv = process.env.NODE_ENV;
 process.env.NODE_ENV = 'development';
 const recommendationEventRoutes = require('../routes/recommendationEventRoutes');

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -9,7 +9,7 @@
  * App: every .jsx/.js source file under src/ is checked for a co-located
  * or same-basename test file.
  *
- * Usage: node scripts/test-gaps.cjs [limit]
+ * Usage: bun scripts/test-gaps.cjs [limit]
  */
 const fs = require('fs');
 const path = require('path');

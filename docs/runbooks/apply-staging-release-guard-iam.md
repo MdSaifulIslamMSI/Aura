@@ -2,8 +2,8 @@
 
 This runbook updates the staging operator IAM role so the release guards can prove
 staging is free-tier safe and observable. The permissions are read-only inventory
-permissions used by `npm run aws:cost-guard` and
-`npm run aws:observability:guard`.
+permissions used by `bun run aws:cost-guard` and
+`bun run aws:observability:guard`.
 
 This does not change production. The staging bootstrap script refuses non-staging
 SSM prefixes and non-staging bucket values, and the policy update
@@ -67,7 +67,7 @@ $env:STAGING_BUCKET_NAME = "<staging-upload-bucket>"
 $env:STAGING_SSM_PREFIX = "/aura/staging"
 $env:GH_REPO = "MdSaifulIslamMSI/Aura"
 $env:STAGING_IAM_DRY_RUN = "true"
-npm run staging:iam:bootstrap
+bun run staging:iam:bootstrap
 ```
 
 Bash:
@@ -78,7 +78,7 @@ export AWS_ACCOUNT_ID=<staging-account-id>
 export STAGING_BUCKET_NAME=<staging-upload-bucket>
 export STAGING_SSM_PREFIX=/aura/staging
 export GH_REPO=MdSaifulIslamMSI/Aura
-STAGING_IAM_DRY_RUN=true npm run staging:iam:bootstrap
+STAGING_IAM_DRY_RUN=true bun run staging:iam:bootstrap
 ```
 
 Inspect `.staging/operator-policy.json` and confirm the read-only actions above
@@ -91,14 +91,14 @@ PowerShell:
 
 ```powershell
 Remove-Item Env:STAGING_IAM_DRY_RUN -ErrorAction SilentlyContinue
-npm run staging:iam:bootstrap
+bun run staging:iam:bootstrap
 ```
 
 Bash:
 
 ```sh
 unset STAGING_IAM_DRY_RUN
-npm run staging:iam:bootstrap
+bun run staging:iam:bootstrap
 ```
 
 This updates the staging operator role inline policy and preserves the GitHub
@@ -110,8 +110,8 @@ touch production resources, and does not create paid AWS resources.
 After the staging IAM policy is applied, rerun:
 
 ```sh
-npm run aws:cost-guard
-npm run aws:observability:guard
+bun run aws:cost-guard
+bun run aws:observability:guard
 ```
 
 Then rerun or requeue PR #302 checks for:

@@ -127,22 +127,21 @@ The storefront is a browser application with a narrow runtime boundary:
 
 ### Prerequisites
 
-- Node.js 24+ (CI pins `24.x`)
-- npm
-- The backend from this repository, plus local MongoDB and Redis (`npm run dev:on` at the repo root)
+- Bun 1.5+ (`bun --version`)
+- The backend from this repository, plus local MongoDB and Redis (`bun run dev:on` at the repo root)
 
 ### Run it
 
 ```bash
 # from the repository root
-npm install
-npm --prefix app install
+bun install
+bun install --cwd app
 
 cp app/.env.example app/.env      # PowerShell: Copy-Item app\.env.example app\.env
-npm run dev:on                    # local MongoDB + Redis
+bun run dev:on                    # local MongoDB + Redis
 
-npm --prefix server start         # terminal 1
-npm --prefix app run dev          # terminal 2
+bun run --cwd server start        # terminal 1
+bun run --cwd app dev             # terminal 2
 ```
 
 Open <http://localhost:5173>. Vite proxies `/api`, `/health`, and `/uploads` to `VITE_DEV_API_PROXY_TARGET` (default `http://127.0.0.1:5000`) and applies the development CSP and security headers.
@@ -153,20 +152,20 @@ Open <http://localhost:5173>. Vite proxies `/api`, `/health`, and `/uploads` to 
 
 | Command | Does |
 |---|---|
-| `npm --prefix app run dev` | Vite dev server with API proxy |
-| `npm --prefix app run build` | Validate auth env → build → strip deploy sourcemaps |
-| `npm --prefix app run build:budget` | Build, then enforce bundle budgets |
-| `npm --prefix app run preview` | Serve the production build locally |
-| `npm --prefix app test` | Vitest run |
-| `npm --prefix app run test:coverage` | Vitest with coverage thresholds |
-| `npm --prefix app run test:e2e` | Playwright (desktop Chromium + Pixel 7) |
-| `npm --prefix app run test:e2e:locale` | Locale visual QA |
-| `npm --prefix app run test:e2e:locale:a11y` | Per-locale axe accessibility QA |
-| `npm --prefix app run lint` | ESLint |
-| `npm --prefix app run i18n:check` | Extract → pseudo → compile → verify → QA |
-| `npm --prefix app run backend:doctor` | Backend connectivity check |
-| `npm --prefix app run vercel:routing:sync` | Regenerate host routing configs |
-| `npm --prefix app run mobile:sync` | Build, sync Capacitor, prune the mobile shell |
+| `bun run --cwd app dev` | Vite dev server with API proxy |
+| `bun run --cwd app build` | Validate auth env → build → strip deploy sourcemaps |
+| `bun run --cwd app build:budget` | Build, then enforce bundle budgets |
+| `bun run --cwd app preview` | Serve the production build locally |
+| `bun run --cwd app test` | Vitest run |
+| `bun run --cwd app test:coverage` | Vitest with coverage thresholds |
+| `bun run --cwd app test:e2e` | Playwright (desktop Chromium + Pixel 7) |
+| `bun run --cwd app test:e2e:locale` | Locale visual QA |
+| `bun run --cwd app test:e2e:locale:a11y` | Per-locale axe accessibility QA |
+| `bun run --cwd app lint` | ESLint |
+| `bun run --cwd app i18n:check` | Extract → pseudo → compile → verify → QA |
+| `bun run --cwd app backend:doctor` | Backend connectivity check |
+| `bun run --cwd app vercel:routing:sync` | Regenerate host routing configs |
+| `bun run --cwd app mobile:sync` | Build, sync Capacitor, prune the mobile shell |
 
 ## Environment contract
 
@@ -190,7 +189,7 @@ The `prebuild` step runs `scripts/validate_frontend_auth_env.mjs`. On release bu
 
 ### Build lifecycle
 
-`npm run build` is three steps, and the order matters:
+`bun run --cwd app build` is three steps, and the order matters:
 
 1. `prebuild` — validate the frontend auth environment.
 2. `vite build` — inject release metadata and emit content-hashed assets.
@@ -233,7 +232,7 @@ curl -s https://dip82eloip5zb.cloudfront.net/ | grep -o 'aura-release-commit" co
 Verify the release metadata and every referenced asset byte on the authoritative host:
 
 ```bash
-node app/scripts/verify_deployed_release_coherence.mjs \
+bun app/scripts/verify_deployed_release_coherence.mjs \
   --release-id="$SHA" --commit="$SHA" --target=multi-host \
   --urls='[{"name":"cloudfront","url":"https://dip82eloip5zb.cloudfront.net/"}]'
 ```
@@ -244,21 +243,21 @@ The AWS build still stamps `aura-release-target=multi-host`; `multi-host` is the
 
 | Layer | Command | Notes |
 |---|---|---|
-| Unit and component | `npm --prefix app test` | Vitest + jsdom, 239 test files |
-| Coverage | `npm --prefix app run test:coverage` | Statements 62 · branches 51 · functions 59 · lines 63 |
-| Browser E2E | `npm --prefix app run test:e2e` | Playwright, desktop Chromium + Pixel 7 |
-| E2E interactive | `npm --prefix app run test:e2e:ui` | Playwright UI mode |
-| Locale visuals | `npm --prefix app run test:e2e:locale` | Per-locale screenshot QA |
-| Locale accessibility | `npm --prefix app run test:e2e:locale:a11y` | axe checks per locale |
-| i18n pipeline | `npm --prefix app run i18n:check` | Extract, pseudo-locale, compile, verify, QA |
+| Unit and component | `bun run --cwd app test` | Vitest + jsdom, 239 test files |
+| Coverage | `bun run --cwd app test:coverage` | Statements 62 · branches 51 · functions 59 · lines 63 |
+| Browser E2E | `bun run --cwd app test:e2e` | Playwright, desktop Chromium + Pixel 7 |
+| E2E interactive | `bun run --cwd app test:e2e:ui` | Playwright UI mode |
+| Locale visuals | `bun run --cwd app test:e2e:locale` | Per-locale screenshot QA |
+| Locale accessibility | `bun run --cwd app test:e2e:locale:a11y` | axe checks per locale |
+| i18n pipeline | `bun run --cwd app i18n:check` | Extract, pseudo-locale, compile, verify, QA |
 
 Vitest runs with a single worker and deterministic ordering so clock- and storage-sensitive suites stay stable. Playwright retries twice in CI, records a trace on the first retry and video on failure, and its `webServer` builds the app, serves it on `4173`, and starts the backend with payments, OTP, email, and AI providers disabled.
 
 Focused runs:
 
 ```bash
-npm --prefix app test -- src/store/commerceStore.test.jsx
-cd app && npx playwright test e2e/cart.spec.js
+bun run --cwd app test -- src/store/commerceStore.test.jsx
+bunx --bun --cwd app playwright test e2e/cart.spec.js
 ```
 
 ## Performance
@@ -266,8 +265,8 @@ cd app && npx playwright test e2e/cart.spec.js
 - **Vendor chunks** are named (`react`, `router`, `firebase`, `motion`, `livekit`, `markdown`, `radix`, `icons`, `toasts`) so a dependency change does not invalidate the whole shell.
 - **Route-group chunks** split admin pages individually and group `commerce-flow`, `marketplace`, `product-experience`, and `discovery`.
 - **Locale chunks** split message packs per language; deferred route preload keeps heavy route and locale chunks out of the critical path.
-- **Budgets** — `npm --prefix app run build:budget` enforces `scripts/check_bundle_budget.mjs`. Root `npm run perf:budget` and the Lighthouse CI workflow gate the wider performance contract.
-- **Mobile benchmark** — `npm --prefix app run bench:mobile`.
+- **Budgets** — `bun run --cwd app build:budget` enforces `scripts/check_bundle_budget.mjs`. Root `bun run perf:budget` and the Lighthouse CI workflow gate the wider performance contract.
+- **Mobile benchmark** — `bun run --cwd app bench:mobile`.
 
 ## Mobile and PWA
 
@@ -278,9 +277,9 @@ cd app && npx playwright test e2e/cart.spec.js
 - The PWA ships `public/manifest.json` and a versioned `public/sw.js` (`CACHE_NAME`). The worker caches the app shell and static assets; `/api/`, `/socket.io/`, and `/uploads/` always go to the network.
 
 ```bash
-npm --prefix app run mobile:doctor
-npm --prefix app run mobile:sync:android
-npm --prefix app run mobile:sync:ios
+bun run --cwd app mobile:doctor
+bun run --cwd app mobile:sync:android
+bun run --cwd app mobile:sync:ios
 ```
 
 ## Conventions
@@ -298,11 +297,11 @@ npm --prefix app run mobile:sync:ios
 
 | Symptom | Check |
 |---|---|
-| Blank page or failing API calls | `npm --prefix app run backend:doctor`; confirm the backend is on `5000` |
+| Blank page or failing API calls | `bun run --cwd app backend:doctor`; confirm the backend is on `5000` |
 | Build fails before Vite starts | `prebuild` auth validation; compare `.env` against `.env.example` |
 | E2E cannot start | Ports `5000` and `4173`; stop stale servers and rerun |
-| i18n keys drift or QA fails | `npm --prefix app run i18n:check` |
-| Bundle budget exceeded | `npm --prefix app run build:budget` and inspect the named chunks |
+| i18n keys drift or QA fails | `bun run --cwd app i18n:check` |
+| Bundle budget exceeded | `bun run --cwd app build:budget` and inspect the named chunks |
 | Stale PWA shell after deploy | Hard reload; confirm `CACHE_NAME` in `public/sw.js` changed |
 
 ## Documentation

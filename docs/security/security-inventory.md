@@ -16,10 +16,10 @@ This inventory records what is visible in the repository and production example 
 | Uploads | Partial | Upload token checks, size/MIME/extension checks, magic-byte verification, unsafe-filename blocking, malware-scan integration, upload telemetry, runtime validation script, and local quarantine behavior. | Production contract keeps `UPLOAD_MALWARE_SCAN_ENABLED=false` staged until 2026-12-31; scanner and quarantine proof in production is R-002. |
 | API and edge | Partial | Helmet/CSP, CORS allowlist, request IDs, body limits, Redis-backed distributed rate limiting, validators, Auth Shield enforced (no shadow mode, replay guard on, critical audit fail-closed), Invisible Fabric enabled with trusted-edge header required, and CloudFront as canonical edge. | CloudFront default hostname still accepts legacy TLS 1.0/1.1 (R-028, production NO-GO); live edge/WAF/DAST proof is incomplete (R-010); DNSSEC is not proven in repo. |
 | SSRF and egress | Verified in repo | Central `guardedFetch` in `server/security/remoteFetchGuardService.js` with per-hop redirect re-validation, private-IP blocking, and connect-time pinning; operator-mode adoption covers outbound service HTTP; source-contract tests enforce use. R-012 is closed. | New or changed outbound integrations must stay on `guardedFetch` and pass source-contract review. |
-| Database and backup | Partial | Mongoose models, owner/admin checks, IDOR and route tests, production contract requires `MONGO_REQUIRE_TLS=true` and `MONGO_REQUIRE_REPLICA_SET=true`; production backup workflow, SSM-dispatched restore script, local isolated restore drill, and `npm run security:backup-restore-drill` exist. | Retained managed-backup restore proof is still missing (R-006); object-by-object owner/tenant matrix is incomplete (R-003, R-016). |
+| Database and backup | Partial | Mongoose models, owner/admin checks, IDOR and route tests, production contract requires `MONGO_REQUIRE_TLS=true` and `MONGO_REQUIRE_REPLICA_SET=true`; production backup workflow, SSM-dispatched restore script, local isolated restore drill, and `bun run security:backup-restore-drill` exist. | Retained managed-backup restore proof is still missing (R-006); object-by-object owner/tenant matrix is incomplete (R-003, R-016). |
 | Field encryption | Verified in repo/contract | Production contract requires `FIELD_ENCRYPTION_ENABLED=true` unless explicit `ALLOW_PLAINTEXT_AT_REST_IN_PRODUCTION` acknowledgement is set; boot fails closed otherwise. `server/services/fieldEncryptionService.js` uses a KMS data-key envelope with AES-256-GCM and PQC modes that default to fail-closed `require` (disabled surfaces stay inert; enabled surfaces fail boot without a key reference). `defineEncryptedField` covers account phone, address name/phone/street address, order shipping street address, email delivery recipient email, client diagnostic IP/user-agent, OTP request metadata, and assistant thread content. The backfill script and field-encryption tests exist. | Live production backfill/ciphertext coverage and KMS rotation evidence are not captured in the repo; privacy lifecycle and DLP gaps remain under R-019. |
 | Data governance and privacy | Partial | Classification, PII data-flow map, logging redaction rules, account privacy export/deactivation/deletion routes and services, idempotency and fail-closed activation gate (`ACCOUNT_CENTER_V2_PRIVACY`, policy approval, private bucket, KMS key), plus privacy service tests. | Production example contract does not define the privacy activation/policy variables; live export/delete completion and DLP/sensitive-read evidence are missing (R-019). |
-| Runtime | Partial | `server/Dockerfile` runs as non-root `USER node` and Trivy image scanning exists; Falco rule file `security/detections/falco-runtime-rules.yml` and notes under `infra/runtime-security/falco/` exist. | Production compose files have no read-only filesystem, capability drop, seccomp/AppArmor, or no-new-privileges settings; Falco deployment and alert proof are missing (R-005, R-018). |
+| Runtime | Partial | `server/Dockerfile` runs as non-root `USER bun` and Trivy image scanning exists; Falco rule file `security/detections/falco-runtime-rules.yml` and notes under `infra/runtime-security/falco/` exist. | Production compose files have no read-only filesystem, capability drop, seccomp/AppArmor, or no-new-privileges settings; Falco deployment and alert proof are missing (R-005, R-018). |
 | Incident response | Verified docs | [Incident Response](./incident-response.md) is current and all nine playbooks under `security/playbooks/` exist; rollback and emergency controls are documented. | Tabletop exercise and postmortem evidence bundle are still missing (R-015). |
 | Threat modeling | Verified | Threat model, assets, trust boundaries, abuse cases, STRIDE, and active risk register exist. | Keep review cadence and high-risk change mapping current. |
 | Zero trust internal | Partial | Auth Shield enforced as authorization PDP; Invisible Fabric trusted-edge mode enforced by production contract. | mTLS/service identity, network segmentation, service-account inventory, and internal caller tests are not proven. |
@@ -44,7 +44,7 @@ This inventory records what is visible in the repository and production example 
 
 - GitHub `main` protection queried via API on 2026-12-29: nine required status checks, stale approving reviews dismissed, force pushes and branch deletion blocked.
 - Remaining branch-protection gaps: zero required approving reviews, code-owner review disabled, admin enforcement off, strict status checks off, and deployment environments returned no protection rules or deployment branch policy. `.github/CODEOWNERS` exists but approval is not enforced (R-007).
-- Repository gates cover Semgrep SAST, npm audit/OSV dependency scanning, Gitleaks secret scanning, Trivy filesystem/container scanning, SBOM generation, and workflow/image pin checks. Cosign/Sigstore image verification is not implemented and provenance is partial (R-009, R-017).
+- Repository gates cover Semgrep SAST, bun audit/OSV dependency scanning, Gitleaks secret scanning, Trivy filesystem/container scanning, SBOM generation, and workflow/image pin checks. Cosign/Sigstore image verification is not implemented and provenance is partial (R-009, R-017).
 
 ## Monitoring
 
@@ -73,9 +73,9 @@ Several controls ship disabled in code so isolated and development runs start sa
 
 ## Verification References
 
-- Control inventory: `npm run security:controls`
-- Evidence presence: `npm run security:evidence`
-- Auth/MFA tests: `npm run security:auth`
-- Route enforcement coverage: `npm run security:routes:coverage:strict`
-- Restore drill: `npm run security:backup-restore-drill`
-- Docs metadata and links: `npm run docs:check`
+- Control inventory: `bun run security:controls`
+- Evidence presence: `bun run security:evidence`
+- Auth/MFA tests: `bun run security:auth`
+- Route enforcement coverage: `bun run security:routes:coverage:strict`
+- Restore drill: `bun run security:backup-restore-drill`
+- Docs metadata and links: `bun run docs:check`

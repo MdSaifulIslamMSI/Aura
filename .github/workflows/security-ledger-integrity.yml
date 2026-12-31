@@ -60,16 +60,20 @@ jobs:
           test -n "${INSTANCE_ID}" && test "${INSTANCE_ID}" != "None" || { echo "No running EC2 instance matched ${AWS_INSTANCE_TAG_KEY}=${AWS_INSTANCE_TAG_VALUE}"; exit 1; }
           echo "instance_id=${INSTANCE_ID}" >> "$GITHUB_OUTPUT"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Dispatch ledger verification through SSM
         id: ssm
         env:
           INSTANCE_ID: ${{ steps.resolve_instance.outputs.instance_id }}
         run: |
           set -euo pipefail
-          node <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
           const commands = [
             'set -euo pipefail',
-            'docker exec -w /app aws-api-1 node scripts/verify-security-event-ledger.mjs --limit 200000',
+            'docker exec -w /app aws-api-1 bun scripts/verify-security-event-ledger.mjs --limit 200000',
           ];
           console.log(JSON.stringify({ commands }, null, 2));
           NODE

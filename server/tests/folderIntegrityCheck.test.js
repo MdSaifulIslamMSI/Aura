@@ -24,26 +24,28 @@ const writeJson = (file, value) => {
     fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
 };
 
+const writeBunLockFixture = (dir, packages = {}, workspace = {}) => {
+    writeJson(path.join(dir, 'bun.lock'), {
+        lockfileVersion: 3,
+        configVersion: 0,
+        workspaces: {
+            '': {
+                name: 'fixture',
+                ...workspace,
+            },
+        },
+        packages,
+    });
+};
+
 const writePackageFixture = (dir) => {
     writeJson(path.join(dir, 'package.json'), {
         name: 'fixture',
         version: '1.0.0',
         private: true,
     });
-    writeJson(path.join(dir, 'package-lock.json'), {
-        name: 'fixture',
-        version: '1.0.0',
-        lockfileVersion: 3,
-        requires: true,
-        packages: { '': { name: 'fixture', version: '1.0.0' } },
-    });
-    writeJson(path.join(dir, 'node_modules', '.package-lock.json'), {
-        name: 'fixture',
-        version: '1.0.0',
-        lockfileVersion: 3,
-        requires: true,
-        packages: { '': { name: 'fixture', version: '1.0.0' } },
-    });
+    writeBunLockFixture(dir);
+    fs.mkdirSync(path.join(dir, 'node_modules', '.bin'), { recursive: true });
 };
 
 const buildRepo = () => {
@@ -159,20 +161,19 @@ describe('folder integrity gate', () => {
         const { work } = fixture();
         const dir = path.join(work, 'server');
 
-        const lockPath = path.join(dir, 'package-lock.json');
-        const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-        lock.packages['node_modules/fixture-dep'] = { version: '2.0.0' };
-        writeJson(lockPath, lock);
+        writeBunLockFixture(
+            dir,
+            {
+                'fixture-dep': ['fixture-dep@2.0.0', '', {}, 'sha512-AAAA'],
+            },
+            { dependencies: { 'fixture-dep': '^2.0.0' } }
+        );
 
         const packagePath = path.join(dir, 'package.json');
         const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
         packageJson.dependencies = { 'fixture-dep': '^2.0.0' };
         writeJson(packagePath, packageJson);
 
-        const hiddenPath = path.join(dir, 'node_modules', '.package-lock.json');
-        const hidden = JSON.parse(fs.readFileSync(hiddenPath, 'utf8'));
-        hidden.packages['node_modules/fixture-dep'] = { version: '1.0.0' };
-        writeJson(hiddenPath, hidden);
         writeJson(path.join(dir, 'node_modules', 'fixture-dep', 'package.json'), {
             name: 'fixture-dep',
             version: '1.0.0',
@@ -180,17 +181,28 @@ describe('folder integrity gate', () => {
 
         const result = runGuard(work);
         expect(result.code).toBe(1);
-        expect(result.output).toContain('differ from package-lock.json');
+        expect(result.output).toContain('differ from bun.lock');
     });
 
-    test('tolerates optional packages npm skips for this platform', () => {
+    test('tolerates optional packages Bun skips for this platform', () => {
         const { work } = fixture();
-        const lockPath = path.join(work, 'server', 'package-lock.json');
-        const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-        lock.packages['node_modules/optional-dep'] = { version: '1.0.0', optional: true };
-        lock.packages['node_modules/optional-wasm'] = { version: '1.0.0', optional: true, cpu: ['wasm32'] };
-        lock.packages['node_modules/optional-wasm/node_modules/optional-child'] = { version: '1.0.0' };
-        writeJson(lockPath, lock);
+        const dir = path.join(work, 'server');
+        writeBunLockFixture(
+            dir,
+            {
+                'optional-dep': ['optional-dep@1.0.0', '', { optional: true }, 'sha512-AAAA'],
+                'optional-wasm': [
+                    'optional-wasm@1.0.0',
+                    '',
+                    { dependencies: { 'optional-child': '1.0.0' }, cpu: 'wasm32' },
+                    'sha512-BBBB',
+                ],
+                'optional-wasm/optional-child': ['optional-child@1.0.0', '', {}, 'sha512-CCCC'],
+            },
+            {
+                optionalDependencies: { 'optional-dep': '^1.0.0', 'optional-wasm': '^1.0.0' },
+            }
+        );
 
         expect(runGuard(work).code).toBe(0);
         expect(runGuard(work, ['--strict']).code).toBe(0);

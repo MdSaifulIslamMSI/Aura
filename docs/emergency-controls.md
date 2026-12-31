@@ -115,8 +115,8 @@ Activate `DISABLE_ADMIN_MUTATIONS` and consider `FORCE_LOGOUT_ALL_USERS`. Emerge
 ## Commands
 
 ```bash
-npm run seed:emergency-flags
-npm run test:emergency-controls
+bun run seed:emergency-flags
+bun run test:emergency-controls
 ```
 
 ## Testing Checklist

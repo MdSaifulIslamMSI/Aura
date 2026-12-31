@@ -48,7 +48,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   VERCEL_SCOPE: mdsaifulislammsis-projects
   VERCEL_GATEWAY_PROJECT_NAME: aura-gateway
   VERCEL_GATEWAY_ALIAS: aura-gateway.vercel.app
@@ -85,11 +84,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Validate gateway deployment configuration
         # VERCEL_TOKEN is a production deploy credential: a same-repo pull
         # request receives repository secrets, so an unguarded binding would
@@ -113,7 +111,7 @@ jobs:
           VERCEL_TOKEN: ${{ github.event_name != 'pull_request' && secrets.VERCEL_TOKEN || '' }}
         run: |
           set -euo pipefail
-          npx vercel link \
+          bunx --bun vercel link \
             --cwd gateway \
             --yes \
             --project "${VERCEL_GATEWAY_PROJECT_NAME}" \
@@ -132,13 +130,13 @@ jobs:
         run: |
           set -euo pipefail
           DEPLOY_LOG="${RUNNER_TEMP}/gateway-preview.log"
-          npx vercel deploy \
+          bunx --bun vercel deploy \
             --cwd gateway \
             --yes \
             --scope "${VERCEL_SCOPE}" \
             --token "${VERCEL_TOKEN}" \
             > "${DEPLOY_LOG}" 2>&1
-          DEPLOY_LOG="${DEPLOY_LOG}" node <<'EOF'
+          DEPLOY_LOG="${DEPLOY_LOG}" bun - <<'EOF'
           const fs = require('fs');
           const log = fs.readFileSync(process.env.DEPLOY_LOG, 'utf8');
           const preview = log.match(/Preview:\s+(https:\/\/\S+)/)
@@ -156,8 +154,8 @@ jobs:
           # The team's free-tier Deployment Storage cap is 10 GB, so the
           # cleanup step below needs the immutable deployment id, not the URL.
           DEPLOY_URL="$(sed -n 's/^deploy_url=//p' "${GITHUB_OUTPUT}" | tail -n 1)"
-          DEPLOYMENT_ID="$(npx vercel inspect "${DEPLOY_URL}" --token "${VERCEL_TOKEN}" --format=json 2>/dev/null \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.id||"")})' || true)"
+          DEPLOYMENT_ID="$(bunx --bun vercel inspect "${DEPLOY_URL}" --token "${VERCEL_TOKEN}" --format=json 2>/dev/null \
+            | bun -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.id||"")})' || true)"
           if [ -n "${DEPLOYMENT_ID}" ]; then
             printf 'deployment_id=%s\n' "${DEPLOYMENT_ID}" >> "${GITHUB_OUTPUT}"
           fi
@@ -251,7 +249,7 @@ jobs:
             -H "Authorization: Bearer ${VERCEL_TOKEN}" \
             "https://api.vercel.com/v4/aliases/${VERCEL_GATEWAY_ALIAS}" || true)"
           PROTECTED_ID="$(printf '%s' "${ALIAS_STATE}" \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(j.deploymentId||j.deployment?.id||"")}catch{}})' || true)"
+            | bun -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(j.deploymentId||j.deployment?.id||"")}catch{}})' || true)"
           if [ -n "${PROTECTED_ID}" ] && [ "${PROTECTED_ID}" = "${DEPLOYMENT_ID}" ]; then
             echo "::warning::Deployment ${DEPLOYMENT_ID} holds the gateway production alias; refusing to delete."
             exit 0
@@ -285,11 +283,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Validate gateway deployment configuration
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -303,7 +300,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
-          npx vercel link \
+          bunx --bun vercel link \
             --cwd gateway \
             --yes \
             --project "${VERCEL_GATEWAY_PROJECT_NAME}" \
@@ -354,14 +351,14 @@ jobs:
         run: |
           set -euo pipefail
           DEPLOY_LOG="${RUNNER_TEMP}/gateway-production.log"
-          timeout --signal=TERM --kill-after=30s 30m npx vercel deploy \
+          timeout --signal=TERM --kill-after=30s 30m bunx --bun vercel deploy \
             --cwd gateway \
             --prod \
             --yes \
             --scope "${VERCEL_SCOPE}" \
             --token "${VERCEL_TOKEN}" \
             > "${DEPLOY_LOG}" 2>&1
-          DEPLOY_LOG="${DEPLOY_LOG}" node <<'EOF'
+          DEPLOY_LOG="${DEPLOY_LOG}" bun - <<'EOF'
           const fs = require('fs');
           const log = fs.readFileSync(process.env.DEPLOY_LOG, 'utf8');
           const production = log.match(/Production:\s+(https:\/\/\S+)/);

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 process.env.ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA = process.env.ASSISTANT_COMMERCE_REQUIRE_HOSTED_GEMMA || 'false';

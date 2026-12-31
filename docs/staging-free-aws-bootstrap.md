@@ -10,10 +10,10 @@ This bootstrap provisions a small isolated staging backend on AWS using the AWS 
 - A private S3 bucket for staging uploads.
 - SSM Parameter Store values under `/aura/staging`.
 - GitHub staging environment variables.
-- Optional Vercel staging frontend deployment that points to the isolated staging backend through `npm run staging:vercel:autopilot`.
-- Docker-hosted staging frontend fallback through `npm run staging:frontend:docker` when Vercel custom staging or Preview env writes are blocked.
+- Optional Vercel staging frontend deployment that points to the isolated staging backend through `bun run staging:vercel:autopilot`.
+- Docker-hosted staging frontend fallback through `bun run staging:frontend:docker` when Vercel custom staging or Preview env writes are blocked.
 - A monthly AWS Budget guardrail.
-- Optional staging operations: `npm run staging:deploy`, `npm run staging:backup`, `npm run staging:observability`, `npm run staging:cost-watch`, and fail-closed `npm run staging:https`.
+- Optional staging operations: `bun run staging:deploy`, `bun run staging:backup`, `bun run staging:observability`, `bun run staging:cost-watch`, and fail-closed `bun run staging:https`.
 
 It intentionally avoids NAT Gateway, ALB, RDS, ElastiCache, CloudFront, and Route53 unless explicitly enabled later. It never uses production DB, cache, storage, API, CloudFront, or SSM values as staging.
 
@@ -77,7 +77,7 @@ STAGING_DEPLOY_ENABLED=false
 If the current AWS profile is an admin or bootstrap-admin profile, create the staging-only operator role and EC2 instance profile first:
 
 ```sh
-npm run staging:iam:bootstrap
+bun run staging:iam:bootstrap
 ```
 
 This creates or updates:
@@ -87,10 +87,10 @@ This creates or updates:
 - `aura-staging-ec2-profile`: instance profile attached to the staging EC2 instance.
 - local AWS profile `aura-staging-bootstrap`.
 
-If the current AWS profile cannot manage IAM, this command fails before creating staging infrastructure. Use `STAGING_IAM_DRY_RUN=true npm run staging:iam:bootstrap` to render the policy documents under `.staging/` without changing AWS.
+If the current AWS profile cannot manage IAM, this command fails before creating staging infrastructure. Use `STAGING_IAM_DRY_RUN=true bun run staging:iam:bootstrap` to render the policy documents under `.staging/` without changing AWS.
 
 ```sh
-npm run staging:bootstrap
+bun run staging:bootstrap
 ```
 
 The script stops on the first hard failure. If the AWS Budgets API is denied, it fails unless `ALLOW_NO_BUDGET=true` is explicitly set. This prevents a staging environment from being created without cost visibility by accident.
@@ -98,7 +98,7 @@ The script stops on the first hard failure. If the AWS Budgets API is denied, it
 ## Verify
 
 ```sh
-npm run staging:verify
+bun run staging:verify
 ```
 
 Verification checks the fail-closed staging contract, live health route, route isolation for `/api`, `/uploads`, and `/socket.io`, S3 public access block, SSM `/aura/staging`, Docker Compose status, GitHub staging variables, and Vercel staging variables when the CLIs are available.
@@ -116,25 +116,25 @@ If live staging is missing or unsafe, the expected status remains:
 Code is staging-safe, but live staging infrastructure is not present yet.
 ```
 
-Latest run note: AWS staging infrastructure and GitHub staging variables are configured and `npm run staging:verify` passed. Vercel custom frontend staging is blocked by the current Vercel project capability, so the active live staging frontend is Docker-hosted on the AWS staging origin and verified with `npm run smoke:staging:frontend`.
+Latest run note: AWS staging infrastructure and GitHub staging variables are configured and `bun run staging:verify` passed. Vercel custom frontend staging is blocked by the current Vercel project capability, so the active live staging frontend is Docker-hosted on the AWS staging origin and verified with `bun run smoke:staging:frontend`.
 
 ## Operate
 
 Use these commands after bootstrap:
 
 ```sh
-npm run staging:deploy
-npm run staging:backup
-npm run staging:restore-drill
-npm run staging:observability
-npm run staging:cost-watch
+bun run staging:deploy
+bun run staging:backup
+bun run staging:restore-drill
+bun run staging:observability
+bun run staging:cost-watch
 ```
 
 If SSH is blocked or timing out during backups, force the AWS SSM control-plane path:
 
 ```sh
-STAGING_BACKUP_TRANSPORT=ssm npm run staging:backup
-STAGING_RESTORE_TRANSPORT=ssm npm run staging:restore-drill
+STAGING_BACKUP_TRANSPORT=ssm bun run staging:backup
+STAGING_RESTORE_TRANSPORT=ssm bun run staging:restore-drill
 ```
 
 The restore drill uses the exact key, S3 version ID, and source SHA recorded by the latest successful backup. It restores only into disposable, network-isolated Docker volumes on staging and removes them on success or failure; it does not overwrite the live databases. The backup briefly stops the staging backend while it locks/dumps Mongo and snapshots Postgres, so this free single-instance path proves recoverability but not zero-downtime production availability.
@@ -142,25 +142,25 @@ The restore drill uses the exact key, S3 version ID, and source SHA recorded by 
 HTTPS is intentionally separate. It runs only when a real staging host points at the staging EC2 public IP:
 
 ```sh
-ENABLE_STAGING_HTTPS=true npm run staging:https
+ENABLE_STAGING_HTTPS=true bun run staging:https
 ```
 
 The operations layer is documented in `docs/staging-operations-upgrades.md`.
 
-Admin security V2 qualification supports either the direct-EC2 certificate path or a separate staging-only CloudFront default hostname. The zero-domain-cost path is `STAGING_HTTPS_MODE=cloudfront npm run staging:https:cloudfront`; it never uses or modifies the production distribution. Qualification still requires an explicit `baseline`, `backend`, then `frontend` progression. See `docs/security/admin-security-staging-preflight-2026-07-22.md` before changing the phase from `legacy`.
+Admin security V2 qualification supports either the direct-EC2 certificate path or a separate staging-only CloudFront default hostname. The zero-domain-cost path is `STAGING_HTTPS_MODE=cloudfront bun run staging:https:cloudfront`; it never uses or modifies the production distribution. Qualification still requires an explicit `baseline`, `backend`, then `frontend` progression. See `docs/security/admin-security-staging-preflight-2026-07-22.md` before changing the phase from `legacy`.
 
 ## Teardown
 
 Teardown is guarded and only touches resources tagged `Environment=staging` and `ManagedBy=codex-staging-bootstrap`.
 
 ```sh
-CONFIRM_DESTROY_STAGING=true npm run staging:teardown
+CONFIRM_DESTROY_STAGING=true bun run staging:teardown
 ```
 
 Optional destructive cleanup:
 
 ```sh
-CONFIRM_DESTROY_STAGING=true DELETE_STAGING_BUCKET=true DELETE_STAGING_SSM=true npm run staging:teardown
+CONFIRM_DESTROY_STAGING=true DELETE_STAGING_BUCKET=true DELETE_STAGING_SSM=true bun run staging:teardown
 ```
 
 ## Cost Warnings
@@ -180,8 +180,8 @@ CONFIRM_DESTROY_STAGING=true DELETE_STAGING_BUCKET=true DELETE_STAGING_SSM=true 
 
 ## Vercel Preview Rule
 
-The committed `vercel.json` files may proxy production frontend backend paths to the production CloudFront origin for production deployment compatibility. That is not backend staging. The frontend staging autopilot generates deployment-specific Vercel routing that points backend paths at AWS staging, then `npm run smoke:staging:frontend` rejects any URL whose `/api`, `/health`, `/uploads`, or `/socket.io` paths resolve to production.
+The committed `vercel.json` files may proxy production frontend backend paths to the production CloudFront origin for production deployment compatibility. That is not backend staging. The frontend staging autopilot generates deployment-specific Vercel routing that points backend paths at AWS staging, then `bun run smoke:staging:frontend` rejects any URL whose `/api`, `/health`, `/uploads`, or `/socket.io` paths resolve to production.
 
 ## Docker Frontend Rule
 
-When Vercel cannot provide a usable staging target, `npm run staging:frontend:docker` builds `app/dist` with `VITE_API_URL=/api`, refuses to deploy if the bundle contains production hosts or `/aura/prod`, runs `nginx:alpine` on `127.0.0.1:8080`, and reloads host Nginx so the AWS staging origin serves the frontend at `/` while backend paths remain on the staging backend.
+When Vercel cannot provide a usable staging target, `bun run staging:frontend:docker` builds `app/dist` with `VITE_API_URL=/api`, refuses to deploy if the bundle contains production hosts or `/aura/prod`, runs `nginx:alpine` on `127.0.0.1:8080`, and reloads host Nginx so the AWS staging origin serves the frontend at `/` while backend paths remain on the staging backend.

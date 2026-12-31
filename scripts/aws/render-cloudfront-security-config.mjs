@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -251,7 +251,7 @@ const main = () => {
     const options = parseArgs(process.argv.slice(2));
     if (options.help) {
         console.log(
-            'Usage: node scripts/aws/render-cloudfront-security-config.mjs '
+            'Usage: bun scripts/aws/render-cloudfront-security-config.mjs '
             + '[--stack-prefix aura] --function-code <file> --policy-config <file>'
         );
         return;

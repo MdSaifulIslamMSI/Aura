@@ -31,8 +31,8 @@ const logger = require('../utils/logger');
 //     upgraded to v2 the moment it is consumed, so that population migrates itself.
 //
 // Usage:
-//   node scripts/backfill-blind-indexes.js --dry-run   # counts only, no writes
-//   node scripts/backfill-blind-indexes.js             # apply
+//   bun scripts/backfill-blind-indexes.js --dry-run   # counts only, no writes
+//   bun scripts/backfill-blind-indexes.js             # apply
 //
 // Requires field-encryption key material when cipher rows are present
 // (KMS in production; FIELD_ENCRYPTION_MASTER_KEY outside production).

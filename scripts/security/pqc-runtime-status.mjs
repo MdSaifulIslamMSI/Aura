@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Validate the runtime post-quantum configuration without starting the server.
  *

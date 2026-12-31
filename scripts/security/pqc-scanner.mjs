@@ -103,7 +103,7 @@ const EXCLUDED_POLICY_FILES = new Set([
   'security/semgrep/pqc-crypto-policy.yml',
 ]);
 
-const LOCKFILE_PATTERN = /(^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$/i;
+const LOCKFILE_PATTERN = /(^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/i;
 const MINIFIED_PATTERN = /\.min\.(?:js|css)$/i;
 const TEST_PATH_PATTERN = /(^|\/)(?:test|tests|__tests__)(\/|$)|\.test\.[cm]?[jt]sx?$/i;
 const MAX_FILE_BYTES = 2_000_000;

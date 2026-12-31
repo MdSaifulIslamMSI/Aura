@@ -8,8 +8,8 @@ Review cadence: 180d
 ## Production Architecture
 
 - The backend runs on one EC2 host as API and worker containers built from the same immutable image.
-  - API: `node scripts/start_api_runtime.js`
-  - Worker: `node scripts/start_worker_runtime.js`
+  - API: `bun scripts/start_api_runtime.js`
+  - Worker: `bun scripts/start_worker_runtime.js`
 - Redis runs on the same private Compose network.
 - Caddy terminates public TLS and proxies to the API. Port `5000` is bound only to `127.0.0.1` for host health checks.
 - Runtime secrets are rendered from AWS Systems Manager Parameter Store into `/opt/aura/shared/runtime-secrets.env`; they are never packaged in an image or release artifact.
@@ -138,7 +138,7 @@ The deploy workflow refreshes OIDC credentials after the image build and again b
 
 - When the backend origin uses a free TLS hostname such as `sslip.io`, configure CloudFront with `X-Aura-Origin-Verify` and store the matching value as `/aura/prod/AURA_CLOUDFRONT_ORIGIN_VERIFY_SECRET`.
 - Store `AUTH_RISK_SIGNAL_SECRET` separately before enabling risk-engine enforcement. Edge or server-side producers must sign login-risk headers with `X-Aura-Login-Risk-Signature` and `X-Aura-Login-Risk-Timestamp`; unsigned client copies are ignored and stripped.
-- Origin protection keeps health routes and signed provider webhooks reachable. Verify both allowed and denied paths with `npm run security:origin-protection-smoke` before promotion.
+- Origin protection keeps health routes and signed provider webhooks reachable. Verify both allowed and denied paths with `bun run security:origin-protection-smoke` before promotion.
 - In `NODE_ENV=production`, a missing origin secret fails closed: protected routes return `503 ORIGIN_PROTECTION_MISCONFIGURED`. Health, metrics, and signed provider webhooks stay exempt so probes and inbound payment events still work. Do not deploy production without the Parameter Store value.
 - `CloudFront-Viewer-Address` is used for rate-limit identity only after `originProtectionMiddleware` verifies the origin secret (`req.auraOriginVerified`). Direct clients cannot choose their bucket by sending the header; otherwise `req.ip` from the single trusted proxy hop is used.
 - Keep `app.set('trust proxy', 1)`. Raising the hop count lets clients spoof `X-Forwarded-For`.
@@ -172,12 +172,12 @@ Two traps make a hand-rolled comparison report false drift:
 Before release:
 
 ```powershell
-npm run ci:doctor
-npm run quality:actions
-npm run security:prod-env-audit
-npm run security:prod-hardening-audit
-npm run scan:prod-fallbacks
-npm --prefix server run aws:ssm:audit
+bun run ci:doctor
+bun run quality:actions
+bun run security:prod-env-audit
+bun run security:prod-hardening-audit
+bun run scan:prod-fallbacks
+bun run --cwd server aws:ssm:audit
 ```
 
 After release, a sanitized SSM check must prove all of the following without printing secret values:

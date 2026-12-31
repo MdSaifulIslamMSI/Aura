@@ -14,10 +14,11 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "bun": ">=1.5.0"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "bun test"
   },
   "keywords": [
     "npm",
@@ -39,5 +40,6 @@
   "bugs": {
     "url": "https://github.com/MdSaifulIslamMSI/Aura/issues"
   },
-  "homepage": "https://github.com/MdSaifulIslamMSI/Aura/tree/main/packages/supply-chain-gates#readme"
+  "homepage": "https://github.com/MdSaifulIslamMSI/Aura/tree/main/packages/supply-chain-gates#readme",
+  "packageManager": "bun@1.5.0"
 }

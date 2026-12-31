@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
 
 assert_staging_prefix
-need_cmd node
+need_cmd bun
 need_cmd openssl
 need_env AWS_REGION
 
@@ -64,8 +64,8 @@ generate_compact_key() {
   local summary key_id record_bytes
 
   # keygen prints metadata only, never private material.
-  summary="$(node "$REPO_ROOT/scripts/security/pqc-keygen.mjs" --type "$type" --compact --out "$out")"
-  key_id="$(printf '%s' "$summary" | node -e '
+  summary="$(bun "$REPO_ROOT/scripts/security/pqc-keygen.mjs" --type "$type" --compact --out "$out")"
+  key_id="$(printf '%s' "$summary" | bun -e '
 let raw = "";
 process.stdin.on("data", (chunk) => { raw += chunk; });
 process.stdin.on("end", () => { console.log(JSON.parse(raw).keyId); });
@@ -151,7 +151,7 @@ ensure_wrapped_dek() {
     die "KMS GenerateDataKey returned no ciphertext for $field_kms_key_id"
   fi
 
-  wrapped="$(printf '%s' "$ciphertext_b64" | node -e '
+  wrapped="$(printf '%s' "$ciphertext_b64" | bun -e '
 let raw = "";
 process.stdin.on("data", (chunk) => { raw += chunk; });
 process.stdin.on("end", () => {
@@ -159,7 +159,7 @@ process.stdin.on("end", () => {
 });
 ')"
   key_version="k$(date -u +%Y%m%dT%H%M%SZ)"
-  record="$(node -e '
+  record="$(bun -e '
 console.log(JSON.stringify({ keyVersion: process.argv[1], wrapped: process.argv[2] }));
 ' "$key_version" "$wrapped")"
 

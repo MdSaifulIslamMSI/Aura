@@ -3,7 +3,7 @@
 Knip starts in report mode:
 
 ```sh
-npm run quality:deadcode
+bun run quality:deadcode
 ```
 
 The report is written to ignored `reports/quality/knip.txt`. It is intentionally non-blocking while the legacy baseline is triaged.

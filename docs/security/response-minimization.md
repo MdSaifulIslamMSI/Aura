@@ -14,7 +14,7 @@ Production responses should not leak stacks, file paths, provider internals, dat
 Run:
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/responseMinimizer.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/responseMinimizer.test.js --forceExit
 ```
 
 The broader umbrella gate includes related route and authz checks.

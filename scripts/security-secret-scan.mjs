@@ -238,7 +238,7 @@ if (gitleaksVersion.status === 0) {
   // finding back to its repo-relative path, so a PR touching a file with an
   // already-triaged finding does not fail the fast gate. Full git-history
   // scanning with the baseline runs in the security-gates secret-scan job
-  // (npm run security:gitleaks).
+  // (bun run security:gitleaks).
   let gitleaksFindings = [];
   try {
     const parsed = JSON.parse(readFileSync(gitleaksReportPath, 'utf8'));

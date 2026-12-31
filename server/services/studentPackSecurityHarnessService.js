@@ -70,7 +70,7 @@ const SECURITY_HARNESS_PROVIDERS = [
                 detail: 'Use Doppler token mode or project/config mode.',
             },
         ],
-        commands: ['doppler run -- npm run student-pack:start', 'npm run student-pack:doctor'],
+        commands: ['doppler run -- bun run student-pack:start', 'bun run student-pack:doctor'],
     },
     {
         id: 'sentry',
@@ -91,7 +91,7 @@ const SECURITY_HARNESS_PROVIDERS = [
                 detail: 'Auth, org, and project enable release creation.',
             },
         ],
-        commands: ['npm run student-pack:sentry:release'],
+        commands: ['bun run student-pack:sentry:release'],
     },
     {
         id: 'datadog',
@@ -106,7 +106,7 @@ const SECURITY_HARNESS_PROVIDERS = [
                 detail: 'Either Datadog API key variable is accepted.',
             },
         ],
-        commands: ['npm run student-pack:datadog:doctor', 'npm run student-pack:datadog:junit -- test-results', 'npm run student-pack:datadog:coverage -- coverage --dry-run'],
+        commands: ['bun run student-pack:datadog:doctor', 'bun run student-pack:datadog:junit -- test-results', 'bun run student-pack:datadog:coverage -- coverage --dry-run'],
     },
     {
         id: 'testmail',
@@ -121,7 +121,7 @@ const SECURITY_HARNESS_PROVIDERS = [
                 detail: 'API key and namespace are required to query inboxes.',
             },
         ],
-        commands: ['npm run student-pack:testmail'],
+        commands: ['bun run student-pack:testmail'],
     },
     {
         id: 'lambdatest',
@@ -136,7 +136,7 @@ const SECURITY_HARNESS_PROVIDERS = [
                 detail: 'Username plus access key enable the local tunnel.',
             },
         ],
-        commands: ['npm run student-pack:lambdatest:tunnel'],
+        commands: ['bun run student-pack:lambdatest:tunnel'],
     },
     {
         id: 'localstack',
@@ -151,7 +151,7 @@ const SECURITY_HARNESS_PROVIDERS = [
                 detail: 'Token starts current LocalStack builds; AWS test keys support local resources.',
             },
         ],
-        commands: ['npm run student-pack:start', 'awslocal s3 ls'],
+        commands: ['bun run student-pack:start', 'awslocal s3 ls'],
     },
 ];
 
@@ -211,31 +211,31 @@ const SECURITY_HARNESS_GATED_FLOWS = [
         id: 'auth-critical',
         name: 'Auth critical path',
         providerIds: ['doppler', 'testmail', 'lambdatest', 'sentry', 'datadog'],
-        command: 'npm run security:auth',
+        command: 'bun run security:auth',
     },
     {
         id: 'checkout-critical',
         name: 'Checkout and payment safety',
         providerIds: ['doppler', 'lambdatest', 'sentry', 'datadog'],
-        command: 'npm run test:server:regression',
+        command: 'bun run test:server:regression',
     },
     {
         id: 'upload-cloud-sandbox',
         name: 'Upload and cloud sandbox',
         providerIds: ['doppler', 'localstack', 'sentry', 'datadog'],
-        command: 'npm run student-pack:start',
+        command: 'bun run student-pack:start',
     },
     {
         id: 'status-incident-loop',
         name: 'Status incident loop',
         providerIds: ['testmail', 'sentry', 'datadog'],
-        command: 'npm --prefix server test -- --runTestsByPath tests/statusService.test.js tests/statusRoutes.test.js',
+        command: 'bun run --cwd server test -- --runTestsByPath tests/statusService.test.js tests/statusRoutes.test.js',
     },
     {
         id: 'release-observability',
         name: 'Release observability',
         providerIds: ['doppler', 'sentry', 'datadog', 'lambdatest'],
-        command: 'npm run student-pack:auth:live',
+        command: 'bun run student-pack:auth:live',
     },
 ];
 
@@ -299,7 +299,7 @@ const buildNextActions = ({ providers = [], controls = [], gatedFlows = [] } = {
             providerId: provider.id,
             status: provider.status,
             missingEnv: provider.missingEnv.slice(0, 6),
-            command: provider.commands[0] || 'npm run student-pack:doctor',
+            command: provider.commands[0] || 'bun run student-pack:doctor',
         }));
 
     const readyFlowActions = gatedFlows
@@ -323,7 +323,7 @@ const buildNextActions = ({ providers = [], controls = [], gatedFlows = [] } = {
             providerId: '',
             status: 'partial',
             missingEnv: control.missingEnv.slice(0, 6),
-            command: 'npm run student-pack:auth:live',
+            command: 'bun run student-pack:auth:live',
         }));
 
     return [...unlockActions, ...readyFlowActions, ...hardeningActions].slice(0, 8);

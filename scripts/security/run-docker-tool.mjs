@@ -192,31 +192,30 @@ const acceptedCheckovFindings = [
 ];
 
 const acceptedTerrascanFindings = [
-  // Docker: the non-root runtime needs its files owned by the node user, so
-  // COPY --chown=node:node is required (removing it breaks the non-root
+  // Docker: the non-root runtime needs its files owned by the bun user, so
+  // COPY --chown=bun:bun is required (removing it breaks the non-root
   // container). The rule fires on every such COPY.
   {
     ruleId: 'AC_DOCKER_00024',
     path: 'Dockerfile',
-    reason: 'COPY --chown=node:node grants the non-root runtime user ownership of its own files; required for the non-root container to run.',
+    reason: 'COPY --chown=bun:bun grants the non-root runtime user ownership of its own files; required for the non-root container to run.',
   },
   {
     ruleId: 'AC_DOCKER_00024',
     path: 'server/Dockerfile',
-    reason: 'COPY --chown=node:node grants the non-root runtime user ownership of its own files; required for the non-root container to run.',
+    reason: 'COPY --chown=bun:bun grants the non-root runtime user ownership of its own files; required for the non-root container to run.',
   },
   // Docker: false positive — terrascan counts the CMD inside the HEALTHCHECK
-  // instruction as a second CMD. Each Dockerfile declares exactly one real
-  // CMD (verified: Dockerfile:44, server/Dockerfile:39).
+  // instruction as a second CMD. Each Dockerfile declares exactly one real CMD.
   {
     ruleId: 'AC_DOCKER_0053',
     path: 'Dockerfile',
-    reason: 'False positive: terrascan parses the CMD inside "HEALTHCHECK ... CMD node -e ..." as a second CMD instruction. Exactly one real CMD exists.',
+    reason: 'False positive: terrascan parses the CMD inside "HEALTHCHECK ... CMD bun -e ..." as a second CMD instruction. Exactly one real CMD exists.',
   },
   {
     ruleId: 'AC_DOCKER_0053',
     path: 'server/Dockerfile',
-    reason: 'False positive: terrascan parses the CMD inside "HEALTHCHECK ... CMD node -e ..." as a second CMD instruction. Exactly one real CMD exists.',
+    reason: 'False positive: terrascan parses the CMD inside "HEALTHCHECK ... CMD bun -e ..." as a second CMD instruction. Exactly one real CMD exists.',
   },
   {
     ruleId: 'AC_DOCKER_0053',
@@ -299,7 +298,7 @@ const acceptedSemgrepFindings = [
     ruleId: 'javascript.lang.security.detect-child-process.detect-child-process',
     path: 'scripts/auth-runner.js',
     line: 111,
-    reason: 'Auth runner only dispatches allowlisted npm/node commands with shell disabled.',
+    reason: 'Auth runner only dispatches allowlisted Bun commands with shell disabled.',
   },
   {
     ruleId: 'typescript.react.security.react-insecure-request.react-insecure-request',
@@ -464,7 +463,7 @@ const filterAcceptedSemgrepFindings = ({ jsonReport, sarifReport }) => {
 };
 
 // Baseline exception/expiry rules live in the unit-testable module
-// (node --test scripts/security/nuclei-baseline.test.mjs) so they can be
+// (bun test scripts/security/nuclei-baseline.test.mjs) so they can be
 // exercised without a Docker engine.
 const loadNucleiExceptionsWithPath = () => loadNucleiExceptions(path.join(repoRoot, 'nuclei-exceptions.json'));
 
@@ -618,7 +617,7 @@ const shouldCopyToSemgrepScanRoot = (relativePath) => {
     ].includes(normalized);
   }
 
-  if (/(^|\/)(package-lock|npm-shrinkwrap|yarn\.lock|pnpm-lock)\.(json|ya?ml)$/.test(normalized)) return false;
+  if (/(^|\/)(package-lock|npm-shrinkwrap|yarn\.lock|pnpm-lock)\.(json|ya?ml)$|(^|\/)bun\.lockb?$/.test(normalized)) return false;
   if (/\.(png|jpe?g|gif|webp|ico|svg|mp4|mov|pdf|zip|gz|tgz|tar|db|sqlite|map)$/i.test(normalized)) return false;
 
   return /(^|\/)(Dockerfile|docker-compose[^/]*)$/i.test(normalized)
@@ -825,7 +824,7 @@ const runZap = () => {
 };
 
 const runNuclei = () => {
-  // Flags may appear before or after the target (`npm run security:nuclei:strict -- <url>`
+  // Flags may appear before or after the target (`bun run security:nuclei:strict -- <url>`
   // appends --strict after it), so select the first positional argument.
   const nucleiFlags = extraArgs.filter((arg) => String(arg).startsWith('--'));
   const targetArg = extraArgs.find((arg) => !String(arg).startsWith('--'));

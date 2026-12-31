@@ -6623,6 +6623,11 @@ export const stableUiMessages = defineMessages({
         defaultMessage: "Built",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
+    "common.jsx.text.bun.run.student.pack.doctor.25b0c2ec": {
+        id: "common.jsx.text.bun.run.student.pack.doctor.25b0c2ec",
+        defaultMessage: "bun run student-pack:doctor",
+        description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
+    },
     "common.jsx.text.bundle.controls.f884667c": {
         id: "common.jsx.text.bundle.controls.f884667c",
         defaultMessage: "Bundle Controls",
@@ -6941,11 +6946,6 @@ export const stableUiMessages = defineMessages({
     "common.jsx.text.no.public.status.components.are.configured.d7eb3b70": {
         id: "common.jsx.text.no.public.status.components.are.configured.d7eb3b70",
         defaultMessage: "No public status components are configured.",
-        description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
-    },
-    "common.jsx.text.npm.run.student.pack.doctor.577acd82": {
-        id: "common.jsx.text.npm.run.student.pack.doctor.577acd82",
-        defaultMessage: "npm run student-pack:doctor",
         description: 'Stable UI message migrated from legacy market-pack lookup. Review context in the localization migration inventory.',
     },
     "common.jsx.text.one.continuity.layer.across.chat.voice.and.8554d950": {

@@ -81,7 +81,7 @@ try {
 if (driftedFiles.length > 0 && !writeMode) {
     console.error(
         `Reviewed ICU catalogs are not in runtime-ready FormatJS simple format: ${driftedFiles.join(', ')}. `
-        + 'Run `npm --prefix app run i18n:compile -- --write` and commit the normalized reviewed catalogs.'
+        + 'Run `bun run --cwd app i18n:compile -- --write` and commit the normalized reviewed catalogs.'
     );
     process.exit(1);
 }

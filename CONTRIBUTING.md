@@ -6,14 +6,14 @@ fail closed, and keep every release gate green.
 
 ## Setup
 
-Prerequisites: Node.js + npm compatible with the checked-in lockfiles, and
-local MongoDB/Redis (or the repo-managed toggle below). Do not commit secrets;
-copy the examples for local-only env files.
+Prerequisites: Bun 1.5.0 (see `.bun-version`) for runtime, package management,
+and tooling, and local MongoDB/Redis (or the repo-managed toggle below). Do not
+commit secrets; copy the examples for local-only env files.
 
 ```powershell
-npm install
-npm --prefix app install
-npm --prefix server install
+bun install
+bun install --cwd app
+bun install --cwd server
 Copy-Item app\.env.example app\.env
 Copy-Item server\.env.example server\.env
 ```
@@ -21,24 +21,24 @@ Copy-Item server\.env.example server\.env
 Optional repo-managed local services toggle:
 
 ```powershell
-npm run dev:on
+bun run dev:on
 ```
 
 Health check before and after changes:
 
 ```powershell
-npm run ci:doctor
+bun run ci:doctor
 ```
 
 ## Development workflow
 
 - Work on a branch. `main` is protected: PR required, no direct pushes, no
   force pushes or deletions, branch must be up to date, conversations must be
-  resolved, required checks must pass (see `npm run github:main-protection`).
+  resolved, required checks must pass (see `bun run github:main-protection`).
 - Change one meaningful thing at a time; prefer package scripts over ad hoc
   commands (see `AGENTS.md` for the tracer-first workflow).
-- Frontend: `npm --prefix app run dev`, `npm --prefix app run build`,
-  `npm --prefix app run lint`. Backend: `npm --prefix server start`.
+- Frontend: `bun run --cwd app dev`, `bun run --cwd app build`,
+  `bun run --cwd app lint`. Backend: `bun run --cwd server start`.
 - Match existing patterns; reuse UI tokens, components, and helper APIs
   before adding new ones. No unrelated refactors or formatting churn.
 
@@ -49,17 +49,17 @@ npm run ci:doctor
 `staging-cors` 2, `traffic-budget` 2, `noDbFiles` 19, `$untriaged` 256).
 
 ```powershell
-npm test                                                        # root regression tracer (CI gate)
-npm --prefix server test -- --runTestsByPath tests/<name>.test.js  # focused backend test
-node scripts/run-test-tier.cjs server regression --forceExit    # run a tier directly
-npm run test:tiers:check                                        # manifest guard
+bun run test                                                        # root regression tracer (CI gate)
+bun run --cwd server test -- --runTestsByPath tests/<name>.test.js  # focused backend test
+bun scripts/run-test-tier.cjs server regression --forceExit         # run a tier directly
+bun run test:tiers:check                                            # manifest guard
 ```
 
 Rules:
 
 - New suites must be triaged: add them to a tier or consciously list them in
-  `$untriaged`. `scripts/check-test-tiers.cjs` fails otherwise, and test file
-  lists must live only in the manifest (no hardcoded `--runTestsByPath`
+  `$untriaged`. `bun scripts/check-test-tiers.cjs` fails otherwise, and test
+  file lists must live only in the manifest (no hardcoded `--runTestsByPath`
   lists in workflows).
 - In server Jest tests, register every `jest.mock()` before `require()` calls
   (mocks are not hoisted for project files — see `docs/adr/0001-*`).
@@ -68,9 +68,9 @@ Rules:
 ## PR process
 
 1. Keep the diff scoped to the request; every changed line should trace to it.
-2. Run the smallest meaningful verification (`npm test` for server-shared
-   changes, targeted Vitest + `npm --prefix app run build` for UI changes,
-   `npm run ci:doctor` for deployment/config changes) and state any skipped
+2. Run the smallest meaningful verification (`bun run test` for server-shared
+   changes, targeted Vitest + `bun run --cwd app build` for UI changes,
+   `bun run ci:doctor` for deployment/config changes) and state any skipped
    verification or residual risk in the PR.
 3. Open a PR against `main`; resolve all conversations and keep checks green.
 4. Security-sensitive changes (auth, payments, uploads, admin, infra): run the
@@ -88,5 +88,5 @@ private channel first) and give maintainers time to investigate.
 - Fail closed on auth, secrets, environment, checkout, and release gates.
 - No secrets, credentials, tokens, or private keys in code, tests, or env
   files committed to the repo. Never edit committed env files to add secrets.
-- Lockfiles must validate under both npm 10 and npm 11; regenerate with the
-  stricter toolchain (see `docs/adr/0003-*`).
+- Lockfiles are Bun lockfiles (`bun.lock`, JSONC text); never hand-edit them —
+  regenerate with `bun install` (see `docs/adr/0006-bun-runtime-and-toolchain.md`).

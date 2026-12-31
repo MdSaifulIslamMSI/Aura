@@ -39,8 +39,12 @@ jobs:
       - name: Start edge WAF stack
         run: docker compose -f infra/edge/docker-compose.yml --profile verify up -d --wait
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Verify WAF blocking and pass-through behavior
-        run: node scripts/security/edge-waf-verification.mjs --base-url http://127.0.0.1:8080
+        run: bun scripts/security/edge-waf-verification.mjs --base-url http://127.0.0.1:8080
 
       - name: Verify CrowdSec parses WAF traffic (acquisition pipeline)
         run: |

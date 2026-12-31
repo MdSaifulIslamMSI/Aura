@@ -10,10 +10,10 @@
 ## Immediate Checks
 
 ```sh
-npm run smoke:env-contract
-npm run sre:synthetic:staging
-npm run aws:observability:guard
-npm run security:secrets
+bun run smoke:env-contract
+bun run sre:synthetic:staging
+bun run aws:observability:guard
+bun run security:secrets
 ```
 
 Backend checks:
@@ -52,12 +52,12 @@ Rollback when dependency outage correlates with the latest release and:
 ## Verification
 
 ```sh
-npm run smoke:staging
-npm run smoke:env-contract
-npm run sre:synthetic:staging
-npm run sre:latency:staging
-npm run aws:observability:guard
-npm run release:rollback-ready
+bun run smoke:staging
+bun run smoke:env-contract
+bun run sre:synthetic:staging
+bun run sre:latency:staging
+bun run aws:observability:guard
+bun run release:rollback-ready
 ```
 
 ## Incident Notes Template

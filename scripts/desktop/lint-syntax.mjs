@@ -1,11 +1,11 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Desktop syntax gate — parses every desktop/ CommonJS module with the Node
  * parser and fails on the first one that does not compile.
  *
- * Scope note, stated plainly so nobody mistakes this for ESLint: `npm run lint`
- * is `npm --prefix app run lint`, so nothing linted desktop/ at all. This is a
+ * Scope note, stated plainly so nobody mistakes this for ESLint: `bun run lint`
+ * runs `bun run --cwd app lint`, so nothing linted desktop/ at all. This is a
  * *syntax* floor, not a style linter — it catches parse errors and nothing
  * else. Adding real ESLint at the repo root is a dependency and config decision
  * (`desktop/` is CommonJS and outside app/'s ESLint project), so it was left for
@@ -23,13 +23,13 @@
  * unhandled JS extension fails here by name until someone decides how to check
  * it.
  *
- * Usage: npm run lint:desktop
+ * Usage: bun run lint:desktop
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { execFileSync } from 'node:child_process';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -43,9 +43,9 @@ const desktopDir = process.env.AURA_DESKTOP_LINT_ROOT
     ? path.resolve(process.env.AURA_DESKTOP_LINT_ROOT)
     : path.join(repoRoot, 'desktop');
 
-// Extensions `node --check` can parse as CommonJS script grammar. Note this is
-// why the gate cannot just widen: `--check` rejects a `.mjs` that uses ESM
-// syntax, and a `.ts` outright, so "parse everything" is not available.
+// Extensions the CommonJS script parser can parse. Note this is why the gate
+// cannot just widen: script parsing rejects a `.mjs` that uses ESM syntax, and
+// a `.ts` outright, so "parse everything" is not available.
 const PARSED_EXTENSIONS = new Set(['.cjs']);
 
 // The JS family this gate does NOT cover. Derived from the full set so adding a
@@ -114,9 +114,9 @@ if (modules.length === 0) {
 const failures = [];
 for (const file of modules) {
     try {
-        execFileSync(process.execPath, ['--check', file], { stdio: ['ignore', 'ignore', 'pipe'] });
+        new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file });
     } catch (error) {
-        const detail = String(error?.stderr || error?.message || '').trim();
+        const detail = String(error?.stack || error?.message || '').trim();
         failures.push(`${path.relative(repoRoot, file)}\n${detail}`);
     }
 }

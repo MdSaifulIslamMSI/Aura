@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const repoRoot = process.cwd();
@@ -23,37 +23,24 @@ const commands = [
   { name: 'secrets', args: ['run', 'security:secrets'] },
 ];
 
-const resolveNpmInvocation = () => {
-  if (process.platform !== 'win32') {
-    return { command: 'npm', argsPrefix: [], display: 'npm' };
-  }
+const bunCommand = process.versions.bun
+  ? process.execPath
+  : (process.platform === 'win32' ? 'bun.exe' : 'bun');
 
-  const bundledNpmCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-  const npmCli = [process.env.npm_execpath, bundledNpmCli]
-    .filter(Boolean)
-    .find((candidate) => existsSync(candidate));
-
-  if (!npmCli) {
-    throw new Error('Unable to locate npm-cli.js for shell-free npm execution on Windows');
-  }
-
-  return { command: process.execPath, argsPrefix: [npmCli], display: 'npm' };
-};
-
-const npmInvocation = resolveNpmInvocation();
+const bunInvocation = { command: bunCommand, argsPrefix: [], display: 'bun' };
 
 const shouldRunStagingSmoke = Boolean(String(process.env.SMOKE_BASE_URL || '').trim());
 if (shouldRunStagingSmoke) {
-  commands.push({ name: 'staging-smoke', args: ['--prefix', 'server', 'run', 'smoke:staging'] });
+  commands.push({ name: 'staging-smoke', args: ['run', '--cwd', 'server', 'smoke:staging'] });
 }
 
 const results = [];
 
 for (const { name, args } of commands) {
-  const command = `${npmInvocation.display} ${args.join(' ')}`;
+  const command = `${bunInvocation.display} ${args.join(' ')}`;
   console.log(`\n[post-merge-smoke] ${name}: ${command}`);
   const startedAt = Date.now();
-  const result = spawnSync(npmInvocation.command, [...npmInvocation.argsPrefix, ...args], {
+  const result = spawnSync(bunInvocation.command, [...bunInvocation.argsPrefix, ...args], {
     cwd: repoRoot,
     encoding: 'utf8',
     env: {
@@ -80,7 +67,7 @@ for (const { name, args } of commands) {
 if (!shouldRunStagingSmoke) {
   results.push({
     name: 'staging-smoke',
-    command: 'npm --prefix server run smoke:staging',
+    command: 'bun run --cwd server smoke:staging',
     status: 'skipped',
     exitCode: 0,
     reason: 'SMOKE_BASE_URL is not set; live staging smoke was not run.',

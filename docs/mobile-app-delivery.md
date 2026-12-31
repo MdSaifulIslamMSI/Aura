@@ -85,10 +85,10 @@ Aura Marketplace now ships as Capacitor-based Android and iOS shells on top of t
 
 ## Local commands
 - From repo root:
-  - `npm run mobile:doctor`
-  - `npm run mobile:sync`
-  - `npm run mobile:sync:android`
-  - `npm run mobile:sync:ios`
+  - `bun run mobile:doctor`
+  - `bun run mobile:sync`
+  - `bun run mobile:sync:android`
+  - `bun run mobile:sync:ios`
 - From `app/`:
-  - `npm run mobile:open:android`
-  - `npm run mobile:open:ios`
+  - `bun run mobile:open:android`
+  - `bun run mobile:open:ios`

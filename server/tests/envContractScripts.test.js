@@ -1,4 +1,4 @@
-const { execFile, execFileSync } = require('child_process');
+const { execFile, execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const yaml = require('js-yaml');
@@ -1315,9 +1315,9 @@ describe('repo environment contract scripts', () => {
             "printf 'SMOKE_ACCEPT_SCANNER_DISABLED_FAIL_CLOSED=%s\\n' \"${SMOKE_ACCEPT_SCANNER_DISABLED_FAIL_CLOSED}\""
         );
         expect(workflow).toMatch(/-e SMOKE_ACCEPT_SCANNER_DISABLED_FAIL_CLOSED/);
-        expect(workflow).toMatch(/cache-dependency-path:[\s\S]*?package-lock\.json[\s\S]*?app\/package-lock\.json/);
-        expect(workflow).toMatch(/npm ci[\s\S]*?npm --prefix app ci/);
-        expect(workflow).toContain('npm --prefix app exec -- playwright test --config=app/playwright.staging.config.js');
+        expect(workflow).toContain('oven-sh/setup-bun@');
+        expect(workflow).toMatch(/bun install --frozen-lockfile[\s\S]*?bun install --frozen-lockfile --cwd app/);
+        expect(workflow).toContain('bunx --bun --cwd app playwright test --config=playwright.staging.config.js');
         expect(browserConfig).toContain("globalSetup: './e2e/account-center.staging.setup.js'");
         expect(browserSetup.match(/api\.post\('\/api\/auth\/sync'/g)).toHaveLength(1);
         expect(browserSetup).toContain('ACCOUNT_CENTER_STAGING_AUTH_STATE');
@@ -1437,7 +1437,7 @@ describe('repo environment contract scripts', () => {
 
         expect(preflight).toBeTruthy();
         expect(preflight[0]).toContain('Validate desktop Firebase auth configuration');
-        expect(preflight[0]).toContain('node scripts/release/validate-desktop-firebase-config.mjs');
+        expect(preflight[0]).toContain('bun scripts/release/validate-desktop-firebase-config.mjs');
         expect(preflight[0]).not.toContain('continue-on-error: true');
     });
 
@@ -1528,12 +1528,20 @@ describe('repo environment contract scripts', () => {
     });
 
     test('same-SHA gate evidence trust rule behavioral suite passes', () => {
-        const result = execFileSync(process.execPath, [
-            '--test', path.join(repoRoot, 'scripts', 'github', 'verify-production-gate-evidence.test.mjs'),
+        const executableDir = path.dirname(process.execPath);
+        const siblingBun = path.join(executableDir, process.platform === 'win32' ? 'bun.exe' : 'bun');
+        const bunExecutable = process.versions.bun && fs.existsSync(siblingBun)
+            ? siblingBun
+            : (process.platform === 'win32' ? 'bun.exe' : 'bun');
+        const result = spawnSync(bunExecutable, [
+            'test', path.join(repoRoot, 'scripts', 'github', 'verify-production-gate-evidence.test.mjs'),
         ], { encoding: 'utf8', timeout: 120000 });
-        // execFileSync throws on a non-zero node --test exit; the summary line
-        // proves the suite actually ran its assertions.
-        expect(result).toContain('fail 0');
+        // Bun writes the test summary to stderr; require a clean exit plus
+        // both counters so the suite actually ran its assertions.
+        expect(result.status).toBe(0);
+        const output = `${result.stdout || ''}\n${result.stderr || ''}`;
+        expect(output).toContain('pass');
+        expect(output).toContain('0 fail');
     });
 
     test('desktop release defaults to fast Windows x64 while preserving full cross-platform mode', () => {
@@ -1743,7 +1751,7 @@ describe('repo environment contract scripts', () => {
 
         const captureIndex = gateway.indexOf('- name: Capture current production gateway deployment');
         const mutationIndex = gateway.indexOf('- name: Mark gateway production mutation attempt');
-        const deployIndex = gateway.lastIndexOf('npx vercel deploy');
+        const deployIndex = gateway.lastIndexOf('bunx --bun vercel deploy');
         const restoreIndex = gateway.indexOf('- name: Restore previous gateway after a failed production mutation');
 
         expect(captureIndex).toBeGreaterThan(-1);
@@ -1752,7 +1760,7 @@ describe('repo environment contract scripts', () => {
         expect(restoreIndex).toBeGreaterThan(deployIndex);
         expect(gateway).toContain('https://api.vercel.com/v4/aliases/${VERCEL_GATEWAY_ALIAS}');
         expect(gateway).toContain('timeout-minutes: 60');
-        expect(gateway).toContain('timeout --signal=TERM --kill-after=30s 30m npx vercel deploy');
+        expect(gateway).toContain('timeout --signal=TERM --kill-after=30s 30m bunx --bun vercel deploy');
         expect(gateway).toContain("if: failure() && steps.mutation.outputs.attempted == 'true'");
         expect(gateway).toContain('ROLLBACK_REF: ${{ steps.rollback_target.outputs.ref }}');
         expect(production).toContain("needs.deploy-gateway.result == 'success'");
@@ -2283,8 +2291,8 @@ describe('repo environment contract scripts', () => {
 
         expect(rootDockerfile).toContain('shared/assistantCapabilities.json /app/shared/assistantCapabilities.json');
         expect(rootDockerfile).toContain('config/desktopAuthLoopback.cjs /app/config/desktopAuthLoopback.cjs');
-        expect(serverDockerfile).toContain('COPY server/package*.json ./');
-        expect(serverDockerfile).toContain('COPY --chown=node:node server ./');
+        expect(serverDockerfile).toContain('COPY server/package.json server/bun.lock server/bunfig.toml ./');
+        expect(serverDockerfile).toContain('COPY --chown=bun:bun server ./');
         expect(serverDockerfile).toContain('shared/assistantCapabilities.json /shared/assistantCapabilities.json');
         expect(serverDockerfile).toContain('config/desktopAuthLoopback.cjs /config/desktopAuthLoopback.cjs');
         expect(ciWorkflow).toContain('docker build --file server/Dockerfile --tag aura-backend-ci .');
@@ -2342,9 +2350,9 @@ describe('repo environment contract scripts', () => {
         for (const command of [
             '"--run-id=${ACCOUNT_MIGRATION_RUN_ID}-audit" </dev/null',
             '--delay-ms=50 </dev/null',
-            'backend node scripts/bootstrap_staging_smoke_accounts.js </dev/null',
+            'backend bun scripts/bootstrap_staging_smoke_accounts.js </dev/null',
             '--owner-from-env=SMOKE_USER_EMAIL </dev/null',
-            'backend node scripts/account_center_staging_smoke.js </dev/null',
+            'backend bun scripts/account_center_staging_smoke.js </dev/null',
             'missing non-zero Account Center metrics',
             'event="account\\.section_viewed"',
             'mode="apply",status="completed"',
@@ -2395,7 +2403,7 @@ describe('repo environment contract scripts', () => {
         expect(workflow).toContain("github.event_name == 'pull_request' && 'http://127.0.0.1:3000'");
         expect(workflow).toContain("github.event_name == 'pull_request' && 'http://127.0.0.1:5000'");
         expect(workflow).toContain("docker compose up -d --build mongo redis aura-api");
-        expect(workflow).toContain("npm --prefix app run preview -- --host 0.0.0.0 --port 3000");
+        expect(workflow).toContain("bun run --cwd app preview -- --host 0.0.0.0 --port 3000");
         expect(workflow).toContain("http://127.0.0.1:5000/health");
         expect(workflow).toContain("http://127.0.0.1:3000/");
         expect(workflow).toMatch(/Lighthouse if configured URL available/);
@@ -2524,8 +2532,8 @@ describe('repo environment contract scripts', () => {
         expect(workflow).toContain('STAGING_CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.STAGING_CLOUDFRONT_DISTRIBUTION_ID }}');
         expect(workflow).toContain('STAGING_ORIGIN_HOST: ${{ vars.STAGING_ORIGIN_HOST }}');
         expect(workflow).not.toContain('github.event.pull_request.base.sha');
-        expect(workflow).toContain('npm run staging:state:refresh');
-        expect(workflow).toContain('npm run aws:observability:guard');
+        expect(workflow).toContain('bun run staging:state:refresh');
+        expect(workflow).toContain('bun run aws:observability:guard');
         expect(workflow).not.toContain('release:production-mutation-gate');
         expect(workflow).not.toContain('AWS_CONTROL_PRODUCTION_MUTATIONS_ENABLED: true');
     });

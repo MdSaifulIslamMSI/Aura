@@ -14,7 +14,7 @@
 
 - rule: Aura Package Manager In Runtime
   desc: Detect package manager use in production runtime containers
-  condition: spawned_process and container and proc.name in (npm, npx, yarn, pnpm, apk, apt, apt-get)
+  condition: spawned_process and container and (proc.name in (npm, npx, yarn, pnpm, bunx, apk, apt, apt-get) or (proc.name = bun and (proc.cmdline contains "bun install" or proc.cmdline contains "bun add" or proc.cmdline contains "bun remove" or proc.cmdline contains "bun update" or proc.cmdline contains "bun x ")))
   output: "Package manager executed in runtime container (command=%proc.cmdline container=%container.name)"
   priority: WARNING
   tags: [runtime, supply-chain, aura]

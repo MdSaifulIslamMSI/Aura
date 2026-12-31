@@ -2,7 +2,7 @@
 
 ## Trigger
 
-- Critical or high advisory in npm audit, OSV, Trivy, Semgrep, GitHub Dependabot, or vendor alert.
+- Critical or high advisory in `bun audit`, OSV, Trivy, Semgrep, GitHub Dependabot, or vendor alert.
 
 ## Immediate Actions
 

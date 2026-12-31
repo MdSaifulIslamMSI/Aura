@@ -30,7 +30,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   production-preflight:
@@ -45,33 +44,28 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install dependencies
         run: |
-          npm ci
-          npm --prefix server ci
+          bun install --frozen-lockfile
+          bun install --frozen-lockfile --cwd server
 
       - name: Validate CI and auth contracts
         run: |
-          npm run ci:doctor
-          npm run auth:env:validate
-          npm run auth:smoke
+          bun run ci:doctor
+          bun run auth:env:validate
+          bun run auth:smoke
 
       - name: Validate business-critical release contracts
         run: |
-          npm run security:routes:coverage:strict
-          npm run payment:smoke
-          npm run security:business-logic
-          npm run security:webhooks
-          node scripts/run-test-tier.cjs server money-minor --forceExit
+          bun run security:routes:coverage:strict
+          bun run payment:smoke
+          bun run security:business-logic
+          bun run security:webhooks
+          bun scripts/run-test-tier.cjs server money-minor --forceExit
 
   canonical-quality-gates:
     name: Canonical quality gates
@@ -140,11 +134,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Dispatch and watch backend deployment
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -152,7 +145,7 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           DEPLOY_INPUTS: '{"git_ref":"${{ github.sha }}","deploy_strategy":"swap","skip_healthcheck":false}'
         run: >-
-          node scripts/github/dispatch-workflow-and-watch.mjs
+          bun scripts/github/dispatch-workflow-and-watch.mjs
           --workflow deploy-backend-aws.yml
           --label "Backend production deploy"
           --ref "$DEPLOY_REF_NAME"
@@ -179,11 +172,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Dispatch and watch storefront deployment
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -191,7 +183,7 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           DEPLOY_INPUTS: '{"deploy":true}'
         run: >-
-          node scripts/github/dispatch-workflow-and-watch.mjs
+          bun scripts/github/dispatch-workflow-and-watch.mjs
           --workflow deploy-frontend-aws.yml
           --label "Storefront AWS S3 / CloudFront production deploy"
           --ref "$DEPLOY_REF_NAME"
@@ -218,11 +210,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Dispatch and watch gateway deployment
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -230,7 +221,7 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           DEPLOY_INPUTS: '{"target":"production"}'
         run: >-
-          node scripts/github/dispatch-workflow-and-watch.mjs
+          bun scripts/github/dispatch-workflow-and-watch.mjs
           --workflow deploy-gateway-vercel.yml
           --label "Gateway production deploy"
           --ref "$DEPLOY_REF_NAME"
@@ -260,11 +251,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Dispatch and watch desktop release
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -272,7 +262,7 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           DESKTOP_RELEASE_INPUTS: '{"version":"","require_windows_signing":false,"require_macos_signing":false,"publish_store_release":false}'
         run: >-
-          node scripts/github/dispatch-workflow-and-watch.mjs
+          bun scripts/github/dispatch-workflow-and-watch.mjs
           --workflow desktop-release.yml
           --label "Desktop production release"
           --ref "$DEPLOY_REF_NAME"
@@ -302,11 +292,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Dispatch and watch mobile release
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -314,7 +303,7 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           MOBILE_RELEASE_INPUTS: '{"version":"","require_android_signing":false,"require_ios_signing":false,"publish_store_release":false}'
         run: >-
-          node scripts/github/dispatch-workflow-and-watch.mjs
+          bun scripts/github/dispatch-workflow-and-watch.mjs
           --workflow mobile-release.yml
           --label "Mobile production release"
           --ref "$DEPLOY_REF_NAME"

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Phase 6 (P0/P1): built-artifact security posture guard. Runs after the
 // frontend and desktop builds and asserts that the SHIPPED artifacts keep the
 // Electron hardening that source review cannot guarantee once code is packaged.

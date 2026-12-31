@@ -7,31 +7,8 @@ const { classifyFiles, getChangedFilesFromGit } = require('../tests/auth/helpers
 const { DEFAULT_LIMITS, MODE_EXPANSION_DEFAULTS } = require('../tests/auth/helpers/matrix-engine');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const nodeCommand = process.execPath;
-
-const resolveNpmInvocation = () => {
-    if (process.platform !== 'win32') {
-        return { command: 'npm', argsPrefix: [], display: 'npm' };
-    }
-
-    const bundledNpmCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-    const npmCli = [process.env.npm_execpath, bundledNpmCli]
-        .filter(Boolean)
-        .find((candidate) => fs.existsSync(candidate));
-
-    if (!npmCli) {
-        throw new Error('Unable to locate npm-cli.js for shell-free npm execution on Windows');
-    }
-
-    return {
-        command: process.execPath,
-        argsPrefix: [npmCli],
-        display: 'npm',
-    };
-};
-
-const npmInvocation = resolveNpmInvocation();
-const npmCommand = '__npm__';
+const bunCommand = process.versions.bun ? process.execPath : (process.platform === 'win32' ? 'bun.exe' : 'bun');
+const bunStepCommand = '__bun__';
 
 const TIER_CONFIG = {
     smoke: {
@@ -39,7 +16,7 @@ const TIER_CONFIG = {
         limit: 500,
         expand: 'level_0_base',
         checks: [
-            { cmd: npmCommand, args: ['--prefix', 'server', 'test', '--', '--runTestsByPath', 'tests/authRoutes.integration.test.js', 'tests/authMiddleware.test.js', 'tests/elasticAuthMatrixArchitecture.test.js'] },
+            { cmd: bunStepCommand, args: ['run', '--cwd', 'server', 'test', '--', '--runTestsByPath', 'tests/authRoutes.integration.test.js', 'tests/authMiddleware.test.js', 'tests/elasticAuthMatrixArchitecture.test.js'] },
         ],
         nodeTestDirs: ['tests/auth/unit', 'tests/auth/integration'],
     },
@@ -48,8 +25,8 @@ const TIER_CONFIG = {
         limit: 1500,
         expand: 'level_0_base',
         checks: [
-            { cmd: npmCommand, args: ['run', 'security:auth-tests'] },
-            { cmd: npmCommand, args: ['--prefix', 'server', 'test', '--', '--runTestsByPath', 'tests/elasticAuthMatrixArchitecture.test.js', 'tests/elasticAuthSecurityProperties.test.js'] },
+            { cmd: bunStepCommand, args: ['run', 'security:auth-tests'] },
+            { cmd: bunStepCommand, args: ['run', '--cwd', 'server', 'test', '--', '--runTestsByPath', 'tests/elasticAuthMatrixArchitecture.test.js', 'tests/elasticAuthSecurityProperties.test.js'] },
         ],
         nodeTestDirs: ['tests/auth/unit', 'tests/auth/integration', 'tests/auth/rbac', 'tests/auth/property'],
     },
@@ -58,9 +35,9 @@ const TIER_CONFIG = {
         limit: 3000,
         expand: 'level_1_device',
         checks: [
-            { cmd: npmCommand, args: ['run', 'security:login-next10'] },
-            { cmd: npmCommand, args: ['run', 'security:attack-smoke'] },
-            { cmd: npmCommand, args: ['--prefix', 'server', 'test', '--', '--runTestsByPath', 'tests/elasticAuthSecurityProperties.test.js'] },
+            { cmd: bunStepCommand, args: ['run', 'security:login-next10'] },
+            { cmd: bunStepCommand, args: ['run', 'security:attack-smoke'] },
+            { cmd: bunStepCommand, args: ['run', '--cwd', 'server', 'test', '--', '--runTestsByPath', 'tests/elasticAuthSecurityProperties.test.js'] },
         ],
         nodeTestDirs: ['tests/auth/security', 'tests/auth/property'],
     },
@@ -69,7 +46,7 @@ const TIER_CONFIG = {
         limit: DEFAULT_LIMITS.generated,
         expand: MODE_EXPANSION_DEFAULTS.generated,
         checks: [
-            { cmd: npmCommand, args: ['--prefix', 'server', 'test', '--', '--runTestsByPath', 'tests/elasticAuthMatrixArchitecture.test.js'] },
+            { cmd: bunStepCommand, args: ['run', '--cwd', 'server', 'test', '--', '--runTestsByPath', 'tests/elasticAuthMatrixArchitecture.test.js'] },
         ],
         nodeTestDirs: ['tests/auth/generated'],
     },
@@ -78,7 +55,7 @@ const TIER_CONFIG = {
         limit: DEFAULT_LIMITS.nightly,
         expand: MODE_EXPANSION_DEFAULTS.nightly,
         checks: [
-            { cmd: npmCommand, args: ['run', 'security:auth-tests'] },
+            { cmd: bunStepCommand, args: ['run', 'security:auth-tests'] },
         ],
         nodeTestDirs: ['tests/auth/unit', 'tests/auth/security', 'tests/auth/rbac', 'tests/auth/generated', 'tests/auth/property'],
     },
@@ -87,28 +64,20 @@ const TIER_CONFIG = {
         limit: DEFAULT_LIMITS.critical,
         expand: MODE_EXPANSION_DEFAULTS.critical,
         checks: [
-            { cmd: npmCommand, args: ['run', 'security:login-gates'] },
+            { cmd: bunStepCommand, args: ['run', 'security:login-gates'] },
         ],
         nodeTestDirs: ['tests/auth/unit', 'tests/auth/security', 'tests/auth/rbac', 'tests/auth/generated', 'tests/auth/property'],
     },
 };
 
 function runStep(step, env = {}) {
-    const isNpmStep = step.cmd === npmCommand;
-    const args = isNpmStep
-        ? [...npmInvocation.argsPrefix, ...step.args]
-        : step.args;
-    const displayCommand = isNpmStep
-        ? `${npmInvocation.display} ${step.args.join(' ')}`
-        : `${step.cmd} ${step.args.join(' ')}`;
-
-    console.log(`\n> ${displayCommand}`);
-    if (![npmCommand, nodeCommand].includes(step.cmd)) {
+    if (step.cmd !== bunStepCommand) {
         throw new Error(`Unsupported auth runner command: ${step.cmd}`);
     }
+    const displayCommand = `bun ${step.args.join(' ')}`;
 
-    const command = isNpmStep ? npmInvocation.command : step.cmd;
-    const result = spawnSync(command, args, { // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
+    console.log(`\n> ${displayCommand}`);
+    const result = spawnSync(bunCommand, step.args, { // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process
         cwd: ROOT_DIR,
         stdio: 'inherit',
         env: { ...process.env, ...env },
@@ -131,7 +100,7 @@ function runGenerated({ mode, limit, expand, seed }) {
         '--assert',
     ];
     if (seed) args.push(`--seed=${seed}`);
-    runStep({ cmd: nodeCommand, args });
+    runStep({ cmd: bunStepCommand, args });
 }
 
 function listNodeTestFiles(relativeDirs) {
@@ -153,7 +122,7 @@ function listNodeTestFiles(relativeDirs) {
 function runNodeAuthTests(relativeDirs) {
     const files = listNodeTestFiles(relativeDirs);
     if (files.length === 0) return;
-    runStep({ cmd: nodeCommand, args: ['--test', ...files] });
+    runStep({ cmd: bunStepCommand, args: ['test', ...files] });
 }
 
 function runTier(tier, overrides = {}) {

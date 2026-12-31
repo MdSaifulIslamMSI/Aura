@@ -139,7 +139,7 @@ describe('studentPackSecurityHarnessService', () => {
                     name: 'LambdaTest',
                     status: 'partial',
                     detail: 'access key present, username missing',
-                    command: 'npm run student-pack:lambdatest:tunnel',
+                    command: 'bun run student-pack:lambdatest:tunnel',
                 },
             ],
         }));
@@ -164,7 +164,7 @@ describe('studentPackSecurityHarnessService', () => {
         expect(lambdaTest).toMatchObject({
             status: 'partial',
             liveAuth: {
-                command: 'npm run student-pack:lambdatest:tunnel',
+                command: 'bun run student-pack:lambdatest:tunnel',
             },
         });
     });

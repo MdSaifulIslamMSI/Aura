@@ -547,7 +547,7 @@ const docLines = [
     '- `translation-repair-required` means the locale still has explicit English fallback debt in `humanReviewQueue.json`.',
     '- `native-signoff-required` means promoted legacy/foundation translations are structurally safe but still need native linguistic signoff.',
     '- `n/a (0 messages)` in the confirmed-text column means that no non-fallback messages have graduated out of the actionable/native-audit queues for that native-script locale yet; it is a zero-denominator signoff status, not missing key coverage.',
-    '- Run `npm run i18n:language-quality -- --final` when final native-quality release certification must block on all remaining repair/signoff debt.',
+    '- Run `bun run i18n:language-quality -- --final` when final native-quality release certification must block on all remaining repair/signoff debt.',
     '- This is stronger than the legacy market-pack quality audit because it covers the full reviewed ICU catalog surface, not only the 599-key legacy pack.',
     '',
     'Machine-readable report: `artifacts/i18n/language-quality-report.json`.',

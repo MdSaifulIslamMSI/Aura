@@ -238,7 +238,7 @@ describe('AI Routes', () => {
             });
 
         expect(res.statusCode).toBe(401);
-        expect(res.body.code).toBe('SENSITIVE_ACTION_AUTHENTICATION_REQUIRED');
+        expect(res.body.code).toBe('AUTHENTICATION_REQUIRED');
         expect(processAssistantTurn).not.toHaveBeenCalled();
     });
 

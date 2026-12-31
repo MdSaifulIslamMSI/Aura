@@ -243,7 +243,7 @@ Requires only the server-issued finalize token. The server verifies token owners
 
 Client-supplied bucket names, arbitrary keys, public ACLs, and URLs are rejected.
 
-`GET /uploads/avatars/:storageKey` serves only the strict randomized `.webp` key shape with immutable caching and `nosniff`. Quarantine paths are never served. `npm --prefix server run avatar:cleanup` is dry-run by default; `-- --execute` is required to remove stale quarantine and old unreferenced final objects.
+`GET /uploads/avatars/:storageKey` serves only the strict randomized `.webp` key shape with immutable caching and `nosniff`. Quarantine paths are never served. `bun run --cwd server avatar:cleanup` is dry-run by default; `-- --execute` is required to remove stale quarantine and old unreferenced final objects.
 
 ## Saved items, reviews, and marketplace activity
 

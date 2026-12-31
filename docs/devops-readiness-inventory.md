@@ -2,31 +2,31 @@
 
 ## Current Architecture
 
-- Root workspace: Node/npm orchestrator for frontend, backend, desktop, mobile, security, staging, and release workflows.
+- Root workspace: Bun orchestrator for frontend, backend, desktop, mobile, security, staging, and release workflows.
 - Frontend: React 19 and Vite under `app/`, with Vitest, Playwright, Capacitor, and Vercel/Netlify routing contracts.
-- Backend: Node.js CommonJS Express API under `server/`, with MongoDB via Mongoose, Redis, Socket.IO, Prometheus metrics, and health routes.
+- Backend: Bun runtime serving a CommonJS Express API under `server/`, with MongoDB via Mongoose, Redis, Socket.IO, Prometheus metrics, and health routes.
 - Desktop: Electron shell under `desktop/`.
 - Infrastructure: existing AWS, staging, edge security, performance, and observability scripts under `infra/`.
 - Deployment surfaces: GitHub Actions, Vercel, Netlify, AWS scripts, Docker Compose, and now Kubernetes/Helm/GitOps/OpenTofu validation assets.
 
 ## Package Managers And Manifests
 
-- Root: `package.json`, `package-lock.json`.
-- Frontend: `app/package.json`, `app/package-lock.json`.
-- Backend: `server/package.json`, `server/package-lock.json`.
+- Root: `package.json`, `bun.lock`, `bunfig.toml`.
+- Frontend: `app/package.json`, `app/bun.lock`, `app/bunfig.toml`.
+- Backend: `server/package.json`, `server/bun.lock`, `server/bunfig.toml`.
 - No pnpm, yarn, Python, Maven, Gradle, Go, or Rust manifests are required for the primary app runtime.
 
 ## Current Build, Test, And Lint Commands
 
-- Install: `npm install` or `npm ci`.
-- Root regression tracer: `npm test`.
-- Root lint: `npm run lint`.
-- Root typecheck alias: `npm run typecheck`.
-- Frontend build: `npm run build` or `npm --prefix app run build`.
-- Frontend tests: `npm --prefix app test`.
-- Backend tests: `npm --prefix server test`.
-- Health contract tests: `npm --prefix server test -- --runTestsByPath tests/healthRoutes.test.js tests/healthReadinessService.test.js`.
-- Environment validation: `npm run env:validate`, `npm run env:validate:staging`, `npm run env:validate:production`.
+- Install: `bun install` or `bun install --frozen-lockfile`.
+- Root regression tracer: `bun run test`.
+- Root lint: `bun run lint`.
+- Root typecheck alias: `bun run typecheck`.
+- Frontend build: `bun run build` or `bun run --cwd app build`.
+- Frontend tests: `bun run --cwd app test`.
+- Backend tests: `bun run --cwd server test`.
+- Health contract tests: `bun run --cwd server test -- --runTestsByPath tests/healthRoutes.test.js tests/healthReadinessService.test.js`.
+- Environment validation: `bun run env:validate`, `bun run env:validate:staging`, `bun run env:validate:production`.
 - DevOps validation: `make devops-check` when local tools are installed.
 
 ## Existing Health And Readiness
@@ -40,7 +40,7 @@
 ## Docker Support
 
 - Existing: `server/Dockerfile`, root `.dockerignore`, and Docker Compose files.
-- Added: root `Dockerfile` for `docker build .`, non-root runtime, healthcheck, and reproducible `npm ci`.
+- Added: root `Dockerfile` for `docker build .`, non-root runtime, healthcheck, and reproducible `bun install --frozen-lockfile`.
 - Added: Compose healthchecks, local bridge network, and named volumes for local-only state.
 - Added scripts: `docker:build`, `docker:run`, `docker:compose:up`, `docker:compose:down`.
 

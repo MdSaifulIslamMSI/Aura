@@ -608,7 +608,7 @@ export function SecurityHarnessCard({ harness = null }) {
             </div>
             <code className="inline-flex max-w-full items-center gap-2 break-words rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white">
               <Terminal className="h-4 w-4 shrink-0" />
-              <StableText id={"common.jsx.text.npm.run.student.pack.doctor.577acd82"} defaultMessage={"npm run student-pack:doctor"} />
+              <StableText id={"common.jsx.text.bun.run.student.pack.doctor.25b0c2ec"} defaultMessage={"bun run student-pack:doctor"} />
             </code>
           </div>
         </div>

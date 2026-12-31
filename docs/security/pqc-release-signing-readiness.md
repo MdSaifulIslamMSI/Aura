@@ -28,7 +28,7 @@ Aura currently relies on classical ecosystem signing and provenance surfaces: El
 ## Verification
 
 ```sh
-node scripts/security/release-signing-readiness-check.mjs --json --markdown
+bun scripts/security/release-signing-readiness-check.mjs --json --markdown
 ```
 
 The checker validates repo-owned signing posture: desktop package signing settings, explicit desktop/mobile release preflights, SBOM generation, provenance attestations, and absence of committed private key material. It does not claim that current operating systems, app stores, or release ecosystems support PQ signatures.

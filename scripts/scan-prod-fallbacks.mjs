@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -202,7 +202,7 @@ export const scanRepoForProdFallbacks = ({ root = REPO_ROOT } = {}) => {
   for (const absolutePath of files) {
     const repoPath = toRepoPath(absolutePath);
     if (isGeneratedRepoPath(repoPath)) continue;
-    if (repoPath === 'package-lock.json') continue;
+    if (repoPath === 'package-lock.json' || repoPath === 'bun.lock') continue;
     const text = fs.readFileSync(absolutePath, 'utf8');
     findings.push(...scanTextForProdFallbacks({ text, file: repoPath }));
   }

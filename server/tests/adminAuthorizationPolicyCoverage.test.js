@@ -42,12 +42,19 @@ const collectRoutes = (stack, prefix = '') => {
     for (const layer of stack || []) {
         if (layer.route) {
             const path = `${prefix}${layer.route.path}`;
-            const hasAdminGate = (layer.route.stack || []).some(
-                (handler) => handler?.handle === adminMiddleware
+            const stack = layer.route.stack || [];
+            const routeLevelAdminGate = stack.some(
+                (handler) => handler?.handle === adminMiddleware && !handler?.method
             );
-            if (!hasAdminGate) continue;
+            const adminGatedMethods = new Set(
+                stack
+                    .filter((handler) => handler?.handle === adminMiddleware && handler?.method)
+                    .map((handler) => String(handler.method).toLowerCase())
+            );
             Object.entries(layer.route.methods || {}).forEach(([method, enabled]) => {
-                if (enabled) routes.push(`${method.toUpperCase()} ${path}`);
+                if (!enabled) return;
+                if (!routeLevelAdminGate && !adminGatedMethods.has(method.toLowerCase())) return;
+                routes.push(`${method.toUpperCase()} ${path}`);
             });
         } else if (layer.handle?.stack) {
             routes.push(...collectRoutes(layer.handle.stack, `${prefix}${layer.path || ''}`));
@@ -55,6 +62,15 @@ const collectRoutes = (stack, prefix = '') => {
     }
     return routes;
 };
+
+// Mirrors the app.use('/api/...', ...) mounts in server/index.js for routes
+// that are NOT under /api/admin but still carry the `admin` middleware.
+const NON_ADMIN_ADMIN_MOUNTS = [
+    ['/api/observability', '../routes/observabilityRoutes'],
+    ['/api/orders', '../routes/orderRoutes'],
+    ['/api/products', '../routes/productRoutes'],
+    ['/api/support', '../routes/supportRoutes'],
+];
 
 describe('admin authorization policy coverage', () => {
     test('every admin-gated route has a matching authorization policy', () => {
@@ -75,6 +91,27 @@ describe('admin authorization policy coverage', () => {
         }
 
         expect(checked).toBeGreaterThan(50);
+        expect(uncovered).toEqual([]);
+    });
+
+    test('every admin-gated route outside /api/admin has a matching policy', () => {
+        const uncovered = [];
+        let checked = 0;
+
+        for (const [prefix, modulePath] of NON_ADMIN_ADMIN_MOUNTS) {
+            const router = require(modulePath);
+            const routes = collectRoutes(router.stack, prefix);
+            for (const route of routes) {
+                checked += 1;
+                const [method, ...pathParts] = route.split(' ');
+                const path = pathParts.join(' ');
+                if (!resolveAuthorizationPolicy({ method, path })) {
+                    uncovered.push(route);
+                }
+            }
+        }
+
+        expect(checked).toBeGreaterThanOrEqual(16);
         expect(uncovered).toEqual([]);
     });
 });

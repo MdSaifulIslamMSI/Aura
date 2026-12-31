@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Release-cooldown gate: no lockfile entry may point at a version published
 // more recently than the cooldown window, unless explicitly allowlisted.
 //
@@ -25,7 +25,7 @@
 //
 // Implementation lives in the open-source package @aurasec/supply-chain-gates
 // (packages/supply-chain-gates) — this wrapper pins this repo's three-workspace
-// layout onto it, so CI and the npm package execute the same code.
+// layout onto it, so CI and the published package execute the same code.
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +33,7 @@ import { checkFreshness } from '../../packages/supply-chain-gates/lib/freshness-
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-const LOCKFILES = ['package-lock.json', 'app/package-lock.json', 'server/package-lock.json'];
+const LOCKFILES = ['bun.lock', 'app/bun.lock', 'server/bun.lock'];
 const ALLOWLIST_PATH = join(repoRoot, 'config', 'security', 'lockfile-freshness-allowlist.json');
 
 const fail = (messages) => {

@@ -18,7 +18,7 @@ TLS 1.3-only operation is a hardening target, not a claim that production curren
 
 ## Re-probe (2026-12-28)
 
-A fresh `node scripts/security/tls-posture-probe.cjs --json` run (report at `reports/security/tls-edge-posture.json`) measured all four audited edges:
+A fresh `bun scripts/security/tls-posture-probe.cjs --json` run (report at `reports/security/tls-edge-posture.json`) measured all four audited edges:
 
 | Edge | Lowest accepted TLS | Legacy TLS | TLS 1.3 hybrid KEX (`X25519MLKEM768`) |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ AWS references:
 - [Supported viewer policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html)
 - [OriginSslProtocols values](https://docs.aws.amazon.com/cloudfront/latest/APIReference/API_OriginSslProtocols.html)
 
-The reusable S3 remediation is `node scripts/security/enforce-s3-https.mjs --help`. Re-running it without `--apply` checks current policy without changing AWS. The backend and frontend bootstraps use the same append-only policy helper so later provisioning does not silently remove the denial.
+The reusable S3 remediation is `bun scripts/security/enforce-s3-https.mjs --help`. Re-running it without `--apply` checks current policy without changing AWS. The backend and frontend bootstraps use the same append-only policy helper so later provisioning does not silently remove the denial.
 
 ## Production-Ready Controls
 
@@ -59,14 +59,14 @@ The reusable S3 remediation is `node scripts/security/enforce-s3-https.mjs --hel
 ## Verification
 
 ```sh
-node scripts/security/tls-config-readiness.mjs --json --markdown
-node scripts/security/tls-endpoint-pqc-readiness.mjs --json --markdown
-npm run security:pqc:proof
+bun scripts/security/tls-config-readiness.mjs --json --markdown
+bun scripts/security/tls-endpoint-pqc-readiness.mjs --json --markdown
+bun run security:pqc:proof
 ```
 
 The configuration checker fails TLS termination configurations that enable legacy protocols or lack an enforceable TLS 1.3 minimum. The default-certificate CloudFront exposure is recorded above but its stricter configuration check is deferred until the edge is remediated; the live posture probe still fails while that edge accepts legacy TLS. Plain internal HTTP templates are recorded as not TLS-terminating because they sit behind a separate edge or private-network control; this is not proof that the internal hop is encrypted.
 
-Run `npm run security:tls:posture` for fresh edge measurements. The corrected probe is expected to fail while CloudFront accepts legacy TLS. Report generation is evidence collection, not a deployment. Accepted handshakes require valid certificate chains and hostnames, but pre-handshake protocol alerts are unauthenticated. These probes do not establish HTTP behavior or the protocol on a different network hop.
+Run `bun run security:tls:posture` for fresh edge measurements. The corrected probe is expected to fail while CloudFront accepts legacy TLS. Report generation is evidence collection, not a deployment. Accepted handshakes require valid certificate chains and hostnames, but pre-handshake protocol alerts are unauthenticated. These probes do not establish HTTP behavior or the protocol on a different network hop.
 
 Set `PQC_TLS_TARGET_URL` only for an explicitly approved read-only staging or production endpoint probe. The endpoint report validates negotiated TLS version, legacy protocol rejection, certificate metadata, and HSTS header presence without storing certificate bodies or response bodies. It does not prove browser/WebPKI PQC support.
 

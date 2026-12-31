@@ -4,18 +4,18 @@ The reviewed ICU catalog system can accept machine translation candidates from f
 
 ## Supported Repair Paths
 
-- Self-hosted LibreTranslate: run with `LIBRETRANSLATE_BASE_URL` and use `npm run i18n:translate:repair -- --provider=libretranslate --locale=es --limit=25`.
-- Local Ollama draft proposals: use `OLLAMA_TRANSLATION_MODEL=llama3.2:3b` with `npm run i18n:translate:repair -- --provider=ollama --locale=bn --limit=10`.
-- NLLB, IndicTrans2, Argos, or other offline tools: produce JSON or JSONL candidates, then validate with `npm run i18n:translate:repair -- --provider=file --input=artifacts/i18n/free-translation-candidates.jsonl`.
+- Self-hosted LibreTranslate: run with `LIBRETRANSLATE_BASE_URL` and use `bun run i18n:translate:repair -- --provider=libretranslate --locale=es --limit=25`.
+- Local Ollama draft proposals: use `OLLAMA_TRANSLATION_MODEL=llama3.2:3b` with `bun run i18n:translate:repair -- --provider=ollama --locale=bn --limit=10`.
+- NLLB, IndicTrans2, Argos, or other offline tools: produce JSON or JSONL candidates, then validate with `bun run i18n:translate:repair -- --provider=file --input=artifacts/i18n/free-translation-candidates.jsonl`.
 
 Use `--apply` only after reviewing the dry-run output. Applied candidates update `app/src/i18n/messages/reviewed/<locale>.json`, then the normal gates must run:
 
 ```sh
-npm run i18n:stable-catalogs
-npm --prefix app run i18n:check
-npm run i18n:language-quality
-npm run i18n:human-review-summary
-npm run i18n:outperform
+bun run i18n:stable-catalogs
+bun run --cwd app i18n:check
+bun run i18n:language-quality
+bun run i18n:human-review-summary
+bun run i18n:outperform
 ```
 
 ## Candidate Format

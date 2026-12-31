@@ -20,7 +20,7 @@ Date: 2026-06-01
 
 Literal UI copy has migrated to reviewed ICU descriptors. Legacy JavaScript
 packs remain compatibility inputs for computed UI keys and non-reviewed locales
-only. `npm run i18n:legacy-report` fails when production code adds a direct
+only. `bun run i18n:legacy-report` fails when production code adds a direct
 stable literal bypass.
 
 The dynamic-content boundary is documented in

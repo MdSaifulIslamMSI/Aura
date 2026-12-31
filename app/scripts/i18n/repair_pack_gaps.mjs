@@ -6,7 +6,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 // translating them through the Google translate_a/t endpoint (same upstream
 // the original Indic pack generation used in #195).
 //
-// Usage: node scripts/i18n/repair_pack_gaps.mjs [--languages=bn,hi] [--dry-run]
+// Usage: bun scripts/i18n/repair_pack_gaps.mjs [--languages=bn,hi] [--dry-run]
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PACK_ROOT = path.resolve(__dirname, '..', '..', 'src', 'config', 'marketMessagePacks');

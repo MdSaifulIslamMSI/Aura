@@ -28,6 +28,9 @@ jest.mock('../config/redis', () => ({
 
 const User = require('../models/User');
 process.env.ADMIN_STRICT_ACCESS_ENABLED = 'false';
+// This unit test mounts a minimal admin route without the health snapshot's
+// Redis dependency, so keep adaptive-security posture out of the request path.
+process.env.AUTH_ADAPTIVE_SECURITY_ENABLED = 'false';
 const { protect, admin } = require('../middleware/authMiddleware');
 const {
     assertSafeStatus,
@@ -43,7 +46,7 @@ const buildApp = () => {
     app.get('/protected', protect, (req, res) => {
         res.json({ userId: String(req.user._id), email: req.user.email });
     });
-    app.get('/admin', protect, admin, (_req, res) => {
+    app.get('/api/admin/notifications/summary', protect, admin, (_req, res) => {
         res.json({ ok: true });
     });
     app.use((err, _req, res, _next) => {
@@ -239,7 +242,7 @@ describe('auth token/session security', () => {
         }));
 
         const allowed = await request(app)
-            .get('/admin')
+            .get('/api/admin/notifications/summary')
             .set('Authorization', buildBearer('admin-token-before-downgrade'));
         expect(allowed.statusCode).toBe(200);
 
@@ -249,7 +252,7 @@ describe('auth token/session security', () => {
         );
 
         const denied = await request(app)
-            .get('/admin')
+            .get('/api/admin/notifications/summary')
             .set('Authorization', buildBearer('admin-token-before-downgrade'));
 
         assertSafeStatus(denied, [403]);

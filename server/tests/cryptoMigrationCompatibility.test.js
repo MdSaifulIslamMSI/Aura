@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { issueOtpFlowToken, verifyOtpFlowToken } = require('../utils/otpFlowToken');
 
 /**
  * Backward-compatibility contracts for the crypto hardening change.
@@ -69,11 +70,15 @@ describe('TOTP secret format migration', () => {
     });
 });
 
-describe('OTP flow token format migration', () => {
+describe('OTP flow token format migration (legacy retired 2026-12-31)', () => {
     const OTP_SECRET = 'otp-flow-test-secret-that-is-long-enough-1234';
-    // Frozen: the legacy key is a literal sha256 over the OLD context string.
-    // HKDF cannot reproduce it, which is exactly why this stays hardcoded.
     const LEGACY_CONTEXT = 'aura-otp-flow-token';
+    const originalOtpFlowSecret = process.env.OTP_FLOW_SECRET;
+
+    afterEach(() => {
+        if (originalOtpFlowSecret === undefined) delete process.env.OTP_FLOW_SECRET;
+        else process.env.OTP_FLOW_SECRET = originalOtpFlowSecret;
+    });
 
     // The pre-hardening derivation: sha256(`${secret}:${legacyContext}`).
     const deriveLegacyOtpFlowKey = () => crypto.createHash('sha256')
@@ -90,27 +95,7 @@ describe('OTP flow token format migration', () => {
         return Buffer.concat([iv, cipher.getAuthTag(), ct]).toString('base64url');
     };
 
-    test('legacy token payload still decrypts under the frozen legacy key', () => {
-        const payload = { sub: 'user_1', purpose: 'login', jti: 'tok_1' };
-        const encoded = encryptPayloadWith(deriveLegacyOtpFlowKey(), payload);
-
-        const buffer = Buffer.from(encoded, 'base64url');
-        const decipher = crypto.createDecipheriv(
-            'aes-256-gcm',
-            deriveLegacyOtpFlowKey(),
-            buffer.subarray(0, 12),
-            { authTagLength: 16 }
-        );
-        decipher.setAuthTag(buffer.subarray(12, 28));
-        const out = JSON.parse(Buffer.concat([
-            decipher.update(buffer.subarray(28)),
-            decipher.final(),
-        ]).toString('utf8'));
-
-        expect(out).toEqual(payload);
-    });
-
-    test('legacy payload does not decrypt under the new context key', () => {
+    test('legacy payload does not decrypt under the current HKDF context key', () => {
         const encoded = encryptPayloadWith(deriveLegacyOtpFlowKey(), { sub: 'user_1' });
         const buffer = Buffer.from(encoded, 'base64url');
         const decipher = crypto.createDecipheriv(
@@ -124,6 +109,30 @@ describe('OTP flow token format migration', () => {
             decipher.update(buffer.subarray(28)),
             decipher.final(),
         ])).toThrow();
+    });
+
+    test('the retired legacy read path is gone: a legacy-sealed token is rejected', () => {
+        process.env.OTP_FLOW_SECRET = OTP_SECRET;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const legacyToken = `v1.${encryptPayloadWith(deriveLegacyOtpFlowKey(), {
+            typ: 'otp_flow',
+            jti: 'tok_legacy',
+            sub: 'user_1',
+            purpose: 'login',
+            iat: nowSec,
+            exp: nowSec + 300,
+        })}`;
+
+        expect(() => verifyOtpFlowToken({ token: legacyToken, expectedPurpose: 'login' }))
+            .toThrow('Login assurance token is invalid');
+    });
+
+    test('tokens issued after retirement still verify under the HKDF path', () => {
+        process.env.OTP_FLOW_SECRET = OTP_SECRET;
+        const { flowToken } = issueOtpFlowToken({ userId: 'user_1', purpose: 'login' });
+
+        expect(verifyOtpFlowToken({ token: flowToken, expectedPurpose: 'login', expectedSubject: 'user_1' }))
+            .toMatchObject({ sub: 'user_1', purpose: 'login' });
     });
 });
 

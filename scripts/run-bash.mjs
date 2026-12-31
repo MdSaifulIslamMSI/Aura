@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
@@ -6,7 +6,7 @@ import process from 'node:process';
 const args = process.argv.slice(2);
 
 if (args.length === 0) {
-  console.error('Usage: node scripts/run-bash.mjs <script.sh> [args...]');
+  console.error('Usage: bun scripts/run-bash.mjs <script.sh> [args...]');
   process.exit(1);
 }
 

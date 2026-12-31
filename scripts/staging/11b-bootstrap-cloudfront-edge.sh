@@ -10,7 +10,7 @@ ensure_state
 need_cmd aws
 need_cmd base64
 need_cmd curl
-need_cmd node
+need_cmd bun
 need_cmd openssl
 need_env AWS_REGION
 
@@ -131,7 +131,7 @@ REMOTE
 )"
 encoded_remote_script="$(printf '%s' "$remote_script" | base64 | tr -d '\r\n')"
 remote_command="echo $encoded_remote_script | base64 -d | bash"
-ssm_parameters="$(node -e 'process.stdout.write(JSON.stringify({ commands: [process.argv[1]] }))' "$remote_command")"
+ssm_parameters="$(bun -e 'process.stdout.write(JSON.stringify({ commands: [process.argv[1]] }))' "$remote_command")"
 command_id="$(aws_cli ssm send-command \
   --region "$AWS_REGION" \
   --instance-ids "$instance_id" \
@@ -203,7 +203,7 @@ if [ "$distribution_count" = "0" ]; then
   CACHE_POLICY_ID="$cache_policy_id" \
   ORIGIN_REQUEST_POLICY_ID="$origin_request_policy_id" \
   RESPONSE_HEADERS_POLICY_ID="$response_headers_policy_id" \
-  node - "$(node_path "$distribution_config_file")" <<'NODE'
+  bun - "$(node_path "$distribution_config_file")" <<'NODE'
 const fs = require('fs');
 const output = process.argv[2];
 const config = {
@@ -273,7 +273,7 @@ NODE
     distribution_config_uri="file://$distribution_config_file"
   fi
   [ -s "$distribution_config_file" ] || die "Generated CloudFront distribution config is empty"
-  node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$(node_path "$distribution_config_file")"
+  bun -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$(node_path "$distribution_config_file")"
   log "Validated the protected CloudFront distribution config"
   created_distribution="$(MSYS_NO_PATHCONV=1 aws_cli cloudfront create-distribution \
     --distribution-config "$distribution_config_uri" \

@@ -29,9 +29,10 @@ describe('code scanning hardening contracts', () => {
         }
     });
 
-    test('staging Vercel automation invokes the trusted npx JavaScript entrypoint directly', () => {
+    test('staging Vercel automation invokes bunx without shell wrappers', () => {
         const source = readRepoFile('scripts/staging/vercel-staging-autopilot.mjs');
-        expect(source).toContain("'npx-cli.js'");
+        expect(source).toContain("run(bunCommand, ['x', '--bun', ...args]");
+        expect(source).not.toContain('npx-cli.js');
         expect(source).toContain("fs.mkdtempSync(path.join(os.tmpdir(), 'aura-vercel-api-'))");
         expect(source).not.toContain("'cmd.exe'");
         expect(source).not.toContain('npx.cmd');

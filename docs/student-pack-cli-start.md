@@ -5,15 +5,15 @@ This repo can use the activated student-pack tools without committing provider s
 ## Quick Start
 
 ```powershell
-npm run student-pack:doctor
-npm run student-pack:auth:live -- --write
-npm run student-pack:start
+bun run student-pack:doctor
+bun run student-pack:auth:live -- --write
+bun run student-pack:start
 ```
 
 For the full local workflow:
 
 ```powershell
-npm run student-pack:god
+bun run student-pack:god
 ```
 
 `student-pack:start` does the local work that is useful for Aura:
@@ -31,13 +31,13 @@ The local app opens at `http://127.0.0.1:5173`.
 Some providers cannot create tokens from a CLI without a provider-owned browser login, MFA, or account confirmation. Use the login assist to launch those safe handoffs:
 
 ```powershell
-npm run student-pack:login
+bun run student-pack:login
 ```
 
 After completing the provider prompts, refresh the redacted live-auth report:
 
 ```powershell
-npm run student-pack:auth:live -- --write
+bun run student-pack:auth:live -- --write
 ```
 
 The app reads `.run-logs/student-pack-live-auth.json` and shows each provider as ready, partial, or blocked on `/status`. The report never stores token values.
@@ -49,7 +49,7 @@ Use Doppler for secrets instead of committing `.env` changes.
 ```powershell
 doppler login
 doppler setup
-npm run student-pack:start
+bun run student-pack:start
 ```
 
 If `doppler configure get project` fails and `DOPPLER_TOKEN` is not set, the start script falls back to local ignored env files.
@@ -74,7 +74,7 @@ If your activated plan requires licensing, keep the token in Doppler or your she
 
 ```powershell
 $env:LOCALSTACK_AUTH_TOKEN="your-localstack-token"
-npm run student-pack:start
+bun run student-pack:start
 ```
 
 The backend gets these local AWS values for the started process only:
@@ -99,7 +99,7 @@ To start the local tunnel with the app:
 ```powershell
 $env:LT_USERNAME="your-lambdatest-username"
 $env:LT_ACCESS_KEY="your-lambdatest-access-key"
-npm run student-pack:start -- -StartLambdaTestTunnel
+bun run student-pack:start -- -StartLambdaTestTunnel
 ```
 
 Keep those values in Doppler for normal use.
@@ -107,7 +107,7 @@ Keep those values in Doppler for normal use.
 You can also run only the tunnel:
 
 ```powershell
-npm run student-pack:lambdatest:tunnel
+bun run student-pack:lambdatest:tunnel
 ```
 
 ## Sentry
@@ -115,7 +115,7 @@ npm run student-pack:lambdatest:tunnel
 Use Sentry CLI after a production build when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` are present in Doppler or your shell.
 
 ```powershell
-npm run build
+bun run build
 sentry-cli releases new $env:GITHUB_SHA
 sentry-cli releases set-commits $env:GITHUB_SHA --auto
 ```
@@ -124,7 +124,7 @@ Sourcemap upload should only be enabled when the frontend build intentionally em
 The repo helper is:
 
 ```powershell
-npm run student-pack:sentry:release
+bun run student-pack:sentry:release
 ```
 
 ## Datadog
@@ -141,8 +141,8 @@ If live auth says the configured value looks like an application key, move that 
 Repo helpers:
 
 ```powershell
-npm run student-pack:datadog:doctor
-npm run student-pack:datadog:junit -- test-results
+bun run student-pack:datadog:doctor
+bun run student-pack:datadog:junit -- test-results
 ```
 
 ## Testmail
@@ -150,8 +150,8 @@ npm run student-pack:datadog:junit -- test-results
 Use Testmail.app for OTP, auth, and order-email flows. Keep `TESTMAIL_APIKEY` and `TESTMAIL_NAMESPACE` in Doppler, then point smoke tests or email-delivery scripts at those mailbox values.
 
 ```powershell
-npm run student-pack:doctor
-npm run student-pack:testmail
+bun run student-pack:doctor
+bun run student-pack:testmail
 ```
 
 The repo uses the Testmail.app JSON API directly because the npm package named `testmail` is not the Testmail.app CLI.

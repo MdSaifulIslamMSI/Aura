@@ -48,6 +48,32 @@ test('allow-scripts: missing lockfile fails with a clear message', () => {
     assert.match(result.errors[0], /lockfile missing/);
 });
 
+test('allow-scripts: Bun lockfile with trustedDependencies passes (JSONC comments and trailing commas)', () => {
+    const result = checkAllowScripts({
+        workspaces: [{ name: 'bun-clean', lockfile: fixture('allow-scripts', 'bun-clean', 'bun.lock'), packageJson: fixture('allow-scripts', 'bun-clean', 'package.json') }],
+    });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+    assert.match(result.logs[0], /1 install-script package\(s\), all allowlisted/);
+});
+
+test('allow-scripts: Bun lockfile unallowlisted install-script package fails', () => {
+    const result = checkAllowScripts({
+        workspaces: [{ name: 'bun-violation', lockfile: fixture('allow-scripts', 'bun-violation', 'bun.lock'), packageJson: fixture('allow-scripts', 'bun-violation', 'package.json') }],
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /install-script package "esbuild".*is not allowlisted/);
+});
+
+test('allow-scripts: Bun lockfile stale trustedDependencies entry fails', () => {
+    const result = checkAllowScripts({
+        workspaces: [{ name: 'bun-stale', lockfile: fixture('allow-scripts', 'bun-stale', 'bun.lock'), packageJson: fixture('allow-scripts', 'bun-stale', 'package.json') }],
+    });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /trustedDependencies entry "left-the-tree" covers no install-script package/);
+});
+
 // ---------------------------------------------------------------- registry
 
 test('registry: clean lockfile passes, link entries and root skipped', () => {
@@ -88,12 +114,51 @@ test('registry: inBundle entry not declared by parent fails closed', () => {
     assert.match(result.errors[0], /marked inBundle but is not declared by its parent's bundleDependencies/);
 });
 
+test('registry: Bun lockfile with sha512 integrity and official registry config passes', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bun-clean', 'bun.lock')] });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+    assert.match(result.logs[0], /2 registry entr\(ies\) verified \(Bun lockfile;/);
+});
+
+test('registry: Bun lockfile with non-official bunfig registry fails', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bun-bad-registry', 'bun.lock')] });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /install\.registry points outside https:\/\/registry\.npmjs\.org/);
+});
+
+test('registry: Bun lockfile missing sha512 integrity fails', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bun-missing-integrity', 'bun.lock')] });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /missing a sha512 integrity hash/);
+});
+
+test('registry: Bun lockfile non-registry package source fails', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bun-non-registry', 'bun.lock')] });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /uses a non-registry source/);
+});
+
+test('registry: Bun lockfile bundled entry declared by parent passes', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bun-bundled', 'bun.lock')] });
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.errors, []);
+    assert.match(result.logs[0], /1 registry entr\(ies\) verified \(Bun lockfile;/);
+});
+
+test('registry: Bun lockfile bundled entry not declared by parent fails closed', () => {
+    const result = checkRegistry({ lockfiles: [fixture('registry', 'bun-undeclared-bundle', 'bun.lock')] });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /marked bundled but is not declared by its parent's dependencies/);
+});
+
 // ---------------------------------------------------------------- freshness
 
 const NOW = Date.parse('2026-10-04T12:00:00.000Z');
 const HEAD_LOCK = {
+    lockfileVersion: 3,
     packages: {
-        'node_modules/lodash': { version: '4.17.21', resolved: 'https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz' },
+        lodash: ['lodash@4.17.21', '', {}, 'sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='],
     },
 };
 const makeGit = (headLock, baseLock) => (args) => {
@@ -111,8 +176,64 @@ const makeFetch = (publishedIso) => async () => ({
 
 test('freshness: no changed versions passes without registry lookups', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         git: makeGit(HEAD_LOCK, HEAD_LOCK),
+        now: NOW,
+    });
+    assert.equal(result.ok, true);
+    assert.ok(result.logs.some((line) => /no lockfile versions changed/.test(line)));
+});
+
+test('freshness: parses JSONC Bun lockfiles with comments and trailing commas', async () => {
+    const jsonc = `{
+      // Bun lockfile comment
+      "lockfileVersion": 3,
+      "packages": {
+        "lodash": ["lodash@4.17.21", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+      },
+    }`;
+    const git = (args) => {
+        if (args[0] === 'rev-parse' && args[1] === '--verify') return '0123456789abcdef0123456789abcdef01234567';
+        if (args[0] === 'show') {
+            const [ref] = args[1].split(':');
+            return ref === 'HEAD' ? jsonc : JSON.stringify({ lockfileVersion: 3, packages: {} });
+        }
+        throw new Error(`unexpected git invocation: ${args.join(' ')}`);
+    };
+    const result = await checkFreshness({
+        lockfiles: ['bun.lock'],
+        minAgeDays: 7,
+        git,
+        fetchImpl: makeFetch('2026-09-01T00:00:00.000Z'),
+        now: NOW,
+    });
+    assert.equal(result.ok, true);
+    assert.ok(result.logs.some((line) => /1 new\/changed lockfile version/.test(line)));
+});
+
+test('freshness: falls back to the npm lockfile at a pre-migration base revision', async () => {
+    const baseNpmLock = {
+        packages: {
+            'node_modules/lodash': { version: '4.17.21', resolved: 'https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz' },
+        },
+    };
+    const git = (args) => {
+        if (args[0] === 'rev-parse' && args[1] === '--verify') return '0123456789abcdef0123456789abcdef01234567';
+        if (args[0] === 'show') {
+            const [ref, file] = args[1].split(':');
+            if (file === 'bun.lock') {
+                if (ref === 'HEAD') return JSON.stringify(HEAD_LOCK);
+                throw new Error(`missing ${args[1]}`);
+            }
+            if (file === 'package-lock.json' && ref !== 'HEAD') return JSON.stringify(baseNpmLock);
+            throw new Error(`unexpected ${args[1]}`);
+        }
+        throw new Error(`unexpected git invocation: ${args.join(' ')}`);
+    };
+    const result = await checkFreshness({
+        lockfiles: ['bun.lock'],
+        git,
+        fetchImpl: async () => { throw new Error('no registry lookup expected'); },
         now: NOW,
     });
     assert.equal(result.ok, true);
@@ -121,7 +242,7 @@ test('freshness: no changed versions passes without registry lookups', async () 
 
 test('freshness: version older than the cooldown passes', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         git: makeGit(HEAD_LOCK, { packages: {} }),
         fetchImpl: makeFetch('2026-09-01T00:00:00.000Z'),
@@ -132,7 +253,7 @@ test('freshness: version older than the cooldown passes', async () => {
 
 test('freshness: version fresher than the cooldown fails', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         git: makeGit(HEAD_LOCK, { packages: {} }),
         fetchImpl: makeFetch('2026-10-03T00:00:00.000Z'),
@@ -144,7 +265,7 @@ test('freshness: version fresher than the cooldown fails', async () => {
 
 test('freshness: fresh version covered by a live allowlist entry passes', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         git: makeGit(HEAD_LOCK, { packages: {} }),
         fetchImpl: makeFetch('2026-10-03T00:00:00.000Z'),
@@ -153,7 +274,7 @@ test('freshness: fresh version covered by a live allowlist entry passes', async 
     assert.equal(result.ok, false); // sanity: without allowlist this fails
 
     const allowlisted = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         allowlistPath: fixture('freshness', 'allowlist-live.json'),
         git: makeGit(HEAD_LOCK, { packages: {} }),
@@ -166,7 +287,7 @@ test('freshness: fresh version covered by a live allowlist entry passes', async 
 
 test('freshness: expired allowlist entry fails the gate itself', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         allowlistPath: fixture('freshness', 'allowlist-expired.json'),
         git: makeGit(HEAD_LOCK, { packages: {} }),
@@ -179,7 +300,7 @@ test('freshness: expired allowlist entry fails the gate itself', async () => {
 
 test('freshness: reason-less allowlist entry fails the gate itself', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         allowlistPath: fixture('freshness', 'allowlist-malformed.json'),
         git: makeGit(HEAD_LOCK, { packages: {} }),
@@ -192,10 +313,11 @@ test('freshness: reason-less allowlist entry fails the gate itself', async () =>
 
 test('freshness: registry lookup failure fails closed', async () => {
     const result = await checkFreshness({
-        lockfiles: ['package-lock.json'],
+        lockfiles: ['bun.lock'],
         minAgeDays: 7,
         git: makeGit(HEAD_LOCK, { packages: {} }),
         fetchImpl: async () => { throw new Error('boom'); },
+        retryDelayMs: 0,
         now: NOW,
     });
     assert.equal(result.ok, false);
@@ -203,7 +325,7 @@ test('freshness: registry lookup failure fails closed', async () => {
 });
 
 test('freshness: non-positive cooldown is rejected', async () => {
-    const result = await checkFreshness({ lockfiles: ['package-lock.json'], minAgeDays: 0 });
+    const result = await checkFreshness({ lockfiles: ['bun.lock'], minAgeDays: 0 });
     assert.equal(result.ok, false);
     assert.match(result.errors[0], /--min-age-days must be a positive number/);
 });
@@ -213,7 +335,7 @@ test('fetchPublishTime: scoped packages use the registry packument URL format (%
     await fetchPublishTime('https://registry.npmjs.org', '@scope/pkg', '1.2.3', async (url) => {
         capturedUrl = url;
         throw new Error('stop');
-    }).catch(() => {});
+    }, 0).catch(() => {});
     assert.equal(capturedUrl, 'https://registry.npmjs.org/@scope%2Fpkg');
 });
 
@@ -233,6 +355,12 @@ test('cli: allow-scripts fails on a violation fixture (exit 1)', () => {
     assert.match(proc.stderr, /FAILED/);
 });
 
+test('cli: allow-scripts defaults to bun.lock and passes on a clean Bun fixture (exit 0)', () => {
+    const proc = runCli(['allow-scripts'], fixture('allow-scripts', 'bun-clean'));
+    assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+    assert.match(proc.stdout, /PASS/);
+});
+
 test('cli: registry passes on a clean fixture (exit 0)', () => {
     const proc = runCli(['registry'], fixture('registry', 'clean'));
     assert.equal(proc.status, 0, proc.stderr || proc.stdout);
@@ -243,6 +371,12 @@ test('cli: registry fails on a tampered fixture (exit 1)', () => {
     const proc = runCli(['registry'], fixture('registry', 'bad-host'));
     assert.equal(proc.status, 1);
     assert.match(proc.stderr, /resolves outside/);
+});
+
+test('cli: registry defaults to bun.lock and passes on a clean Bun fixture (exit 0)', () => {
+    const proc = runCli(['registry'], fixture('registry', 'bun-clean'));
+    assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+    assert.match(proc.stdout, /PASS/);
 });
 
 test('cli: unknown gate is a usage error (exit 2)', () => {

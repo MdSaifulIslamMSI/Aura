@@ -140,7 +140,7 @@ const collectContainerFiles = (rootDir) => {
 // service names are indented by two spaces and service keys by four. Only the
 // `image:` values and the presence of a `build:` section are needed, so the
 // file is read line by line instead of parsed with a YAML library (this gate
-// runs without `npm install` in CI).
+// runs without a YAML dependency in CI).
 const parseComposeImages = (content) => {
   const images = [];
   let inServices = false;

@@ -1,10 +1,11 @@
 {
-  "version": "2026-12-18",
+  "version": "2026-12-31",
   "purpose": "Single source of truth for the security controls that decide whether the defense-in-depth layers are actually enforced in production. Every control is either ENFORCED (the production contract must refuse to run without it) or STAGED (it may still be dark, but only with a written reason and an expiry - an expired staging acknowledgement fails the gate). A control can never be silently unclassified.",
   "notes": [
     "The 2026-10-12 posture assessment flipped one layer (the Auth Shield outer PDP) to enforced and left the next three dark, with nothing tracking them. The pattern was not a one-off: the contract only ever covered the layer that was just fixed. This inventory is the durable fix - it makes every remaining dark control a dated, reviewable commitment instead of a default.",
     "When a staged control is enabled in the production environment, move it to enforcedInProduction here. The gate fails on that drift, so the inventory can never be less honest than the deployment.",
-    "STAGED entries expire. When an expiry passes, the gate fails until the control is enforced or the staging is re-justified with a new date."
+    "STAGED entries expire. When an expiry passes, the gate fails until the control is enforced or the staging is re-justified with a new date.",
+    "Re-reviewed 2026-12-31: all 11 staged controls remain dark in the deployment environment template (AUTH_SHIELD_DPOP_ENABLED=false, AUTH_SHIELD_DEVICE_TRUST_ENABLED=false, AUTH_SHIELD_STEP_UP_ENABLED=false, ALIEN_OTP_ENABLED=false, MFA_REQUIRED_FOR_SELLERS=false, AUTH_RISK_ENGINE_MODE=monitor, ABUSE_SHIELD_BLOCKING_ENABLED=false, UPLOAD_MALWARE_SCAN_ENABLED=false, AUTH_TRUSTED_DEVICE_V2_WRITE_MODE=off, AURA_TRUST_FABRIC_MODE and AUTH_DPOP_REQUIRED left at their code defaults). Staging remains decommissioned and malware scanning stays forced off by deploy/rollback scripts, so none of these can be promoted without the prerequisites recorded in each staged reason. Expiries renewed to 2027-03-31."
   ],
   "controls": [
     {
@@ -75,7 +76,7 @@
       "requiredValue": null,
       "staged": {
         "reason": "Proofs are sent and verified structurally, but sessions are not yet bound to the proof's JWK. Binding is a session-migration change (ADR 0005 step 3) and the client already emits everything step 3 needs.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/security/authShield/config.js",
@@ -93,7 +94,7 @@
       "requiredValue": null,
       "staged": {
         "reason": "Trusted-device V2 is itself still a staged rollout (write mode off, cohorts at 0%). Enabling the Auth Shield consumer before the V2 rollout completes would read legacy decisions and enforce them.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/security/authShield/config.js",
@@ -111,7 +112,7 @@
       "requiredValue": null,
       "staged": {
         "reason": "Step-up is enforced on admin state changes through the admin middleware and the Duo/WebAuthn path, which is the risk that matters. The Auth Shield step-up consumer covers the broader sensitive-action set and needs the proof contract landed first.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/security/authShield/config.js",
@@ -129,7 +130,7 @@
       "requiredValue": null,
       "staged": {
         "reason": "The ALIEN OTP layer is a WebAuthn-signed action proof. It is implemented and tested but not rolled out; the route guard composes it with strict:false, so enabling it without the strict rollout would add audit noise without enforcement.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/config/alienOtpConfig.js",
@@ -147,7 +148,7 @@
       "requiredValue": null,
       "staged": {
         "reason": "In shadow mode every engine failure resolves to AUDIT_ONLY, which maps to allowed:true, so ownership mismatches and high-risk signals are recorded but not blocked. The independent gates (authorizeOrderOwner, authorizeListingOwner, sensitiveActions) are the enforcing controls today; the Trust Fabric is the additional layer.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/trust/trustContext.js",
@@ -213,7 +214,7 @@
       "requiredValue": "true",
       "staged": {
         "reason": "Seller MFA enrollment/recovery flow and support runbooks are not yet verified in staging; forcing a second factor now could lock sellers out of onboarding and listing management. Admin MFA remains separately enforced.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/config/mfaConfig.js",
@@ -240,7 +241,7 @@
       "requiredValue": null,
       "staged": {
         "reason": "The DPoP sender-constraint rollout (ADR 0005) has not completed its binding step, so requiring it would reject every client session. The contract warns instead of failing while the rollout is in flight.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "notes": "Pairs with authShield.dpop; both must be enforced for sender-constrained tokens."
     },
@@ -285,7 +286,7 @@
       "requiredValue": "enforce",
       "staged": {
         "reason": "The risk engine runs in monitor mode. Promoting to enforce requires AUTH_SECURITY_OUTBOX_ENABLED=true observed in staging plus AUTH_RISK_SIGNAL_SECRET and threshold review; staging is decommissioned, so that prerequisite has not been demonstrated.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "notes": "Monitor logs risk signals without blocking. Enforce fails boot without AUTH_RISK_SIGNAL_SECRET and must follow the staged activation sequence."
     },
@@ -297,7 +298,7 @@
       "requiredValue": "true",
       "staged": {
         "reason": "Score-based temporary blocking is dark; threshold and false-positive tuning need staging traffic evidence before production enforcement. The deny-list and intrusion detector remain active independently.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "notes": "Blocking only activates when the env value is exactly true after trim/lowercase. Template keeps it false."
     },
@@ -309,7 +310,7 @@
       "requiredValue": "true",
       "staged": {
         "reason": "The production host has no ClamAV or YARA engine (removed by 8ae67b95) and limited memory; fail-closed scanning without an engine would reject uploads. Restore scanner capacity, signatures and compose profile before enabling.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "notes": "Deploy and rollback scripts currently force UPLOAD_MALWARE_SCAN_ENABLED=false, CLAMAV_ENABLED=false and YARA_ENABLED=false and strip the malware-scan profile."
     },
@@ -321,7 +322,7 @@
       "requiredValue": "dual_write",
       "staged": {
         "reason": "Trusted-device V2 write rollout stays off. Enabling any production V2 cohort requires same-SHA staging proof, green checks, dashboards/alerts, a rollback owner and probes; staging is decommissioned. Legacy User.trustedDevices remains the sole authorization source.",
-        "expires": "2026-12-31"
+        "expires": "2027-03-31"
       },
       "codeDefaultProbe": {
         "module": "server/config/trustedDeviceV2Rollout.js",

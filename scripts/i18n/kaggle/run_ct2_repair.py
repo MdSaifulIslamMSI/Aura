@@ -25,7 +25,7 @@ LOOSE_CURLY_RE = re.compile(r"\{\s*[vV]\s*(\d+)\s*\}")
 LOOSE_UNDERSCORE_RE = re.compile(r"_\s*(\d+)\s*_")
 UNK_CHAR_RE = re.compile(r"[\u2047\ufffd\u2219]|\?{2,}")
 STRICT_VERBATIM_RE = re.compile(
-    r"^(?:https?://\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|npm\s+run\s+[a-z0-9:_-]+|[Nn]/[Aa]|MM\s*/\s*YY|Gmail|Gatus|Uptime Kuma|Aura Marketplace Desktop|Aura Marketplace \{\{?version\}\}?|\{\{?phoneCode\}\}?\s*98X+)$"
+    r"^(?:https?://\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|(?:npm|bun)\s+run\s+[a-z0-9:_-]+|[Nn]/[Aa]|MM\s*/\s*YY|Gmail|Gatus|Uptime Kuma|Aura Marketplace Desktop|Aura Marketplace \{\{?version\}\}?|\{\{?phoneCode\}\}?\s*98X+)$"
 )
 
 DISAMBIGUATED_MT_SOURCES = {

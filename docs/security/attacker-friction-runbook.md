@@ -16,4 +16,4 @@
 
 ## Verification
 
-Run `npm run security:routes` after route changes and `npm run security:friction` after policy changes.
+Run `bun run security:routes` after route changes and `bun run security:friction` after policy changes.

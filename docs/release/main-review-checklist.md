@@ -17,15 +17,15 @@
 ## Commands
 
 ```sh
-npm run staging:state:refresh
-npm run smoke:staging
-npm run smoke:staging:frontend
-npm run smoke:env-contract
-npm run aws:cost-guard
-npm run aws:observability:guard
-npm run release:rollback-ready
-npm run security:secrets
-npm test
+bun run staging:state:refresh
+bun run smoke:staging
+bun run smoke:staging:frontend
+bun run smoke:env-contract
+bun run aws:cost-guard
+bun run aws:observability:guard
+bun run release:rollback-ready
+bun run security:secrets
+bun run test
 git status --short
 git diff --stat
 git diff --check

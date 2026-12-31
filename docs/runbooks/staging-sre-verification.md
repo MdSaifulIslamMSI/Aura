@@ -7,18 +7,18 @@ Use this before marking an SRE, backend reliability, deployment, or latency PR r
 ## Required Commands
 
 ```sh
-npm run scan:prod-fallbacks
-npm run security:secrets
-npm run smoke:staging
-npm run smoke:staging:frontend
-npm run smoke:env-contract
-npm run sre:synthetic:staging
-npm run sre:latency:staging
-npm run release:rollback-ready
-npm run aws:cost-guard
-npm run aws:observability:guard
-npm run github:main-protection
-npm test
+bun run scan:prod-fallbacks
+bun run security:secrets
+bun run smoke:staging
+bun run smoke:staging:frontend
+bun run smoke:env-contract
+bun run sre:synthetic:staging
+bun run sre:latency:staging
+bun run release:rollback-ready
+bun run aws:cost-guard
+bun run aws:observability:guard
+bun run github:main-protection
+bun run test
 git diff --check
 ```
 

@@ -291,7 +291,10 @@ addCheck(
     rollbackFrontendAwsScript.includes('No completed AWS frontend rollback snapshot matched') &&
     rollbackFrontendAwsScript.includes('Refusing to execute target code in the credentialed restore job.') &&
     !rollbackFrontendAws.includes('Checkout rebuild rollback source') &&
-    !rollbackFrontendAwsScript.includes('npm --prefix'),
+    !rollbackFrontendAwsScript.includes('npm --prefix') &&
+    !rollbackFrontendAwsScript.includes('bun run') &&
+    !rollbackFrontendAwsScript.includes('node scripts/') &&
+    !rollbackFrontendAwsScript.includes('bun scripts/'),
   'the S3 publish and restore paths require a complete manifest-backed snapshot and never execute historical app code'
 );
 
@@ -301,10 +304,10 @@ addCheck(
     gateway.includes('Mark gateway production mutation attempt') &&
     gateway.includes('Restore previous gateway after a failed production mutation') &&
     gateway.includes('timeout-minutes: 60') &&
-    gateway.includes('timeout --signal=TERM --kill-after=30s 30m npx vercel deploy') &&
+    gateway.includes('timeout --signal=TERM --kill-after=30s 30m bunx --bun vercel deploy') &&
     gateway.includes('https://api.vercel.com/v4/aliases/${VERCEL_GATEWAY_ALIAS}') &&
     gateway.indexOf('Capture current production gateway deployment') < gateway.indexOf('Mark gateway production mutation attempt') &&
-    gateway.indexOf('Mark gateway production mutation attempt') < gateway.lastIndexOf('npx vercel deploy'),
+    gateway.indexOf('Mark gateway production mutation attempt') < gateway.lastIndexOf('bunx --bun vercel deploy'),
   'gateway publish failures restore the exact deployment that owned the production alias before mutation'
 );
 
@@ -372,7 +375,7 @@ addCheck(
 addCheck(
   'desktop release fails closed without Firebase auth configuration',
   desktop.includes('Validate desktop Firebase auth configuration')
-    && desktop.includes('node scripts/release/validate-desktop-firebase-config.mjs'),
+    && desktop.includes('bun scripts/release/validate-desktop-firebase-config.mjs'),
   'desktop-release.yml release-preflight'
 );
 
@@ -401,7 +404,7 @@ addCheck(
 
 addCheck(
   'root mobile doctor is cross-platform aware',
-  packageJson.scripts?.['mobile:doctor'] === 'node scripts/mobile-doctor.mjs' &&
+  packageJson.scripts?.['mobile:doctor'] === 'bun scripts/mobile-doctor.mjs' &&
     exists(path.join('scripts', 'mobile-doctor.mjs')),
   'Windows local doctor skips only the expected Xcode limitation'
 );
@@ -502,15 +505,15 @@ addCheck(
   'main push pipeline runs business-critical release preflight',
   [
     'Validate business-critical release contracts',
-    'npm --prefix server ci',
-    'npm run security:routes:coverage:strict',
-    'npm run payment:smoke',
-    'npm run security:business-logic',
-    'npm run security:webhooks',
+    'bun install --frozen-lockfile --cwd server',
+    'bun run security:routes:coverage:strict',
+    'bun run payment:smoke',
+    'bun run security:business-logic',
+    'bun run security:webhooks',
   ].every((needle) => productionOnPush.includes(needle))
     && (
       (productionOnPush.includes('tests/moneyMinorStorage.test.js') && productionOnPush.includes('tests/moneyMinorBackfillAudit.test.js'))
-      || productionOnPush.includes('node scripts/run-test-tier.cjs server money-minor')
+      || productionOnPush.includes('bun scripts/run-test-tier.cjs server money-minor')
     ),
   'production-on-push blocks production deploys on route, payment, business logic, webhook, and money-minor regressions'
 );
@@ -556,7 +559,7 @@ addCheck(
   deployBackend.includes('runs-on: ubuntu-24.04-arm') &&
     deployBackend.includes('RUNNER_ARCH_NAME: ${{ runner.arch }}') &&
     deployBackend.includes('linux/arm64 backend builds must run on an ARM64 GitHub runner.'),
-  'prevents QEMU illegal instruction during npm ci in the backend image build'
+  'prevents QEMU illegal instruction during Bun dependency install in the backend image build'
 );
 
 addCheck(
@@ -621,17 +624,17 @@ addCheck(
 
 addCheck(
   'security gates remain in production workflow',
-  ['Basic secret pattern scan', 'NPM production dependency audit', 'Generate npm SBOMs'].every((needle) =>
+  ['Basic secret pattern scan', 'Bun production dependency audit', 'Generate Bun SBOMs'].every((needle) =>
     production.includes(needle)
   ),
-  'secret scan, npm audit, SBOM'
+  'secret scan, Bun dependency audit, SBOM'
 );
 
 addCheck(
   'security harness contract remains wired',
-  packageJson.scripts?.['security:harness'] === 'node scripts/security-harness-check.mjs'
+  packageJson.scripts?.['security:harness'] === 'bun scripts/security-harness-check.mjs'
     && (
-      securityRunner.includes("['harness', 'npm run security:harness']")
+      securityRunner.includes("['harness', 'bun run security:harness']")
       || (
         securityRunner.includes("name: 'harness'")
         && securityRunner.includes("args: ['run', 'security:harness']")
@@ -665,13 +668,13 @@ addCheck(
 
 addCheck(
   'backend regression lanes use deterministic execution',
-  packageJson.scripts?.test === 'npm run test:server:regression:stable'
-    && packageJson.scripts?.['test:server:regression:stable'] === 'node scripts/run-test-tier.cjs server regression --runInBand --forceExit'
-    && packageJson.scripts?.['test:server:coverage'] === 'npm run test:server:regression:stable -- --coverage'
-    && ciWorkflow.includes('node ../scripts/run-test-tier.cjs server regression --runInBand')
-    && giantReleaseGates.includes('npm run test:server:regression:stable')
-    && paymentArchitectureWorkflow.includes('npm run test:server:regression:stable')
-    && securityAttackerFrictionWorkflow.includes('npm run test:server:regression:stable'),
+  packageJson.scripts?.test === 'bun run test:server:regression:stable'
+    && packageJson.scripts?.['test:server:regression:stable'] === 'bun scripts/run-test-tier.cjs server regression --runInBand --forceExit'
+    && packageJson.scripts?.['test:server:coverage'] === 'bun run test:server:regression:stable -- --coverage'
+    && ciWorkflow.includes('bun ../scripts/run-test-tier.cjs server regression --runInBand')
+    && giantReleaseGates.includes('bun run test:server:regression:stable')
+    && paymentArchitectureWorkflow.includes('bun run test:server:regression:stable')
+    && securityAttackerFrictionWorkflow.includes('bun run test:server:regression:stable'),
   'root, coverage, and release-gate regression commands use the serialized runner'
 );
 
@@ -698,29 +701,29 @@ addCheck(
 
 addCheck(
   'third-party SARIF contract validation remains wired',
-  packageJson.scripts?.['security:sarif-contract'] === 'node scripts/security/validate-sarif-contract.mjs' &&
-    securityGatesWorkflow.includes('npm run security:sarif-contract'),
+  packageJson.scripts?.['security:sarif-contract'] === 'bun scripts/security/validate-sarif-contract.mjs' &&
+    securityGatesWorkflow.includes('bun run security:sarif-contract'),
   'security:sarif-contract script and Security Gates enforcement'
 );
 
-// npm supply-chain hardening: lifecycle-script allowlist, lockfile registry
+// supply-chain hardening: lifecycle-script allowlist, lockfile registry
 // lint, and release cooldown all live in the supply-chain-integrity job.
 addCheck(
-  'npm lifecycle-script allowlist gate remains wired',
-  packageJson.scripts?.['security:install-scripts'] === 'node scripts/security/check-install-scripts-allowlist.mjs' &&
-    securityGatesWorkflow.includes('npm run security:install-scripts'),
+  'lifecycle-script allowlist gate remains wired',
+  packageJson.scripts?.['security:install-scripts'] === 'bun scripts/security/check-install-scripts-allowlist.mjs' &&
+    securityGatesWorkflow.includes('bun run security:install-scripts'),
   'security:install-scripts script and Security Gates enforcement'
 );
 addCheck(
   'lockfile registry lint gate remains wired',
-  packageJson.scripts?.['security:lockfile-registry'] === 'node scripts/security/check-lockfile-registry.mjs' &&
-    securityGatesWorkflow.includes('npm run security:lockfile-registry'),
+  packageJson.scripts?.['security:lockfile-registry'] === 'bun scripts/security/check-lockfile-registry.mjs' &&
+    securityGatesWorkflow.includes('bun run security:lockfile-registry'),
   'security:lockfile-registry script and Security Gates enforcement'
 );
 addCheck(
   'release-cooldown gate remains wired',
-  packageJson.scripts?.['security:lockfile-freshness'] === 'node scripts/security/check-lockfile-freshness.mjs' &&
-    securityGatesWorkflow.includes('npm run security:lockfile-freshness'),
+  packageJson.scripts?.['security:lockfile-freshness'] === 'bun scripts/security/check-lockfile-freshness.mjs' &&
+    securityGatesWorkflow.includes('bun run security:lockfile-freshness'),
   'security:lockfile-freshness script and Security Gates enforcement'
 );
 

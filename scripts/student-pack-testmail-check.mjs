@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { loadStudentPackEnv } from './lib/student-pack-env.mjs';
 
 loadStudentPackEnv();

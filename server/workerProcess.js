@@ -16,8 +16,8 @@
  *   - Logs and crash reports are isolated by process
  *
  * USAGE:
- *   npm run start:workers           (standalone worker process)
- *   npm start                       (HTTP API only, no workers)
+ *   bun run --cwd server start:workers   (standalone worker process)
+ *   bun run --cwd server start           (HTTP API only, no workers)
  *
  * In production (Render, Railway, Fly.io): run as a separate service
  * pointing to the same DB + Redis.

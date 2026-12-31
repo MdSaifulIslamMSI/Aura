@@ -123,30 +123,30 @@ Final professional claim:
 ## Commands
 
 ```bash
-npm run test:auth:count
-npm run test:auth:count -- --expand=level_1_device
-npm run test:auth:count -- --expand=level_2_risk
-npm run test:auth:count -- --expand=level_3_payment_security
-npm run test:auth:count -- --expand=level_4_critical
-npm run test:auth:risk
-npm run test:auth:smoke
-npm run test:auth
-npm run test:auth:security
-npm run test:auth:generated
-npm run test:auth:nightly
-npm run test:auth:critical
-npm run test:auth:auto
-npm run test:auth:auto:count
-npm run test:auth:auto:critical
+bun run test:auth:count
+bun run test:auth:count -- --expand=level_1_device
+bun run test:auth:count -- --expand=level_2_risk
+bun run test:auth:count -- --expand=level_3_payment_security
+bun run test:auth:count -- --expand=level_4_critical
+bun run test:auth:risk
+bun run test:auth:smoke
+bun run test:auth
+bun run test:auth:security
+bun run test:auth:generated
+bun run test:auth:nightly
+bun run test:auth:critical
+bun run test:auth:auto
+bun run test:auth:auto:count
+bun run test:auth:auto:critical
 ```
 
 Safe load tests:
 
 ```bash
-npm run test:auth:load
-node scripts/run-auth-load.js tests/auth/load/brute-force-simulation.k6.js
-node scripts/run-auth-load.js tests/auth/load/refresh-token-load.k6.js
-node scripts/run-auth-load.js tests/auth/load/password-reset-load.k6.js
+bun run test:auth:load
+bun scripts/run-auth-load.js tests/auth/load/brute-force-simulation.k6.js
+bun scripts/run-auth-load.js tests/auth/load/refresh-token-load.k6.js
+bun scripts/run-auth-load.js tests/auth/load/password-reset-load.k6.js
 ```
 
 Load tests default to local targets and refuse non-local URLs unless explicitly approved through environment configuration.
@@ -167,11 +167,11 @@ Load tests default to local targets and refuse non-local URLs unless explicitly 
 
 Examples:
 
-- CSS or login UI: `npm run test:auth:smoke`
-- Login controller or validators: `npm run test:auth:generated`
-- session, device, cookie, rate-limit, fraud: `npm run test:auth:security`
-- JWT, refresh token, role middleware, OTP/MFA, recovery, production security config: `npm run test:auth:critical`
-- payment, checkout, saved card, refund boundaries: `npm run test:auth:critical` with payment-security expansion
+- CSS or login UI: `bun run test:auth:smoke`
+- Login controller or validators: `bun run test:auth:generated`
+- session, device, cookie, rate-limit, fraud: `bun run test:auth:security`
+- JWT, refresh token, role middleware, OTP/MFA, recovery, production security config: `bun run test:auth:critical`
+- payment, checkout, saved card, refund boundaries: `bun run test:auth:critical` with payment-security expansion
 
 ## Generated Failure Replay
 
@@ -214,7 +214,7 @@ Actual:
 200 OK
 
 Reproduce:
-npm run test:auth:generated -- --seed=AUTH-2026-LEVEL2-88421
+bun run test:auth:generated -- --seed=AUTH-2026-LEVEL2-88421
 ```
 
 ## Security Categories Covered

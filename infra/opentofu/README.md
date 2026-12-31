@@ -5,9 +5,9 @@ This directory is a validation-first OpenTofu foundation. It is compatible with 
 ## Local Commands
 
 ```sh
-npm run tofu:fmt
-npm run tofu:validate
-npm run tofu:plan:staging
+bun run tofu:fmt
+bun run tofu:validate
+bun run tofu:plan:staging
 ```
 
 `tofu:plan:staging` requires AWS credentials only when you enable real resources in a copied tfvars file. CI must never run `apply`.

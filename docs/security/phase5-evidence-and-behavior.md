@@ -80,7 +80,7 @@ The CSP is hand-maintained in four places (`app/index.html`, `vercel.json`,
 it). `scripts/security/check-csp-drift.mjs` now parses all four copies and
 compares them directive-by-directive as sorted source sets (spec-aware:
 `frame-ancestors` is stripped from the meta copy before comparison). Wired
-into CI as `npm run security:csp-drift` in the Repo hygiene job.
+into CI as `bun run security:csp-drift` in the Repo hygiene job.
 
 Note: `img-src https:` (beaconing channel) is intentionally **not** tightened
 in this phase — `User.avatar` accepts arbitrary durable URLs, so host

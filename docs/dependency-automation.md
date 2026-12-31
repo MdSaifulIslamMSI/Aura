@@ -6,7 +6,7 @@ no human action unless the policy says otherwise.
 ## The weekly loop (Mondays)
 
 1. **07:00 UTC** — Dependabot opens its weekly update PRs:
-   - npm: `/`, `/app`, `/server` (minor+patch grouped into one PR per directory)
+   - bun ecosystem (Bun lockfiles): `/`, `/app`, `/server` (minor+patch grouped into one PR per directory)
    - github-actions: SHA-pinned action bumps (grouped)
    - docker: base image bumps (grouped)
 2. **13:37 UTC** — the **Dependency Automerge Policy** workflow sweeps every open
@@ -61,11 +61,11 @@ Edit the JSON freely — the controller reads it at run time, no workflow change
 ## Local verification for dependency PRs
 
 ```sh
-npm run security:deprecated   # lockfile deprecation gate (all 3 lockfiles)
-npm run security:deps         # audit >= high across all 3 workspaces
-npm run quality:lint          # frontend lint (loads eslint plugins — catches unicode-style breaks)
-npm --prefix app test         # vitest
-npm test                      # server regression tier (stable)
+bun run security:deprecated   # lockfile deprecation gate (all 3 lockfiles)
+bun run security:deps         # audit >= high across all 3 workspaces
+bun run quality:lint          # frontend lint (loads eslint plugins — catches unicode-style breaks)
+bun run --cwd app test         # vitest
+bun run test                      # server regression tier (stable)
 ```
 
 ## Arming on Dependabot PRs — token reality
@@ -83,7 +83,7 @@ therefore has two arming paths:
    classified — useful if the PAT has expired and a PR must not wait.
 
 ```
-node scripts/github/dependency-automerge-policy.mjs --sweep
+bun scripts/github/dependency-automerge-policy.mjs --sweep
 ```
 
 Either way, GitHub's branch protection remains the final gate — an armed PR only
@@ -94,9 +94,9 @@ merges when every required check is green.
 `scripts/github/dependency-automerge-policy.mjs`
 
 ```sh
-node scripts/github/dependency-automerge-policy.mjs --self-test   # classifier assertions
-node scripts/github/dependency-automerge-policy.mjs --sweep --dry-run   # preview decisions
-GH_PR_NUMBER=123 node scripts/github/dependency-automerge-policy.mjs --pr 123 --dry-run
+bun scripts/github/dependency-automerge-policy.mjs --self-test   # classifier assertions
+bun scripts/github/dependency-automerge-policy.mjs --sweep --dry-run   # preview decisions
+GH_PR_NUMBER=123 bun scripts/github/dependency-automerge-policy.mjs --pr 123 --dry-run
 ```
 
 It only reads manifests via the GitHub contents API, never force-pushes, never

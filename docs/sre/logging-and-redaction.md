@@ -67,8 +67,8 @@ They must not include:
 
 Relevant checks:
 
-- `npm run security:logging`
-- `npm run security:secrets`
-- `npm run test:reliability`
+- `bun run security:logging`
+- `bun run security:secrets`
+- `bun run test:reliability`
 
 For any new logger behavior, add a focused test that serializes the logged object and asserts sensitive strings are absent.

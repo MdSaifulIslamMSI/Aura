@@ -10,10 +10,11 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "bun": ">=1.5.0"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "bun test"
   },
   "devDependencies": {
     "express": "^5.2.1",
@@ -38,5 +39,6 @@
   "bugs": {
     "url": "https://github.com/MdSaifulIslamMSI/Aura/issues"
   },
-  "homepage": "https://github.com/MdSaifulIslamMSI/Aura/tree/main/packages/route-security-matrix#readme"
+  "homepage": "https://github.com/MdSaifulIslamMSI/Aura/tree/main/packages/route-security-matrix#readme",
+  "packageManager": "bun@1.5.0"
 }

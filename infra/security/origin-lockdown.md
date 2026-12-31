@@ -14,8 +14,8 @@ This runbook keeps the API origin private behind the CDN/WAF edge.
 
 ## Verification
 
-- Run `npm run security:origin-protection-smoke` for the existing app-layer origin guard.
-- Run `node scripts/security/check-origin-exposure.mjs --json --markdown` for local evidence.
+- Run `bun run security:origin-protection-smoke` for the existing app-layer origin guard.
+- Run `bun scripts/security/check-origin-exposure.mjs --json --markdown` for local evidence.
 - Probe production origins only from approved security windows. The default script does not send live probes.
 
 ## Rollback

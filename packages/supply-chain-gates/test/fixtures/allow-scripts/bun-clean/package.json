@@ -1,0 +1,6 @@
+{
+  "name": "fixture-bun-clean",
+  "trustedDependencies": [
+    "esbuild"
+  ]
+}

@@ -50,13 +50,13 @@ const RUNBOOKS = Object.freeze([
         key: 'parameter_store_audit',
         label: 'Parameter Store contract audit',
         mode: 'read_only',
-        command: 'npm --prefix server run aws:ssm:audit',
+        command: 'bun run --cwd server aws:ssm:audit',
     },
     {
         key: 'parameter_store_sync_dry_run',
         label: 'Parameter Store example sync dry run',
         mode: 'dry_run',
-        command: 'npm --prefix server run aws:ssm:sync:example',
+        command: 'bun run --cwd server aws:ssm:sync:example',
     },
     {
         key: 'backend_deploy',
@@ -247,9 +247,9 @@ const buildParameterStoreSnapshot = (env = process.env) => {
         pathPrefix,
         storage: 'AWS Systems Manager Parameter Store SecureString',
         secretValuesReturned: false,
-        runtimeContractAudit: 'npm --prefix server run aws:ssm:audit',
-        dryRunSync: 'npm --prefix server run aws:ssm:sync:example',
-        liveSync: 'npm run aws:ssm:sync',
+        runtimeContractAudit: 'bun run --cwd server aws:ssm:audit',
+        dryRunSync: 'bun run --cwd server aws:ssm:sync:example',
+        liveSync: 'bun run aws:ssm:sync',
     };
 };
 

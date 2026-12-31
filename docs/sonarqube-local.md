@@ -17,8 +17,8 @@ The Sonar scanner runs from SonarSource's pinned Docker image. For a scanner con
 ```powershell
 $env:SONAR_HOST_URL = "http://host.docker.internal:9000"
 $env:SONAR_TOKEN = "<local-project-token>"
-npm run quality:coverage
-npm run quality:sonar
+bun run quality:coverage
+bun run quality:sonar
 ```
 
 `sonar-project.properties` imports `server/coverage/lcov.info` and `app/coverage/lcov.info`, excludes generated and dependency folders, and waits for the quality gate result.

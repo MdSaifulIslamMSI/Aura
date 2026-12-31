@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Audits crypto-format-registry.json against the actual repository.
 //
 // The failure this exists to prevent: a key-derivation format ships, is frozen
@@ -21,7 +21,7 @@
 //      branch and the ADMIN_SECURITY_HASH_LEGACY_V1_READ=true default/template
 //      must be gone too; changing the registry status alone is not a drain.
 //
-// Usage: node scripts/security/crypto-format-audit.mjs [--json] [--root <dir>] [--now <ISO date>]
+// Usage: bun scripts/security/crypto-format-audit.mjs [--json] [--root <dir>] [--now <ISO date>]
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

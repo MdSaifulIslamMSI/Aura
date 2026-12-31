@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -12,7 +12,7 @@
  * Dry-run by default. Mutating requires --apply.
  *
  * Usage:
- *   node scripts/security/disassociate-login-waf-cloudfront.mjs \
+ *   bun scripts/security/disassociate-login-waf-cloudfront.mjs \
  *     --webacl-name aura-login-security-production [--apply] [--distribution <id>]
  *
  * Prerequisites:
@@ -60,7 +60,7 @@ const runAws = (args) => {
 const main = () => {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.webaclName) {
-    console.log('Usage: node scripts/security/disassociate-login-waf-cloudfront.mjs --webacl-name <name> [--apply] [--distribution <id>]');
+    console.log('Usage: bun scripts/security/disassociate-login-waf-cloudfront.mjs --webacl-name <name> [--apply] [--distribution <id>]');
     process.exit(args.help ? 0 : 1);
   }
 

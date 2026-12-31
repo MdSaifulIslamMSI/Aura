@@ -58,7 +58,7 @@ The frontend API layer forwards an optional `turnstileToken` on these public aut
 
 ## CI Contract
 
-`npm run security:cloudflare` is a static readiness gate. It checks that the repository keeps:
+`bun run security:cloudflare` is a static readiness gate. It checks that the repository keeps:
 
 - Deployment security headers.
 - Origin-protection smoke test coverage.
@@ -73,15 +73,15 @@ It does not deploy Cloudflare resources and it does not require production secre
 Wrangler can authenticate the local operator:
 
 ```powershell
-npx wrangler login
-npx wrangler whoami
+bunx --bun wrangler login
+bunx --bun wrangler whoami
 ```
 
 This repository also includes a Cloudflare API activation script for free-tier-compatible security posture:
 
 ```powershell
-npm run cloudflare:security:plan
-npm run cloudflare:security:activate -- --zone=example.com
+bun run cloudflare:security:plan
+bun run cloudflare:security:activate -- --zone=example.com
 ```
 
 The plan command is read-only. The activate command requires a zone in the Cloudflare account and a token with enough permissions for zone settings and WAF rules. If the account has no zone, the script writes a report and exits without changing Cloudflare.
@@ -94,8 +94,8 @@ The plan command is read-only. The activate command requires a zone in the Cloud
 4. Enable WAF managed rules in log/simulate mode, then enforce after review.
 5. Add route-specific rate limiting rules.
 6. Enable Authenticated Origin Pulls or equivalent origin firewall allowlisting.
-7. Run `npm run security:all`.
-8. Run `npm run security:origin-protection-smoke` with explicit staging origins.
+7. Run `bun run security:all`.
+8. Run `bun run security:origin-protection-smoke` with explicit staging origins.
 9. Review Cloudflare security events for false positives.
 10. Promote the same rule set to production after staging passes.
 

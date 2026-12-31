@@ -16,16 +16,16 @@ A passing negative test must assert more than the response status. It must verif
 
 | Family | Coverage | Command Or Evidence |
 |---|---|---|
-| Auth bypass | Expired, tampered, missing, revoked tokens | `npm run security:auth`, `npm run security:tokens` |
-| Tenant isolation | IDOR and cross-tenant reads/writes | `npm run security:idor` |
-| Permission matrix | Admin/user/service roles by sensitive action | `npm run security:access-control` |
-| Upload bypass | MIME spoof, magic mismatch, oversize, malware, executable | `npm run security:malware-runtime` |
+| Auth bypass | Expired, tampered, missing, revoked tokens | `bun run security:auth`, `bun run security:tokens` |
+| Tenant isolation | IDOR and cross-tenant reads/writes | `bun run security:idor` |
+| Permission matrix | Admin/user/service roles by sensitive action | `bun run security:access-control` |
+| Upload bypass | MIME spoof, magic mismatch, oversize, malware, executable | `bun run security:malware-runtime` |
 | SSRF and egress | Metadata IP, private IP, redirect-to-private, allowlist | Egress tests and Semgrep |
-| Webhook abuse | Invalid signature, old timestamp, replayed event | `npm run security:webhooks` |
-| Abuse logic | Password spraying, signup abuse, OTP abuse, checkout/payment invariants | `npm run security:rate-limit`, `npm run security:business-logic` |
+| Webhook abuse | Invalid signature, old timestamp, replayed event | `bun run security:webhooks` |
+| Abuse logic | Password spraying, signup abuse, OTP abuse, checkout/payment invariants | `bun run security:rate-limit`, `bun run security:business-logic` |
 | API fuzzing | Malformed JSON, boundary values, unexpected operators | Scheduled fuzz report |
 | Side-effect safety | Denied requests leave DB/external provider/email/upload/token state unchanged | `expectDocumentUnchanged`, suite-specific spies/count assertions |
-| Security observability | Blocked P0/P1 attempts are redacted and auditable | `npm run security:logging`, suite-specific audit assertions |
+| Security observability | Blocked P0/P1 attempts are redacted and auditable | `bun run security:logging`, suite-specific audit assertions |
 
 ## Definition Of Done
 

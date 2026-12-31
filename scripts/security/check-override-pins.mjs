@@ -1,11 +1,11 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Fails when an EXACT-pinned `overrides` entry would revert a security fix.
  *
- * npm `overrides` force the pinned version across the whole dependency tree.
- * A range pin (`^1.2.3`) still allows a patched 1.x/2.x to be installed, but
- * an exact pin does not: when a CVE lands in a newer release, a Dependabot
- * bump is silently reverted by npm on the next install, and `npm audit fix`
+ * package.json `overrides` force the pinned version across the whole
+ * dependency tree. A range pin (`^1.2.3`) still allows a patched 1.x/2.x to be
+ * installed, but an exact pin does not: when a CVE lands in a newer release, a
+ * Dependabot bump is silently reverted on the next install, and an audit fix
  * is a no-op for that package. The release-cooldown gate does not catch
  * this - it only ages NEW versions; it says nothing about a pin that refuses
  * them.

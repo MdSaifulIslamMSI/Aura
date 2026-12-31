@@ -50,7 +50,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   STAGING_URL: ${{ vars.STAGING_URL || '' }}
 
 jobs:
@@ -63,17 +62,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Resolve whether the scan can run
         id: precondition
@@ -130,7 +127,7 @@ jobs:
           service_account_path="$RUNNER_TEMP/firebase-service-account.json"
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | base64 --decode > "$service_account_path"
           export GOOGLE_APPLICATION_CREDENTIALS="$service_account_path"
-          npm --prefix server run smoke:bootstrap-accounts
+          bun run --cwd server smoke:bootstrap-accounts
 
       - name: Run authenticated ZAP scan
         if: steps.precondition.outputs.ready == 'true'
@@ -141,7 +138,7 @@ jobs:
           ZAP_AUTH_PASSWORD: ${{ secrets.SMOKE_USER_PASSWORD }}
           ZAP_AUTH_FIREBASE_API_KEY: ${{ vars.ZAP_AUTH_FIREBASE_API_KEY || vars.VITE_FIREBASE_API_KEY }}
           ZAP_AUTH_FIREBASE_ORIGIN: ${{ vars.ZAP_AUTH_FIREBASE_ORIGIN || 'https://identitytoolkit.googleapis.com' }}
-        run: npm run security:zap:auth -- "$ZAP_AUTH_TARGET"
+        run: bun run security:zap:auth -- "$ZAP_AUTH_TARGET"
 
       - name: Upload authenticated scan report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

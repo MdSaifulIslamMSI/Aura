@@ -41,7 +41,7 @@ Rules:
 
 ## Critical Active Documents
 
-These documents are checked by `npm run docs:check` and must stay within their review cadence.
+These documents are checked by `bun run docs:check` and must stay within their review cadence.
 
 | Document | Owner | Last reviewed | Cadence |
 |---|---|---|---|
@@ -94,11 +94,11 @@ These documents are explicitly marked `needs-review` with a top-of-file warning.
 ## Verification
 
 ```sh
-npm run docs:check
-npm run test:docs
+bun run docs:check
+bun run test:docs
 ```
 
-`npm run docs:check` verifies:
+`bun run docs:check` verifies:
 
 - all relative links and local images in tracked documentation,
 - no machine-specific absolute paths (Windows user directories, Unix home directories, or local `file:` URLs),

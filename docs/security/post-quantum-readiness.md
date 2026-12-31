@@ -121,8 +121,8 @@ Primary evidence:
 Run:
 
 ```sh
-npm run security:pqc:proof
-npm run security:pqc:scorecard
+bun run security:pqc:proof
+bun run security:pqc:scorecard
 ```
 
 ## 12. Application-Layer Runtime PQC
@@ -186,12 +186,12 @@ The registry accepts `file:`, `ssm:`, `env:`, `base64-json:`, inline JSON, inlin
 Generate keys with:
 
 ```sh
-npm run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/field-kem.json --public-out ./config/public/field-kem.pub.json
-npm run security:pqc:keygen -- --type hybrid-signature --compact --out ./secrets/ledger-signing.json
-npm run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
-npm run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/admin-recovery-grant-kem.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
+bun run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/field-kem.json --public-out ./config/public/field-kem.pub.json
+bun run security:pqc:keygen -- --type hybrid-signature --compact --out ./secrets/ledger-signing.json
+bun run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
+bun run security:pqc:keygen -- --type hybrid-kem --compact --out ./secrets/admin-recovery-grant-kem.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
 # KMS-wrapped operator key: --kms-key-id requires --compact; writes only the KMS envelope to --out
-npm run security:pqc:keygen -- --type hybrid-kem --compact --kms-key-id alias/aura-prod-pqc-operator --out ./secrets/admin-recovery-grant-kem.kms.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
+bun run security:pqc:keygen -- --type hybrid-kem --compact --kms-key-id alias/aura-prod-pqc-operator --out ./secrets/admin-recovery-grant-kem.kms.json --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
 
 The private record is written with owner-only permissions on POSIX and is never printed. Store it in SSM SecureString, a KMS-wrapped envelope, or an equivalent operator-controlled secret store; never commit it. Wrapping needs `kms:Encrypt`; loading a `kms:` record needs `kms:Decrypt` (plus `ssm:GetParameter` for `kms:ssm:` storage), and the envelope binds the canonical KMS key ARN returned by Encrypt when available so alias retargeting does not break old envelopes.
@@ -203,11 +203,11 @@ Staging activation is scripted in `scripts/staging/03d-put-pqc-ssm-params.sh`. I
 ### 12.5 Verification and CBOM
 
 ```sh
-npm run security:pqc:runtime:strict
-npm run security:pqc:cbom:strict
-npm run security:pqc:policy
-npm --prefix server run admin:recovery:drill
-npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
+bun run security:pqc:runtime:strict
+bun run security:pqc:cbom:strict
+bun run security:pqc:policy
+bun run --cwd server admin:recovery:drill
+bun run --cwd server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
 `security:pqc:runtime:strict` validates native capability, mode values, key references, key loading, rotation references, and performs an ephemeral KEM/signature round-trip. It exits 0 for an unconfigured deployment where both surfaces are disabled (the default `require` modes stay inert), and nonzero for an invalid configuration or an enabled hard-mode surface whose key reference is missing or unloadable.
@@ -245,8 +245,8 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 
 ### 12.9 Admin recovery grant transport
 
-Offline admin recovery grant issuance and decryption use `server/security/pqc/adminRecoveryGrantEnvelope.js` on top of the hybrid KEM runtime. Issuance emits only a sealed `pqc1` envelope to the operator public key (`npm --prefix server run admin:recovery:create -- ... --kem-public-key <ref>`); the operator decrypts it locally (`npm --prefix server run admin:recovery:decrypt -- ...`) and only the decoded token goes to stdout, while metadata goes to stderr. Context/AAD domain separation prevents cross-opening as field-encryption ciphertext. ML-KEM capability and the key record are preflighted before any grant is created, and sealing/metadata/audit failures revoke the grant. The old RSA-2048 OAEP wrapper is removed.
+Offline admin recovery grant issuance and decryption use `server/security/pqc/adminRecoveryGrantEnvelope.js` on top of the hybrid KEM runtime. Issuance emits only a sealed `pqc1` envelope to the operator public key (`bun run --cwd server admin:recovery:create -- ... --kem-public-key <ref>`); the operator decrypts it locally (`bun run --cwd server admin:recovery:decrypt -- ...`) and only the decoded token goes to stdout, while metadata goes to stderr. Context/AAD domain separation prevents cross-opening as field-encryption ciphertext. ML-KEM capability and the key record are preflighted before any grant is created, and sealing/metadata/audit failures revoke the grant. The old RSA-2048 OAEP wrapper is removed.
 
-Operator private keys can be stored directly in `ssm:`/`file:` storage or wrapped by a KMS key (`pqc-keygen.mjs --kms-key-id`, requiring `--compact`) and loaded through `kms:` references, with no plaintext fallback. The offline rehearsal command `npm --prefix server run admin:recovery:drill` exercises key generation, issuance, decryption, rejection cases, exchange, authority lookup, reservation, and consumption against isolated in-memory MongoDB without cloud calls and prints only a non-secret JSON report; it is the required local rehearsal while AWS staging is off. Production drills require explicit approval and the runbook in `docs/security/admin-security-recovery-v2.md`.
+Operator private keys can be stored directly in `ssm:`/`file:` storage or wrapped by a KMS key (`pqc-keygen.mjs --kms-key-id`, requiring `--compact`) and loaded through `kms:` references, with no plaintext fallback. The offline rehearsal command `bun run --cwd server admin:recovery:drill` exercises key generation, issuance, decryption, rejection cases, exchange, authority lookup, reservation, and consumption against isolated in-memory MongoDB without cloud calls and prints only a non-secret JSON report; it is the required local rehearsal while AWS staging is off. Production drills require explicit approval and the runbook in `docs/security/admin-security-recovery-v2.md`.
 
 Grant/authority hashing is versioned: active `v2` uses purpose-separated HMAC-SHA384; legacy raw HMAC-SHA256 (`v1`) is readable only during the drain window behind `ADMIN_SECURITY_HASH_LEGACY_V1_READ`, with previous-secret rotation via `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`. The v1 registry retirement deadline is 2027-03-31, enforced by the dated `security:crypto:formats` gate. See `docs/security/admin-security-recovery-v2.md` and `docs/security/pqc-production-runbook.md` section I.9.

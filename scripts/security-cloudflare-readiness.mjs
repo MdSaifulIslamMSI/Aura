@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const repoRoot = process.cwd();
 const reportsDir = path.join(repoRoot, 'security-reports');
-const npxCommand = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+const bunCommand = process.versions.bun ? process.execPath : (process.platform === 'win32' ? 'bun.exe' : 'bun');
 mkdirSync(reportsDir, { recursive: true });
 
 if (String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production') {
@@ -21,7 +21,7 @@ const addCheck = (name, ok, detail = {}) => {
 };
 
 const includesAll = (text, needles) => needles.every((needle) => text.includes(needle));
-const runNpx = (args) => spawnSync(npxCommand, args, {
+const runBunx = (args) => spawnSync(bunCommand, ['x', '--bun', ...args], {
   cwd: repoRoot,
   encoding: 'utf8',
   timeout: 15000,
@@ -54,13 +54,13 @@ const freeRules = hasFile('infra/cloudflare/free-security-rules.json')
   ? read('infra/cloudflare/free-security-rules.json')
   : '';
 
-addCheck('npm script security:cloudflare exists',
-  packageJson.scripts?.['security:cloudflare']?.includes('node scripts/security-cloudflare-readiness.mjs'));
+addCheck('Bun script security:cloudflare exists',
+  packageJson.scripts?.['security:cloudflare']?.includes('bun scripts/security-cloudflare-readiness.mjs'));
 addCheck('security runner includes Cloudflare category',
   securityRunner.includes("name: 'cloudflare'")
     && securityRunner.includes("args: ['run', 'security:cloudflare']"));
 addCheck('CI runs Cloudflare security readiness',
-  ciWorkflow.includes('npm run security:cloudflare'));
+  ciWorkflow.includes('bun run security:cloudflare'));
 addCheck('Cloudflare hardening doc exists',
   Boolean(hardeningDoc));
 addCheck('Cloudflare hardening doc covers required controls',
@@ -96,8 +96,8 @@ addCheck('authenticated API surfaces are covered by no-store header tests',
 addCheck('Cloudflare live credentials are not required for CI',
   !ciWorkflow.includes('CLOUDFLARE_API_TOKEN'));
 
-const wranglerVersion = runNpx(['wrangler', '--version']);
-const wranglerWhoami = runNpx(['wrangler', 'whoami']);
+const wranglerVersion = runBunx(['wrangler', '--version']);
+const wranglerWhoami = runBunx(['wrangler', 'whoami']);
 const wranglerAuthenticated = wranglerWhoami.status === 0 && /You are logged in/i.test(`${wranglerWhoami.stdout}\n${wranglerWhoami.stderr}`);
 
 addCheck('Wrangler CLI visibility is optional for local readiness',

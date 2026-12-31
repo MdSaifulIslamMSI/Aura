@@ -12,17 +12,17 @@ docker compose -f infra/performance/docker-compose.performance.yml up redis ngin
 3. Start the app through the existing project commands:
 
 ```sh
-npm --prefix server start
-npm --prefix app run dev
+bun run --cwd server start
+bun run --cwd app dev
 ```
 
 4. Run performance checks:
 
 ```sh
-npm run perf:smoke
-npm run perf:load
-npm run perf:lighthouse
-npm run perf:all
+bun run perf:smoke
+bun run perf:load
+bun run perf:lighthouse
+bun run perf:all
 ```
 
 If a local app URL is not reachable, the smoke/load/Lighthouse wrappers skip optional live checks and exit 0. Unit tests still validate cache safety.
@@ -105,7 +105,7 @@ Warning: transaction pooling can break prepared statements, session variables, a
 Run the plan script:
 
 ```sh
-npm run cloudflare:performance:plan
+bun run cloudflare:performance:plan
 ```
 
 If `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` are missing, the script prints dashboard steps and exits 0. Safe rules:
@@ -121,13 +121,13 @@ If `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` are missing, the script print
 Smoke:
 
 ```sh
-npm run perf:load
+bun run perf:load
 ```
 
 Stress:
 
 ```sh
-npm run perf:stress
+bun run perf:stress
 ```
 
 Spike:
@@ -141,7 +141,7 @@ The wrappers skip when `k6` is not installed or the target base URL is unavailab
 ## Lighthouse Testing
 
 ```sh
-npm run perf:lighthouse
+bun run perf:lighthouse
 ```
 
 The Lighthouse CI config reads:
@@ -176,7 +176,7 @@ The catalog listing sort keys and the Atlas Search index are declared in the
 repo but are NOT built at boot. Run, one at a time, off-peak:
 
 ```sh
-npm --prefix server run indexes:search -- --execute
+bun run --cwd server indexes:search -- --execute
 ```
 
 This is idempotent: it creates the `(isPublished, catalogVersion, <sortKey>, _id:-1)`
@@ -186,7 +186,7 @@ non-Atlas URIs. Without the search index, keyword search falls back to regex
 collection scans (two per search). Verify results with the storage audit:
 
 ```sh
-npm --prefix server run mongo:storage:audit
+bun run --cwd server mongo:storage:audit
 ```
 
 `$indexStats` from that audit is also the evidence source before removing any

@@ -45,7 +45,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   VERCEL_SCOPE: mdsaifulislammsis-projects
 
 jobs:
@@ -58,11 +57,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Prune retained Vercel preview deployments
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -86,7 +84,7 @@ jobs:
           if [ "${APPLY}" = "true" ]; then
             ARGS+=(--apply --confirm="${CONFIRM}")
           fi
-          node scripts/vercel/prune-deployments.mjs "${ARGS[@]}" \
+          bun scripts/vercel/prune-deployments.mjs "${ARGS[@]}" \
             | tee "${RUNNER_TEMP}/vercel-prune.txt"
 
           {

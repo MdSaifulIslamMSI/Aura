@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Generate application-layer PQC key material for the Aura runtime.
  *
@@ -24,11 +24,11 @@
  * not.
  *
  * Usage:
- *   node scripts/security/pqc-keygen.mjs --type hybrid-kem --out ./secrets/field-kem.json \
+ *   bun scripts/security/pqc-keygen.mjs --type hybrid-kem --out ./secrets/field-kem.json \
  *     --public-out ./config/public/field-kem.pub.json
- *   node scripts/security/pqc-keygen.mjs --type hybrid-signature --compact --out ./secrets/ledger-signing.json
- *   node scripts/security/pqc-keygen.mjs --type slh-dsa --out ./secrets/checkpoint-slh.json
- *   node scripts/security/pqc-keygen.mjs --type hybrid-kem --compact \
+ *   bun scripts/security/pqc-keygen.mjs --type hybrid-signature --compact --out ./secrets/ledger-signing.json
+ *   bun scripts/security/pqc-keygen.mjs --type slh-dsa --out ./secrets/checkpoint-slh.json
+ *   bun scripts/security/pqc-keygen.mjs --type hybrid-kem --compact \
  *     --kms-key-id alias/aura-prod-pqc-operator --out ./secrets/admin-recovery-grant-kem.kms.json \
  *     --public-out ./config/public/admin-recovery-grant-kem.pub.json
  */

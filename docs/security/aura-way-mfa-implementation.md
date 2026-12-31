@@ -118,26 +118,26 @@ The [MFA rollout verification matrix](./aura-mfa-staging-rollout-verification.md
 Focused server:
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/mfaPolicyService.test.js tests/mfaChallengeService.test.js tests/totpMfaService.test.js tests/authRecoveryCodeService.test.js tests/authEnvironment.test.js tests/sensitiveActionMiddleware.test.js tests/authRoutes.integration.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/mfaPolicyService.test.js tests/mfaChallengeService.test.js tests/totpMfaService.test.js tests/authRecoveryCodeService.test.js tests/authEnvironment.test.js tests/sensitiveActionMiddleware.test.js tests/authRoutes.integration.test.js --forceExit
 ```
 
 Isolated smoke:
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/mfaRolloutSmoke.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/mfaRolloutSmoke.test.js --forceExit
 ```
 
 Focused app:
 
 ```sh
-npm --prefix app test -- authSessionState.test.js authApi.test.js SettingsSection.test.jsx
+bun run --cwd app test -- authSessionState.test.js authApi.test.js SettingsSection.test.jsx
 ```
 
 Broad checks:
 
 ```sh
-npm run security:auth
-npm test
-npm run lint
-npm run build
+bun run security:auth
+bun run test
+bun run lint
+bun run build
 ```

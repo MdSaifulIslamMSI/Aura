@@ -18,7 +18,7 @@ Set-Location $RepoRoot
 
 $extraPathEntries = @(
     (Join-Path $RepoRoot "bin"),
-    (Join-Path $env:APPDATA "npm"),
+    (Join-Path $env:USERPROFILE ".bun\bin"),
     (Join-Path $env:APPDATA "Python\Python312\Scripts"),
     (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\Doppler.doppler_Microsoft.Winget.Source_8wekyb3d8bbwe"),
     (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\LocalStack.localstack-cli_Microsoft.Winget.Source_8wekyb3d8bbwe")
@@ -322,9 +322,9 @@ if (-not $SkipBackend) {
     }
 
     $backendCommand = if ($dopplerReady) {
-        "doppler run -- npm --prefix server start"
+        "doppler run -- bun run --cwd server start"
     } else {
-        "npm --prefix server start"
+        "bun run --cwd server start"
     }
 
     if (Test-TcpPort "127.0.0.1" 5000) {
@@ -339,9 +339,9 @@ if (-not $SkipFrontend) {
     $env:VITE_ENABLE_BACKEND_STATUS_BANNER = "true"
 
     $frontendCommand = if ($dopplerReady) {
-        "doppler run -- npm --prefix app run dev -- --host 127.0.0.1 --port $FrontendPort"
+        "doppler run -- bun run --cwd app dev -- --host 127.0.0.1 --port $FrontendPort"
     } else {
-        "npm --prefix app run dev -- --host 127.0.0.1 --port $FrontendPort"
+        "bun run --cwd app dev -- --host 127.0.0.1 --port $FrontendPort"
     }
 
     if (Test-TcpPort "127.0.0.1" $FrontendPort) {

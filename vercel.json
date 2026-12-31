@@ -1,5 +1,6 @@
 {
-    "buildCommand": "npm run build --prefix app",
+    "buildCommand": "bun install --frozen-lockfile --cwd app && bun run --cwd app build",
+    "bunVersion": "1.5.0",
     "outputDirectory": "app/dist",
     "rewrites": [
         {

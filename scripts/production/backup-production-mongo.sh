@@ -70,20 +70,20 @@ if [ "$HAVE_ENCRYPTION_KEY" -eq 1 ]; then
 
   run_backup_crypto() {
     local mode="$1" in_file="$2" out_file="$3"
-    if command -v node >/dev/null 2>&1; then
-      node "$BACKUP_CRYPTO_JS" "$mode" "$in_file" "$out_file"
+    if command -v bun >/dev/null 2>&1; then
+      bun "$BACKUP_CRYPTO_JS" "$mode" "$in_file" "$out_file"
     elif command -v docker >/dev/null 2>&1; then
-      # The host has no node.js: run the zero-dependency crypto in a throwaway
-      # node container. --network none (KMS was already contacted on the host)
+      # The host has no Bun runtime: run the zero-dependency crypto in a throwaway
+      # Bun container. --network none (KMS was already contacted on the host)
       # so the in-memory data key cannot leave the box.
       docker run --rm --network none \
         -v "$(cd "$(dirname "$BACKUP_CRYPTO_JS")" && pwd):/crypto:ro" \
         -v "$WORK_DIR:/work" \
         -e DEK_B64 -e WRAPPED_B64 -e AURA_BACKUP_ENCRYPTION_MASTER_KEY \
-        node:22-alpine node "/crypto/$(basename "$BACKUP_CRYPTO_JS")" \
+        oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 bun "/crypto/$(basename "$BACKUP_CRYPTO_JS")" \
         "$mode" "/work/$(basename "$in_file")" "/work/$(basename "$out_file")"
     else
-      echo "Encrypted backups require node or docker on the host"; exit 1
+      echo "Encrypted backups require bun or docker on the host"; exit 1
     fi
   }
 

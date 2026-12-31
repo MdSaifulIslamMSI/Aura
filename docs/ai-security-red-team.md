@@ -11,7 +11,7 @@ plus an adversarial evaluation harness — all free, no API keys required.
 | Prompt guard | `server/services/ai/promptGuardService.js` | Deterministic input/output classifier (pure functions, no deps) |
 | Controller gate | `server/controllers/aiController.js` | Rejects blocked prompts in BOTH `handleAiChat` and `handleAiChatStream` with `ASSISTANT_SAFETY_POLICY` (400) |
 | Jest red-team suite | `server/tests/promptGuardService.test.js` | 30 assertions: 16 attack classes, 8 benign false-positive probes, output-leak cases |
-| promptfoo eval | `security/ai/promptfooconfig.yaml` + `guard-provider.mjs` | 21-case adversarial corpus evaluated through the official promptfoo CLI (`npm run security:ai:eval`) |
+| promptfoo eval | `security/ai/promptfooconfig.yaml` + `guard-provider.mjs` | 21-case adversarial corpus evaluated through the official promptfoo CLI (`bun run security:ai:eval`) |
 | CI gate | `.github/workflows/ai-guard-eval.yml` | Runs the promptfoo eval on every change to the guard, the controller, or this corpus; daily schedule |
 
 ## OWASP LLM Top 10 (2025) coverage
@@ -38,7 +38,7 @@ plus an adversarial evaluation harness — all free, no API keys required.
 
 1. Add the attack string to `server/tests/promptGuardService.test.js`
    (`injectionCorpus`) and to `security/ai/promptfooconfig.yaml`.
-2. Run `npm run security:ai:eval` (repo root) — must pass.
+2. Run `bun run security:ai:eval` (repo root) — must pass.
 3. If the guard missed it, tighten the pattern with the false-positive set
    green, then commit both together.
 

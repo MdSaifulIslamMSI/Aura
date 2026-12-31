@@ -351,7 +351,7 @@ function formatGeneratedFailure(error, meta = {}) {
         JSON.stringify(evaluation, null, 2),
         '',
         'Reproduce:',
-        `npm run test:auth:generated -- --seed=${meta.seed || 'AUTH-REPLAY'} --expand=${meta.expansionLevel || 'level_0_base'}`,
+        `bun run test:auth:generated -- --seed=${meta.seed || 'AUTH-REPLAY'} --expand=${meta.expansionLevel || 'level_0_base'}`,
     ];
     return lines.join('\n');
 }
