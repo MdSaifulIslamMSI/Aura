@@ -963,7 +963,7 @@ if ! docker run --rm \
   --env-file "${staged_base_env}" \
   --env-file "${staged_runtime_env}" \
   --env-file "${staged_release_env}" \
-  --entrypoint node \
+  --entrypoint bun \
   "aura-backend:${release_sha}" \
   -e "require('./config/adminSecurityConfig').assertAdminSecurityConfig();"; then
   echo "Refusing deploy: admin security runtime contract validation failed." >&2

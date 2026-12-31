@@ -24,7 +24,7 @@ env:
         - ${ZAP_AUTH_TARGET}/health/live
       includePaths:
         - ${ZAP_AUTH_TARGET}.*
-      # The bearer token is minted by the runner (npm run security:zap:auth)
+      # The bearer token is minted by the runner (bun run security:zap:auth)
       # using the same Firebase REST sign-in the storefront performs, then
       # injected as ZAP_AUTH_TOKEN. Header-based session management is used
       # instead of script-based authentication because the stable ZAP image

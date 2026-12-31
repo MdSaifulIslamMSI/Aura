@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Verifies the security control inventory against the shipped production
  * environment template and against the code defaults it claims.

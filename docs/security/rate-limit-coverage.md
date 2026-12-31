@@ -1,6 +1,6 @@
 # Rate Limit Coverage
 
-`npm run security:traffic:rate-limits` checks dangerous route families:
+`bun run security:traffic:rate-limits` checks dangerous route families:
 
 - Login/session/recovery/device challenge.
 - OTP send, verify, reset, and account check.

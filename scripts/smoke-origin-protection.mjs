@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 const trimTrailingSlash = (value = '') => String(value || '').trim().replace(/\/+$/, '');
 

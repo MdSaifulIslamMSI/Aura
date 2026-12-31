@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Install the local pre-push folder gate.
 //
 // The hook itself is local state (.git/hooks is never tracked), so a fresh

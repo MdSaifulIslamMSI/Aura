@@ -1,9 +1,9 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Phase 5B: verify the tamper-evident security event ledger. Replays the
 // chain in sequence order and validates every hash link and HMAC signature.
 // Exit 0 = chain intact; exit 1 = tampering detected, gap, or misconfiguration.
 //
-// Usage: node server/scripts/verify-security-event-ledger.mjs [--limit N]
+// Usage: bun server/scripts/verify-security-event-ledger.mjs [--limit N]
 
 import { createRequire } from 'node:module';
 

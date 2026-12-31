@@ -59,9 +59,9 @@ Do not commit real values. Use the existing runtime secret path or parameter sto
 Run before promotion:
 
 ```sh
-npm run auth:env:validate -- --environment production --strict --env-file <production-contract-file>
-npm run auth:smoke -- --environment production --env-file <production-contract-file> --live
-npm run test:auth:smoke
-npm run security:auth
-npm run security:secrets
+bun run auth:env:validate -- --environment production --strict --env-file <production-contract-file>
+bun run auth:smoke -- --environment production --env-file <production-contract-file> --live
+bun run test:auth:smoke
+bun run security:auth
+bun run security:secrets
 ```

@@ -1,0 +1,7 @@
+{
+  "lockfileVersion": 3,
+  "configVersion": 0,
+  "packages": {
+    "gh-pkg": ["gh-pkg@github:user/repo", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+  },
+}

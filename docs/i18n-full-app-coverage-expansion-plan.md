@@ -59,17 +59,17 @@ The final guard run has 416 stable UI candidates and 0 uncovered stable UI candi
 
 ## Verification Commands
 
-- `npm --prefix app run i18n:check`
-- `npm run scan:i18n-forbidden-endpoints`
-- `npm run test:i18n`
-- `npm run i18n:discover-text:check`
-- `npm run i18n:language-quality`
-- `npm run i18n:human-review-summary`
-- `npm run i18n:outperform`
-- `npm --prefix app run build`
+- `bun run --cwd app i18n:check`
+- `bun run scan:i18n-forbidden-endpoints`
+- `bun run test:i18n`
+- `bun run i18n:discover-text:check`
+- `bun run i18n:language-quality`
+- `bun run i18n:human-review-summary`
+- `bun run i18n:outperform`
+- `bun run --cwd app build`
 
 ## Review Queue
 
 Every non-English entry that still uses an English fallback is tracked in `app/src/i18n/quality/humanReviewQueue.json`. Structurally valid promoted translations that still need native linguistic signoff are tracked in `app/src/i18n/quality/nativeReviewAudit.json`.
 
-This PR is a major architecture and coverage improvement, not a claim that every locale is final native-quality. Final native certification remains gated by `npm run i18n:language-quality -- --final`.
+This PR is a major architecture and coverage improvement, not a claim that every locale is final native-quality. Final native certification remains gated by `bun run i18n:language-quality -- --final`.

@@ -3,13 +3,13 @@
 Command:
 
 ```sh
-npm run sre:latency:staging
+bun run sre:latency:staging
 ```
 
 Script:
 
 ```sh
-node scripts/sre/backend-latency-probe.mjs
+bun scripts/sre/backend-latency-probe.mjs
 ```
 
 ## Purpose

@@ -1,0 +1,6 @@
+{
+  "name": "fixture-bun-stale",
+  "trustedDependencies": [
+    "left-the-tree"
+  ]
+}

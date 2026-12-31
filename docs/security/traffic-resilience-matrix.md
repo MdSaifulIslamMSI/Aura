@@ -1,6 +1,6 @@
 # Traffic Resilience Matrix
 
-This matrix is enforced by `npm run security:traffic:matrix`. It proves repo-owned controls and deployment guidance. It does not claim unlimited DDoS survival.
+This matrix is enforced by `bun run security:traffic:matrix`. It proves repo-owned controls and deployment guidance. It does not claim unlimited DDoS survival.
 
 | ID | Category | Owner | Status | Evidence | Test | Rollback | Production Toggle | Failure Mode | Alert |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

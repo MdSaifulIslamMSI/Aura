@@ -27,5 +27,5 @@ This is the human-readable merge review matrix. Runtime source of truth is `serv
 
 - Runtime changes must update `server/config/trafficPolicyRegistry.js` first.
 - Numeric budget changes must update `server/config/trafficBudgets.js` and the registry tests.
-- New top-level API mounts must pass `npm run traffic:audit:regressions`.
+- New top-level API mounts must pass `bun run traffic:audit:regressions`.
 - Public smoothness warnings are allowed only when they are understood and documented; audit failures block merge.

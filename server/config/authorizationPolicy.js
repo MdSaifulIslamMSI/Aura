@@ -105,6 +105,35 @@ const ADMIN_ROUTE_POLICIES = [
     middleware: ['protect', 'admin'],
 }));
 
+// Admin-gated routes mounted outside /api/admin/. They still run the `admin`
+// middleware (which consults the authorization PDP), so every one of them
+// must have an explicit policy entry now that unmatched routes fail closed.
+const ADMIN_GATED_NON_ADMIN_ROUTE_POLICIES = [
+    ['GET', '/api/observability/client-diagnostics', 'admin.ops.read'],
+    ['GET', '/api/orders', 'admin.orders.read'],
+    ['PATCH', '/api/orders/:id/command-center/refund/:requestId/admin', 'admin.orders.refund'],
+    ['PATCH', '/api/orders/:id/command-center/replace/:requestId/admin', 'admin.orders.replace'],
+    ['POST', '/api/orders/:id/command-center/support/admin-reply', 'admin.orders.support'],
+    ['PATCH', '/api/orders/:id/command-center/warranty/:claimId/admin', 'admin.orders.warranty'],
+    ['POST', '/api/orders/:id/admin-cancel', 'admin.orders.cancel'],
+    ['PATCH', '/api/orders/:id/status', 'admin.orders.status'],
+    ['POST', '/api/orders/:id/shipments', 'admin.orders.shipments'],
+    ['POST', '/api/orders/:id/shipments/:shipmentId/checkpoints', 'admin.orders.shipments'],
+    ['POST', '/api/products', 'admin.products.write'],
+    ['DELETE', '/api/products/:id', 'admin.products.delete'],
+    ['PUT', '/api/products/:id', 'admin.products.write'],
+    ['POST', '/api/support/:id/video/start', 'admin.support.video'],
+    ['GET', '/api/support/admin/all', 'admin.support.read'],
+    ['PATCH', '/api/support/:id/status', 'admin.support.write'],
+].map(([method, path, permission]) => ({
+    method,
+    path,
+    permission,
+    role: 'admin',
+    assurance: 'passkey_or_second_factor',
+    middleware: ['protect', 'admin'],
+}));
+
 const SENSITIVE_USER_ROUTE_POLICIES = [
     ['GET', '/api/auth/session', 'auth.session.read', 'authenticated'],
     ['POST', '/api/auth/sync', 'auth.session.sync', 'authenticated'],
@@ -123,12 +152,14 @@ const SENSITIVE_USER_ROUTE_POLICIES = [
 
 const AUTHORIZATION_POLICY = [
     ...ADMIN_ROUTE_POLICIES,
+    ...ADMIN_GATED_NON_ADMIN_ROUTE_POLICIES,
     ...SENSITIVE_USER_ROUTE_POLICIES,
 ];
 
 const listAuthorizationPolicy = () => AUTHORIZATION_POLICY.map((entry) => ({ ...entry }));
 
 module.exports = {
+    ADMIN_GATED_NON_ADMIN_ROUTE_POLICIES,
     ADMIN_ROUTE_POLICIES,
     AUTHORIZATION_POLICY,
     SENSITIVE_USER_ROUTE_POLICIES,

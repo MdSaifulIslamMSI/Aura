@@ -12,7 +12,7 @@ Release artifacts must be traceable from source commit to SBOM, scanner reports,
 | Provenance | Attest SBOM/build provenance on main branch pushes | GitHub artifact attestation |
 | Signing | Sign container images or distributable artifacts with Sigstore/Cosign before production promotion | Cosign signature or release attestation |
 | Verification | Verify signature/provenance before deploy where the platform supports it | Deploy log or verification report |
-| Action pinning | Block mutable workflow action refs such as `main`, `master`, `latest`, and `stable` | `npm run security:supply-chain-pins` |
+| Action pinning | Block mutable workflow action refs such as `main`, `master`, `latest`, and `stable` | `bun run security:supply-chain-pins` |
 | Scanner image pinning | Use explicit scanner image tags and document exceptions | `run-docker-tool.mjs` review |
 | Dependency provenance | Review dependency source, lockfiles, and high-risk updates | Dependency scan and PR review |
 

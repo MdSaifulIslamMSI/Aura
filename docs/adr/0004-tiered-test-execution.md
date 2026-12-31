@@ -14,12 +14,12 @@ source of truth, consumed by `scripts/run-test-tier.cjs` and
 ## Decision
 
 - Run tests by tier from the manifest: `regression` is the CI gate
-  (`npm test` → `test:server:regression` → `run-test-tier.cjs server
+  (`bun run test` → `test:server:regression` → `run-test-tier.cjs server
   regression --forceExit`); narrower tiers (`performance-cache`,
   `money-minor`, `staging-cors`, `traffic-budget`, `noDbFiles`) serve
   targeted signals.
 - Suites deliberately outside CI live in the `$untriaged` allowlist.
-- `scripts/check-test-tiers.cjs` (`npm run test:tiers:check`) enforces the
+- `scripts/check-test-tiers.cjs` (`bun run test:tiers:check`) enforces the
   manifest: it fails on stale entries, suites invisible to Jest's
   `**/*.test.js` `testMatch`, hardcoded `--runTestsByPath` lists in
   workflows, and any suite in neither a tier nor `$untriaged`.

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 import { resolveHostedBackendOrigin } from '../config/vercelRoutingContract.mjs';
 
@@ -56,7 +56,7 @@ const parseArgs = (argv = []) => {
 const usage = () => `Backend connectivity doctor
 
 Usage:
-  node app/scripts/check_backend_connectivity.mjs [--origin URL] [--timeout-ms 5000] [--json] [--skip-catalog]
+  bun app/scripts/check_backend_connectivity.mjs [--origin URL] [--timeout-ms 5000] [--json] [--skip-catalog]
 
 Environment origin fallback order:
   --origin, AURA_BACKEND_ORIGIN, AWS_BACKEND_BASE_URL

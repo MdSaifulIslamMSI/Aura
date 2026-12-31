@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Phase 3 game-day: controlled credential-stuffing simulation against staging.
 // Proves the brute-force chain end to end: failure counting -> lockout
 // engagement (or rate-limit containment) -> observable 429s -> postmortem.
@@ -8,7 +8,7 @@
 // only, and defaults to --dry-run (no requests). Live fire needs:
 //   STAGING_API_BASE_URL=https://<staging-backend>
 //   SMOKE_TARGET_ENV=staging
-//   STAGING_GAMEDAY_ARM=1 node scripts/security/staging-credential-stuffing-gameday.mjs --execute
+//   STAGING_GAMEDAY_ARM=1 bun scripts/security/staging-credential-stuffing-gameday.mjs --execute
 import process from 'node:process';
 import fs from 'node:fs';
 import path from 'node:path';

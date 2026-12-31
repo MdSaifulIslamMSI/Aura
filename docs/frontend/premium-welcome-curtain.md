@@ -33,20 +33,20 @@ The sound preference is stored in `localStorage` as `aura.welcomeCurtain.soundMu
 Focused tests:
 
 ```sh
-npm --prefix app test -- src/components/welcome/PremiumWelcomeCurtain.test.jsx
+bun run --cwd app test -- src/components/welcome/PremiumWelcomeCurtain.test.jsx
 ```
 
 Frontend checks:
 
 ```sh
-npm --prefix app run lint
-npm --prefix app run build
+bun run --cwd app lint
+bun run --cwd app build
 ```
 
 Root checks:
 
 ```sh
-npm test
-npm run lint
-npm run build
+bun run test
+bun run lint
+bun run build
 ```

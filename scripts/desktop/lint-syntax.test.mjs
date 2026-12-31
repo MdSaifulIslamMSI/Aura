@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Meta-test for the desktop syntax gate.
@@ -14,7 +14,7 @@
  * so a gate that failed for the wrong reason (bad spawn, wrong cwd) cannot
  * masquerade as a working rejection.
  *
- * Run: npm run test:gate-contract
+ * Run: bun run test:gate-contract
  */
 
 import assert from 'node:assert/strict';

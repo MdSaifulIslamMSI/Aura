@@ -55,14 +55,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Validate staging contract
         # The staging environment contract requires live staging URLs. Staging
@@ -70,16 +68,16 @@ jobs:
         # skipped with the same flag as the live smokes below. The production
         # fallback scan is repo-wide and still runs.
         if: vars.STAGING_INFRA_PAUSED != 'true'
-        run: npm run env:validate
+        run: bun run env:validate
 
       - name: Scan for production fallback regressions
-        run: npm run scan:prod-fallbacks
+        run: bun run scan:prod-fallbacks
 
       - name: Run backend and frontend staging smoke
         if: vars.STAGING_INFRA_PAUSED != 'true'
         run: |
-          npm run smoke:staging
-          npm run smoke:staging:frontend
+          bun run smoke:staging
+          bun run smoke:staging:frontend
 
       - name: Run live staging DAST baseline
         if: vars.STAGING_INFRA_PAUSED != 'true'
@@ -88,7 +86,7 @@ jobs:
           FREE_SECURITY_SCANNERS_REQUIRED: "true"
           FREE_SECURITY_ZAP_BASELINE_REQUIRED: "true"
           FREE_SECURITY_ZAP_BASELINE_WARN_ONLY: ${{ vars.STAGING_DAST_WARN_ONLY || 'true' }}
-        run: npm run security:free-scanners -- --only=zap-baseline
+        run: bun run security:free-scanners -- --only=zap-baseline
 
       - name: Upload live staging DAST reports
         if: always()
@@ -123,4 +121,4 @@ jobs:
         if: ${{ env.STAGING_AWS_DEPLOY_ROLE_ARN != '' && steps.aws_credentials.outcome == 'success' }}
         env:
           ALLOW_NO_COST_WATCH: ${{ vars.ALLOW_NO_COST_WATCH || 'true' }}
-        run: npm run staging:cost-watch
+        run: bun run staging:cost-watch

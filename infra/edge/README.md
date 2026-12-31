@@ -16,7 +16,7 @@ $0 replacement for the removed AWS WAF:
 ```bash
 # CI / verification (mock backend):
 docker compose --profile verify up -d --wait
-node scripts/security/edge-waf-verification.mjs   # from repo root
+bun scripts/security/edge-waf-verification.mjs   # from repo root
 
 # Production-style (real backend):
 WAF_BACKEND=http://aura-api:5000 docker compose up -d waf crowdsec

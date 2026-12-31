@@ -208,7 +208,7 @@ export const buildPqcMaturityScorecardReport = async (options = {}) => {
       currentScore: existsSync(repoPath(root, 'scripts/security/crypto-inventory.mjs'))
         && existsSync(repoPath(root, 'scripts/security/pqc-policy-check.mjs')) ? 98 : 80,
       targetRange: '98-99%',
-      evidence: '`npm run security:pqc`, policy config, allowlist-aware blockers',
+      evidence: '`bun run security:pqc`, policy config, allowlist-aware blockers',
       note: 'Blocks repo-owned crypto drift; does not claim provider internals.',
     }),
     scoreEntry({

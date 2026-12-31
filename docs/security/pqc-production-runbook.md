@@ -74,8 +74,8 @@ example.com {
 ## F. Verification Commands
 
 ```sh
-npm run security:pqc
-npm run security:pqc:proof
+bun run security:pqc
+bun run security:pqc:proof
 ssh -Q kex
 openssl version -a
 openssl list -kem-algorithms
@@ -92,7 +92,7 @@ gitleaks detect
 - Revert proxy config.
 - Keep TLS 1.3 classical secure fallback.
 - Do not roll back CI policy unless a false positive is documented with owner, reason, and expiry.
-- Re-run `npm run security:pqc` and `npm run security:pqc:proof` after rollback.
+- Re-run `bun run security:pqc` and `bun run security:pqc:proof` after rollback.
 
 ## H. Deployment Proof Links
 
@@ -115,10 +115,10 @@ This section covers the fail-closed-by-default application-layer PQC runtime in 
 - Run the runtime policy gate before changing any environment variable:
 
 ```sh
-npm run security:pqc:runtime:strict
-npm run security:pqc:cbom:strict
-npm --prefix server run admin:recovery:drill
-npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
+bun run security:pqc:runtime:strict
+bun run security:pqc:cbom:strict
+bun run --cwd server admin:recovery:drill
+bun run --cwd server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/fieldEncryptionPqc.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/securityEventLedgerPqc.test.js tests/tlsPostureProbe.test.js --forceExit
 ```
 
 - Confirm the target secret store can hold an SSM SecureString or a mounted 0600 file.
@@ -128,24 +128,24 @@ npm --prefix server test -- --runTestsByPath tests/pqcPrimitives.test.js tests/f
 
 ```sh
 # Field-encryption KEM key: 3,647 bytes compact
-npm run security:pqc:keygen -- --type hybrid-kem --compact \
+bun run security:pqc:keygen -- --type hybrid-kem --compact \
   --out ./secrets/field-kem.json --public-out ./config/public/field-kem.pub.json
 
 # Ledger signing key: 5,787 bytes compact
-npm run security:pqc:keygen -- --type hybrid-signature --compact \
+bun run security:pqc:keygen -- --type hybrid-signature --compact \
   --out ./secrets/ledger-signing.json --public-out ./config/public/ledger-signing.pub.json
 
 # Offline checkpoint anchor: 369 bytes
-npm run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
+bun run security:pqc:keygen -- --type slh-dsa --out ./secrets/checkpoint-slh.json
 
 # Operator recovery-grant transport KEM key (never the field-encryption key):
-npm run security:pqc:keygen -- --type hybrid-kem --compact \
+bun run security:pqc:keygen -- --type hybrid-kem --compact \
   --out ./secrets/admin-recovery-grant-kem.json \
   --public-out ./config/public/admin-recovery-grant-kem.pub.json
 
 # KMS-wrapped operator KEM key: --kms-key-id requires --compact and writes
 # only the KMS ciphertext envelope to --out (the public record is still written):
-npm run security:pqc:keygen -- --type hybrid-kem --compact \
+bun run security:pqc:keygen -- --type hybrid-kem --compact \
   --kms-key-id alias/aura-prod-pqc-operator \
   --out ./secrets/admin-recovery-grant-kem.kms.json \
   --public-out ./config/public/admin-recovery-grant-kem.pub.json
@@ -233,8 +233,8 @@ PQC_FIELD_MODE=auto PQC_LEDGER_MODE=auto bash scripts/staging/03d-put-pqc-ssm-pa
 `scripts/staging/07-deploy-compose.sh` forwards the PQC modes, key references, feature flags, KMS key ID, and ledger secret into `.env.staging` when they exist. An unconfigured staging deployment imports nothing; because the services default to `require`, enabling a surface without provisioning its key reference fails closed rather than silently writing classical records. After deployment, run the hard-mode gate against the deployed configuration:
 
 ```sh
-npm run security:pqc:runtime:strict
-npm --prefix server test -- --runTestsByPath tests/fieldEncryptionPqc.test.js tests/securityEventLedgerPqc.test.js --forceExit
+bun run security:pqc:runtime:strict
+bun run --cwd server test -- --runTestsByPath tests/fieldEncryptionPqc.test.js tests/securityEventLedgerPqc.test.js --forceExit
 ```
 
 Confirm the startup logs show `field_encryption.pqc_primed` with `effectiveMode=per-record` and `security_ledger.pqc_primed` with `effectiveMode=sign`, and that new field records start with `pqc1.`. If either is absent, do not treat the rollout as active.
@@ -250,7 +250,7 @@ FIELD_ENCRYPTION_ENABLED=true \
 FIELD_ENCRYPTION_KMS_KEY_ID=alias/aura-staging-field-encryption \
 FIELD_ENCRYPTION_PQC_MODE=require \
 FIELD_ENCRYPTION_PQC_KEM_KEY_REF=ssm:/aura/staging-pqc/field-encryption-kem-key \
-  node server/scripts/backfill-field-encryption.js --dry-run
+  bun server/scripts/backfill-field-encryption.js --dry-run
 
 # Apply the same command without --dry-run after reviewing the counts.
 ```
@@ -311,7 +311,7 @@ The backfill is idempotent: it skips values that `fieldEncryptionService.isEncry
 Generate the CycloneDX 1.6 CBOM:
 
 ```sh
-npm run security:pqc:cbom:strict
+bun run security:pqc:cbom:strict
 ```
 
 Artifacts:
@@ -332,14 +332,14 @@ Offline admin recovery grants are transported as versioned `pqc1` envelopes seal
 - Rehearse locally before any production drill (required while staging is off; see `docs/security/admin-security-recovery-v2.md` for the full runbook):
 
   ```sh
-  npm --prefix server run admin:recovery:drill
+  bun run --cwd server admin:recovery:drill
   ```
 
   The drill uses ephemeral keys, a private temporary directory, and isolated in-memory MongoDB with no cloud calls or production data; it prints a non-secret JSON report and never emits tokens, envelopes, private keys, or the hash secret. A production drill is a live auth mutation and requires explicit approval, a change ticket, a dedicated drill admin, and the full runbook.
 - Issue a grant (stdout is only the sealed `pqc1` envelope; grant plaintext is never printed):
 
   ```sh
-  npm --prefix server run admin:recovery:create -- \
+  bun run --cwd server admin:recovery:create -- \
     --user-id <mongo-user-id> --method passkey --expires-in 10m \
     --reason lost_admin_factor --ticket <change-ticket> --operator <operator-id> \
     --kem-public-key file:/path/to/admin-recovery-grant-kem.pub.json
@@ -349,12 +349,12 @@ Offline admin recovery grants are transported as versioned `pqc1` envelopes seal
 - Decrypt locally (metadata to stderr, token to stdout):
 
   ```sh
-  npm --prefix server run admin:recovery:decrypt -- \
+  bun run --cwd server admin:recovery:decrypt -- \
     --envelope-file /path/to/grant.pqc \
     --kem-private-key file:/path/to/admin-recovery-grant-kem.json
   ```
 
   The envelope may be piped on stdin, and `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` can supply the key reference. Wrong keys/keyIds, tampered ciphertext/tags, truncated/malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, and missing ML-KEM support all fail closed.
-- Hash profiles: new grants and authorities write purpose-separated `v2` HMAC-SHA384 hashes; legacy raw HMAC-SHA256 (`v1`) is read-only while `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`. During `ADMIN_SECURITY_HASH_SECRET` rotation, list old secrets in `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`; drain grants (max 30 minutes) and authorities (max 10 minutes), then clear the previous list and disable `v1` reads. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for writes. The v1 format's registry retirement deadline is 2027-03-31; `npm run security:crypto:formats` fails after the deadline if `v1` remains registered as readable or if the v1 read branch/default flags are still present.
+- Hash profiles: new grants and authorities write purpose-separated `v2` HMAC-SHA384 hashes; legacy raw HMAC-SHA256 (`v1`) is read-only while `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true`. During `ADMIN_SECURITY_HASH_SECRET` rotation, list old secrets in `ADMIN_SECURITY_HASH_PREVIOUS_SECRETS`; drain grants (max 30 minutes) and authorities (max 10 minutes), then clear the previous list and disable `v1` reads. `ADMIN_SECURITY_HASH_PROFILE=v1` is rejected for writes. The v1 format's registry retirement deadline is 2027-03-31; `bun run security:crypto:formats` fails after the deadline if `v1` remains registered as readable or if the v1 read branch/default flags are still present.
 - The browser-to-API exchange still sends the short-lived single-use token over HTTPS. A 2026-12-28 probe found all four audited edges (CloudFront, both Vercel endpoints, and Netlify) select hybrid `X25519MLKEM768`, and `config/security/tls-edge-posture.json` now requires hybrid KEX (`requirePqcHybridKex: true`). CloudFront still accepts TLS 1.0/1.1 under its default certificate, so the edge posture gate remains failing under the owner's R-028 waiver, and the app cannot force a browser-side group. Exposure is bounded by grant TTL, single use, user/session/`adminSecurityVersion` binding, and enrollment-only authority. See `docs/security/admin-security-recovery-v2.md` for the full evaluation.
 - Rollback: restore the previous backend release only after confirming whether grants issued under the new format are still active; do not remove the operator private key or disable/delete its KMS key while an unexpired envelope remains undecryptable. Never re-enable an RSA fallback or plaintext key storage.

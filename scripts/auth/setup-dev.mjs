@@ -18,4 +18,4 @@ if (missing.length) {
 console.log('[auth-setup] Local Keycloak assets are present.');
 console.log('[auth-setup] Create an untracked env file from config/auth.example.env, replace KEYCLOAK_* placeholders, then run:');
 console.log('docker compose -f infra/auth/docker-compose.yml --env-file <your-untracked-auth-env> up -d');
-console.log('[auth-setup] After Keycloak is healthy, validate with: npm run auth:smoke -- --env-file <your-untracked-auth-env> --live');
+console.log('[auth-setup] After Keycloak is healthy, validate with: bun run auth:smoke -- --env-file <your-untracked-auth-env> --live');

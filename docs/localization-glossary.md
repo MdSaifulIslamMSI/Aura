@@ -22,5 +22,5 @@ descriptions, contexts, and approved foundation translations for `hi`, `bn`,
 1. Add or change the English ICU message with a semantic ID and description.
 2. Update the glossary when a domain term, brand term, or forbidden
    transliteration changes.
-3. Run `npm --prefix app run i18n:check`.
+3. Run `bun run --cwd app i18n:check`.
 4. Review warnings for compact labels manually before release.

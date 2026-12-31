@@ -45,8 +45,8 @@ Tuples are `user:<id> <relation> listing:<id>` / `order:<id>`.
 
    ```bash
    # from server/, with MONGO_URI + OPENFGA_* env set:
-   node scripts/openfga-backfill.cjs              # dry run (default)
-   node scripts/openfga-backfill.cjs --apply      # writes tuples (batched, resumable)
+   bun scripts/openfga-backfill.cjs              # dry run (default)
+   bun scripts/openfga-backfill.cjs --apply      # writes tuples (batched, resumable)
    ```
 
 4. **enforce**: FGA decides. Transport errors fail **closed**. Only enable
@@ -56,7 +56,7 @@ Tuples are `user:<id> <relation> listing:<id>` / `order:<id>`.
 
 ```bash
 docker compose -f infra/security/openfga/docker-compose.yml up -d --wait
-npm run security:openfga:verify -- --api-url http://127.0.0.1:8081
+bun run security:openfga:verify -- --api-url http://127.0.0.1:8081
 docker compose -f infra/security/openfga/docker-compose.yml down
 ```
 

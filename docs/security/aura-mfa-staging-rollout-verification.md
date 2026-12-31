@@ -155,21 +155,21 @@ Production rollback is not a flag-only `MFA_ENABLED=false` operation. Preserve s
 - Sellers remain optional (`MFA_REQUIRED_FOR_SELLERS=false`) with a staged control expiring 2026-12-31; enabling seller MFA requires enrollment/recovery evidence and a matching control-inventory update.
 - Buyers can enroll voluntarily when MFA is enabled.
 - Production activation remains **NO-GO** solely because the CloudFront default hostname accepts legacy TLS 1.0/1.1 (R-028). Live production admin recovery-grant browser drill passed on 2026-12-28 with cleanup verified; live production admin MFA/passkey roster evidence remains open (R-001).
-- Before activation, fix the CloudFront TLS issue and retain the edge proof, capture live admin MFA/passkey roster and factor evidence, and re-run `npm run security:controls` and the release security gates.
+- Before activation, fix the CloudFront TLS issue and retain the edge proof, capture live admin MFA/passkey roster and factor evidence, and re-run `bun run security:controls` and the release security gates.
 
 ## Automated Smoke Proof
 
 Run the focused isolated smoke before broad gates:
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/mfaRolloutSmoke.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/mfaRolloutSmoke.test.js --forceExit
 ```
 
 Then run the rollout gate:
 
 ```sh
-npm run security:auth
-npm test
-npm run lint
-npm run build
+bun run security:auth
+bun run test
+bun run lint
+bun run build
 ```

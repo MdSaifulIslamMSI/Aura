@@ -5,7 +5,7 @@
  * This module is deliberately dependency-free: the drift check
  * (scripts/security/check-scorecard-model-drift.mjs) runs it in a job that
  * does not install the repository's dependencies, so it cannot import
- * anything that needs `npm ci`.
+ * anything that needs `bun install`.
  *
  * The scoring itself lives in
  * scripts/security/check-workflow-token-permissions.mjs, which imports the

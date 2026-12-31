@@ -33,7 +33,7 @@ require_command curl
 require_command jq
 require_command railway
 require_command git
-require_command node
+require_command bun
 require_env ROLLBACK_REF
 require_env RAILWAY_API_TOKEN
 require_env RAILWAY_SERVICE_ID
@@ -109,7 +109,7 @@ if [[ "${rollback_ref}" =~ ^[0-9a-fA-F]{40}$ ]]; then
   git checkout "${rollback_ref}" -- app
 
   echo "Pushing the release VITE_* build contract onto Railway service ${RAILWAY_SERVICE_ID}."
-  node scripts/railway-vars.cjs push
+  bun scripts/railway-vars.cjs push
 
   # Repo-root build context — same staging as scripts/deploy-railway.sh
   # (app/ plus the repo-root inputs the Vite build graph imports).
@@ -130,7 +130,7 @@ if [[ "${rollback_ref}" =~ ^[0-9a-fA-F]{40}$ ]]; then
   # app/.railway-build-env for the rebuild (same rationale as
   # scripts/deploy-railway.sh): generated from the same contract builder
   # railway-vars.cjs pushes, non-empty VITE_* only.
-  RAILWAY_ENV_FILE="${stage_dir}/app/.railway-build-env" node -e '
+  RAILWAY_ENV_FILE="${stage_dir}/app/.railway-build-env" bun -e '
     const fs = require("fs");
     const { buildRailwayBuildEnv } = require("./scripts/railway-release-env.cjs");
     const lines = Object.entries(buildRailwayBuildEnv())

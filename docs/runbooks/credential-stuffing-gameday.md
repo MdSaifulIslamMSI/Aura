@@ -18,12 +18,12 @@ observable 429s → postmortem.
 ```sh
 # 1. Dry run (validates guards, fires nothing).
 SMOKE_TARGET_ENV=staging STAGING_API_BASE_URL=https://<staging-backend> \
-  node scripts/security/staging-credential-stuffing-gameday.mjs
+  bun scripts/security/staging-credential-stuffing-gameday.mjs
 
 # 2. Live fire (10 bad recovery-code verifies, 1.5s apart).
 SMOKE_TARGET_ENV=staging STAGING_API_BASE_URL=https://<staging-backend> \
   STAGING_GAMEDAY_ARM=1 \
-  node scripts/security/staging-credential-stuffing-gameday.mjs --execute
+  bun scripts/security/staging-credential-stuffing-gameday.mjs --execute
 ```
 
 ## Expected outcomes

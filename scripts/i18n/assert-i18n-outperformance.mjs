@@ -21,7 +21,7 @@ const readJson = (relativePath) => {
 const parseCoverageCsv = () => {
     const csvPath = path.join(appDir, 'translation-coverage.csv');
     if (!fs.existsSync(csvPath)) {
-        throw new Error('Missing app/translation-coverage.csv. Run npm --prefix app run audit:locale first.');
+        throw new Error('Missing app/translation-coverage.csv. Run bun run --cwd app audit:locale first.');
     }
 
     const [headerLine, ...rows] = fs.readFileSync(csvPath, 'utf8').trim().split(/\r?\n/);

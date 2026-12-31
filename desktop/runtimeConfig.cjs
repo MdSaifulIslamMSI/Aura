@@ -198,7 +198,7 @@ const assertDistExists = (distDir) => {
     const indexPath = path.join(distDir, 'index.html');
     if (!fs.existsSync(indexPath)) {
         throw new Error(
-            `Frontend build not found at "${indexPath}". Run "npm run desktop:frontend:build" first.`
+            `Frontend build not found at "${indexPath}". Run "bun run desktop:frontend:build" first.`
         );
     }
 };

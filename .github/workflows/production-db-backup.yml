@@ -62,10 +62,14 @@ jobs:
           mask-aws-account-id: true
           unset-current-credentials: true
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Ensure backup bucket versioning and retention
         run: |
           set -euo pipefail
-          node <<'NODE'
+          bun - <<'NODE'
           const { execSync } = require('child_process');
           const bucket = process.env.AURA_BACKUP_BUCKET;
           const retention = Number(process.env.AURA_BACKUP_RETENTION_DAYS || '35');
@@ -147,7 +151,7 @@ jobs:
           export CRYPTO_JS_B64
           CRYPTO_JS_B64="$(base64 -w 0 scripts/production/backup-archive-crypto.js)"
 
-          node <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
           const commands = [
             'set -euo pipefail',
             `printf '%s' '${process.env.RUNNER_SCRIPT_B64}' | base64 -d > /tmp/aura_prod_backup.sh`,
@@ -272,6 +276,10 @@ jobs:
           mask-aws-account-id: true
           unset-current-credentials: true
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
       - name: Fail if the newest backup is older than 26h
         run: |
           set -euo pipefail
@@ -286,12 +294,12 @@ jobs:
             echo "No production Mongo backup object found under production/mongo/ — backups are NOT running."
             exit 1
           fi
-          AGE_HOURS="$(node -e "
+          AGE_HOURS="$(bun -e "
             const ageMs = Date.now() - new Date(process.argv[1]).getTime();
             console.log((ageMs / 3600000).toFixed(2));
           " "${NEWEST_ISO}")"
           echo "Newest backup: ${NEWEST_ISO} (${AGE_HOURS}h old)"
-          node -e "
+          bun -e "
             const age = Number(process.argv[1]);
             if (!(age < 26)) {
               console.error('Newest production Mongo backup is older than 26h.');
@@ -433,6 +441,10 @@ jobs:
           test -n "${RESTORE_S3_KEY}" && test "${RESTORE_S3_KEY}" != "None" || { echo "No backup object to drill against"; exit 1; }
           echo "restore_s3_key=${RESTORE_S3_KEY}" >> "$GITHUB_OUTPUT"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Dispatch restore drill through SSM
         env:
           INSTANCE_ID: ${{ steps.resolve_instance.outputs.instance_id }}
@@ -445,7 +457,7 @@ jobs:
           export CRYPTO_JS_B64
           CRYPTO_JS_B64="$(base64 -w 0 scripts/production/backup-archive-crypto.js)"
 
-          node <<'NODE' > "${RUNNER_TEMP}/drill-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/drill-commands.json"
           const commands = [
             'set -euo pipefail',
             `printf '%s' '${process.env.RUNNER_SCRIPT_B64}' | base64 -d > /tmp/aura_prod_restore_drill.sh`,

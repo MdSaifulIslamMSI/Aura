@@ -64,7 +64,7 @@ function Configure-BucketDefaults {
         [string]$ExpectedBucketOwner
     )
 
-    & node (Join-Path $PSScriptRoot "../../scripts/security/enforce-s3-https.mjs") `
+    & bun (Join-Path $PSScriptRoot "../../scripts/security/enforce-s3-https.mjs") `
         --apply --region $Region --bucket $BucketName --expected-bucket-owner $ExpectedBucketOwner
     if ($LASTEXITCODE -ne 0) {
         throw "HTTPS-only bucket policy maintenance failed for '$BucketName'."
@@ -317,7 +317,7 @@ function Ensure-InstanceRole {
 }
 
 Require-Command -Name "aws"
-Require-Command -Name "node"
+Require-Command -Name "bun"
 $script:AwsCliPath = (Get-Command aws -CommandType Application -ErrorAction Stop).Source
 Set-Alias -Name aws -Value Invoke-AwsChecked -Scope Script
 

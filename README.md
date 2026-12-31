@@ -31,7 +31,7 @@ It is built and operated by one developer working with AI agents. That is why th
 
 | Area | Detail |
 |---|---|
-| Runtime | React 19.3 · Vite 8.3 · Express 5.2 · Mongoose 9.10 · Redis 7 · Node 26 in production images |
+| Runtime | Bun 1.5 (runtime, package manager, and tooling) · React 19.3 · Vite 8.3 · Express 5.2 · Mongoose 9.10 · Redis 7 |
 | Clients | Web SPA and PWA, Electron 44 desktop, Capacitor 8 (Android + iOS) |
 | Test surface | 759 unit/integration test files (239 app, 509 server, 11 desktop) plus 17 Playwright specs |
 | Server suites | 509 suites tiered across regression, nightly, targeted lanes, and quarantine; 233 run on every PR, 258 nightly, 0 quarantined |
@@ -44,17 +44,17 @@ Counts come from `config/test-tiers.json`, the package manifests, `app/src/confi
 
 ## Quick start
 
-**Prerequisites:** Node.js 22.12+ (production containers run Node 26), npm 10+, and MongoDB and Redis. On Windows, the repo can start both services for you.
+**Prerequisites:** Bun 1.5+ (`bun --version`), plus MongoDB and Redis. On Windows, the repo can start both services for you. Production images run the digest-pinned `oven/bun:1.5.0` image.
 
 ```sh
 git clone https://github.com/MdSaifulIslamMSI/Aura.git
 cd Aura
-npm install
-npm --prefix app install
-npm --prefix server install
+bun install
+bun install --cwd app
+bun install --cwd server
 ```
 
-The root install provides the repo scripts and the Electron host; `app/` and `server/` own their dependency trees.
+The root install provides the repo scripts and the Electron host; `app/` and `server/` own their dependency trees and `bun.lock` files. The only npm CLI exception is the `npm-publish.yml` workflow's `npm publish --provenance` step, because Bun 1.5.0 has no provenance/OIDC trusted-publishing flags; see [`docs/adr/0006-bun-runtime-and-toolchain.md`](docs/adr/0006-bun-runtime-and-toolchain.md).
 
 Create the local env files. The examples describe the shape; fill in the services you enable. Never commit real credentials.
 
@@ -72,17 +72,17 @@ Start the local data services, then the two runtimes in separate terminals:
 
 ```sh
 # Windows: repo-managed MongoDB + Redis
-npm run dev:on
+bun run dev:on
 
 # macOS / Linux: use the compose services, or point MONGO_URI and REDIS_URL
 # at instances you already run
 docker compose up -d mongo redis
 
 # terminal 1
-npm --prefix server start
+bun run --cwd server start
 
 # terminal 2
-npm --prefix app run dev
+bun run --cwd app dev
 ```
 
 Open <http://localhost:5173>. The backend listens on `5000`; Vite proxies `/api`, `/health`, and `/uploads` there. Confirm the API directly:
@@ -91,7 +91,7 @@ Open <http://localhost:5173>. The backend listens on `5000`; Vite proxies `/api`
 curl http://127.0.0.1:5000/health
 ```
 
-Stop the Windows services with `npm run dev:off` (`dev:off:force` only if something refuses to stop).
+Stop the Windows services with `bun run dev:off` (`dev:off:force` only if something refuses to stop).
 
 ## Repository map
 
@@ -160,7 +160,7 @@ Every change is verified by the narrowest meaningful check; CI owns the broad ma
 | Nightly | `nightly-tests.yml` | Full server fleet, performance, and scheduled checks |
 | Manual | `all-suites.yml` | Fans out CI, nightly, and quality in one dispatch |
 
-Backend suites live in [`config/test-tiers.json`](config/test-tiers.json), split into regression, nightly, targeted lanes, and quarantine. The untriaged count must stay at zero; `node scripts/check-test-tiers.cjs` fails the ratchet when it grows.
+Backend suites live in [`config/test-tiers.json`](config/test-tiers.json), split into regression, nightly, targeted lanes, and quarantine. The untriaged count must stay at zero; `bun scripts/check-test-tiers.cjs` fails the ratchet when it grows.
 
 Supply-chain controls are part of the same gate: every lockfile resolution must come from the official npm registry with an integrity hash, install scripts are allowlisted, and newly introduced versions wait out a 7-day release cooldown. The automerge controller can stall or label a dependency PR, but it cannot merge past a failing check or branch protection. Policy lives in [`config/dependency-policy.json`](config/dependency-policy.json).
 
@@ -168,15 +168,15 @@ Run the check that matches your change:
 
 | Change | Command |
 |---|---|
-| Frontend unit behavior | `npm --prefix app test` |
-| Frontend build and bundle budgets | `npm --prefix app run build` · `npm run perf:budget` |
-| Backend focused suite | `npm --prefix server test -- --runTestsByPath tests/<name>.test.js` |
-| Backend regression tier | `npm test` |
-| Browser flows | `npm --prefix app run test:e2e` |
-| CI wiring and repo health | `npm run ci:doctor` · `npm run quality:actions` |
-| Environment contract | `npm run smoke:env-contract` |
-| Route security coverage | `npm run security:routes:coverage:strict` |
-| Test-tier triage | `node scripts/check-test-tiers.cjs` |
+| Frontend unit behavior | `bun run --cwd app test` |
+| Frontend build and bundle budgets | `bun run --cwd app build` · `bun run perf:budget` |
+| Backend focused suite | `bun run --cwd server test -- --runTestsByPath tests/<name>.test.js` |
+| Backend regression tier | `bun run test` |
+| Browser flows | `bun run --cwd app test:e2e` |
+| CI wiring and repo health | `bun run ci:doctor` · `bun run quality:actions` |
+| Environment contract | `bun run smoke:env-contract` |
+| Route security coverage | `bun run security:routes:coverage:strict` |
+| Test-tier triage | `bun scripts/check-test-tiers.cjs` |
 
 The full ladder, including auth, staging, and release checks, is in [AGENTS.md](AGENTS.md).
 

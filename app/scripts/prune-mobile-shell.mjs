@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Prune build artifacts that must never ride inside a mobile shell.
 //
 // `cap sync` copies app/dist wholesale into the native assets directories.

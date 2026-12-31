@@ -6,10 +6,10 @@
 
 - Branch protection must be enabled for `main`; repository rulesets that do not
   appear in the branch protection API are not enough for
-  `npm run github:main-protection`.
+  `bun run github:main-protection`.
 - Direct pushes to `main` are blocked by requiring a pull request before merge.
 - Required status checks must be enabled.
-- Exact required checks (enforced by `npm run github:main-protection`):
+- Exact required checks (enforced by `bun run github:main-protection`):
   - `Quality, tests, and coverage` (Quality Foundation)
   - `javascript-typescript` (CodeQL)
   - `security` (Giant Release Gates `security` job; Security Gates supplies the scanner fleet)
@@ -17,7 +17,7 @@
   - `Secret Scan` (Security Gates; Gitleaks, PR and push)
   - `SAST` (Security Gates; Semgrep, PR and push)
   - `Trivy Filesystem Scan` (Security Gates; Trivy filesystem HIGH/CRITICAL, PR and push)
-  - `Dependency Scan` (Security Gates; npm audit and OSV, PR and push)
+  - `Dependency Scan` (Security Gates; bun audit and OSV, PR and push)
   - `Focused Security Tests` (Security Gates; auth, IDOR, payment, webhook, rate-limit suites)
 - The scanner lanes above are promoted so a failing scanner blocks the merge instead
   of only reporting. `Dependency Review` is intentionally **not** promoted: it is
@@ -43,7 +43,7 @@
   `1`-approval rule deadlocks releases until another maintainer exists.
 - When a second independent maintainer exists, raise required approving review
   count to `1` or more and verify with
-  `GITHUB_MAIN_PROTECTION_REQUIRED_APPROVALS=1 npm run github:main-protection`.
+  `GITHUB_MAIN_PROTECTION_REQUIRED_APPROVALS=1 bun run github:main-protection`.
 - Stale approvals are dismissed after new commits when approvals are required.
 - Force pushes and branch deletion are disabled.
 
@@ -52,7 +52,7 @@
 Run:
 
 ```sh
-npm run github:main-protection
+bun run github:main-protection
 ```
 
 The script uses GitHub CLI read-only API calls and fails closed if protection cannot be inspected.

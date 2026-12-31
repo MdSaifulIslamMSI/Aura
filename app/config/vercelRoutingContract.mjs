@@ -417,7 +417,7 @@ export const buildRenderBlueprint = (origin = HOSTED_BACKEND_ORIGIN) => {
         '  - type: web',
         '    name: aura-storefront',
         '    runtime: static',
-        '    buildCommand: npm --prefix app ci && npm run build --prefix app',
+        '    buildCommand: bun install --frozen-lockfile --cwd app && bun run --cwd app build',
         '    staticPublishPath: app/dist',
         '    previews:',
         '      generation: automatic',

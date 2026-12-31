@@ -42,7 +42,7 @@ Legacy market packs remain compatibility inputs for non-reviewed locales during 
 Run:
 
 ```sh
-npm run i18n:legacy-report
+bun run i18n:legacy-report
 ```
 
 The report fails when a production file introduces a direct stable literal that bypasses `useStableIcuMessages()`. It separately records ICU-routed literals, delegated translators, runtime enum compatibility, dynamic runtime translation files, pack internals, and test harness usage.

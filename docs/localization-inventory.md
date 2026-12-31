@@ -189,9 +189,9 @@ Risk notes:
 
 Existing scripts:
 
-- `npm --prefix app run audit:locale`
-- `npm --prefix app run audit:locale:quality`
-- `npm --prefix app run test:e2e:locale`
+- `bun run --cwd app audit:locale`
+- `bun run --cwd app audit:locale:quality`
+- `bun run --cwd app test:e2e:locale`
 
 Primary files:
 

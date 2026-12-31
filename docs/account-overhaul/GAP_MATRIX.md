@@ -14,7 +14,7 @@ Priority definitions:
 | G-004 | P0 | Rollout | Account-specific dashboard, alert defaults and a Wave N rollback boundary now exist; rollout flag, live SLO calibration and rehearsal remain unresolved | Progressive, observable release with server/client compatibility | Flag tests, staging dashboard/alert proof, rollback rehearsal |
 | G-005 | P0 | Verification | Authenticated account UI cannot be reproduced in the controlled browser | Deterministic test account or fixture | Desktop/tablet/mobile screenshots and network/console logs |
 | G-006 | P0 | Dependency risk | Audit reports high-severity dependency findings | Review paths, upgrade only scoped packages, verify regressions | Triage record and clean/accepted audit gate |
-| G-007 | P1 | Local workflow | `npm run dev:on` references a missing script | Restore a supported local start/stop workflow | Doctor check and clean shutdown |
+| G-007 | P1 | Local workflow | `bun run dev:on` references a missing script | Restore a supported local start/stop workflow | Doctor check and clean shutdown |
 | G-008 | P1 | Frontend architecture | 1,408-line profile orchestrator and oversized child sections | Route/module shell with isolated queries and commands | Component boundaries, focused tests, smaller route chunks |
 | G-009 | P1 | Data fetching | Mount and 45-second refresh fan out across inactive modules | Fetch by active module, dedupe, cancel stale requests, explicit freshness | Network trace and query-cache tests |
 | G-010 | P1 | Account navigation | Responsive rail/mobile shell is implemented; authenticated visual proof remains unavailable | Preserve desktop rail, mobile hierarchy, deep links, current-page semantics and route-heading focus | 320–2560 px screenshots and keyboard traversal |

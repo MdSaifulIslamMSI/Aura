@@ -8,14 +8,14 @@ This layer adds the remaining safe staging operations around the AWS Free Tier s
 
 | Capability | Command | Status |
 | --- | --- | --- |
-| Backend + frontend redeploy | `npm run staging:deploy` | Runs Compose deploy, Docker frontend deploy, and live staging smoke. |
-| Staging backup | `npm run staging:backup` | Briefly quiesces the backend, takes a Mongo fsync-locked logical dump, a Postgres consistent logical dump, and a Redis RDB, then writes the checksummed archive to a versioned private staging S3 key. It uses Docker on EC2 and falls back to SSM Run Command when SSH port 22 is unavailable. |
-| Isolated restore drill | `npm run staging:restore-drill` | Downloads the exact recorded S3 object version, verifies the manifest and checksums, restores Mongo/Postgres/Redis into disposable Docker volumes with `--network none`, compares Mongo/Postgres counts and indexes, and removes every drill container, volume, and workspace. |
-| Local observability | `npm run staging:observability` | Installs a systemd timer on the staging EC2 instance and writes JSONL health evidence to `/opt/aura-staging/logs/staging-health.jsonl`. |
-| Live staging DAST | `staging-ops-watch.yml` | Runs `npm run security:free-scanners -- --only=zap-baseline` against explicit `STAGING_URL` after staging smoke passes, fails if the target is missing, and uploads the ZAP artifacts. |
-| Cost watch | `npm run staging:cost-watch` | Reads Cost Explorer for tagged staging spend and compares it with `STAGING_MONTHLY_BUDGET_USD`. |
-| Direct HTTPS/domain | `npm run staging:https` | Uses Certbot when `STAGING_HTTPS_MODE=direct` and the hostname resolves to staging EC2. |
-| Free CloudFront HTTPS edge | `npm run staging:https:cloudfront` | One-time bootstrap for a dedicated AWS-managed `cloudfront.net` hostname, free TLS origin, disabled caching, and staging-only origin verification. |
+| Backend + frontend redeploy | `bun run staging:deploy` | Runs Compose deploy, Docker frontend deploy, and live staging smoke. |
+| Staging backup | `bun run staging:backup` | Briefly quiesces the backend, takes a Mongo fsync-locked logical dump, a Postgres consistent logical dump, and a Redis RDB, then writes the checksummed archive to a versioned private staging S3 key. It uses Docker on EC2 and falls back to SSM Run Command when SSH port 22 is unavailable. |
+| Isolated restore drill | `bun run staging:restore-drill` | Downloads the exact recorded S3 object version, verifies the manifest and checksums, restores Mongo/Postgres/Redis into disposable Docker volumes with `--network none`, compares Mongo/Postgres counts and indexes, and removes every drill container, volume, and workspace. |
+| Local observability | `bun run staging:observability` | Installs a systemd timer on the staging EC2 instance and writes JSONL health evidence to `/opt/aura-staging/logs/staging-health.jsonl`. |
+| Live staging DAST | `staging-ops-watch.yml` | Runs `bun run security:free-scanners -- --only=zap-baseline` against explicit `STAGING_URL` after staging smoke passes, fails if the target is missing, and uploads the ZAP artifacts. |
+| Cost watch | `bun run staging:cost-watch` | Reads Cost Explorer for tagged staging spend and compares it with `STAGING_MONTHLY_BUDGET_USD`. |
+| Direct HTTPS/domain | `bun run staging:https` | Uses Certbot when `STAGING_HTTPS_MODE=direct` and the hostname resolves to staging EC2. |
+| Free CloudFront HTTPS edge | `bun run staging:https:cloudfront` | One-time bootstrap for a dedicated AWS-managed `cloudfront.net` hostname, free TLS origin, disabled caching, and staging-only origin verification. |
 
 ## Fail-Closed Rules
 
@@ -31,8 +31,8 @@ This layer adds the remaining safe staging operations around the AWS Free Tier s
 - CloudFront mode requires an HTTPS-only origin, the AWS-managed default viewer certificate, no aliases, and exact matching origin secrets in CloudFront and `/aura/staging`.
 - `ENABLE_CLOUDWATCH_AGENT=true` is intentionally blocked until a retention and cost plan exists.
 - GitHub staging deployment requires both the workflow input and the staging environment variable `STAGING_DEPLOY_ENABLED=true`.
-- `npm run staging:deploy` keeps Vercel out of the deploy path and uses the Docker-hosted AWS frontend plus smoke checks. `npm run staging:vercel:autopilot` is separate and stops before creating a Preview URL if staging or branch-scoped Preview env writes fail.
-- The staging operator role grants Cost Explorer only the `ce:GetCostAndUsage` read needed by `npm run staging:cost-watch`.
+- `bun run staging:deploy` keeps Vercel out of the deploy path and uses the Docker-hosted AWS frontend plus smoke checks. `bun run staging:vercel:autopilot` is separate and stops before creating a Preview URL if staging or branch-scoped Preview env writes fail.
+- The staging operator role grants Cost Explorer only the `ce:GetCostAndUsage` read needed by `bun run staging:cost-watch`.
 
 ## GitHub Workflows
 
@@ -52,8 +52,8 @@ STAGING_ADMIN_EMAIL=ops@example.com
 Then run:
 
 ```sh
-npm run staging:https
-npm run staging:verify
+bun run staging:https
+bun run staging:verify
 ```
 
 If DNS points anywhere else, the script exits before calling Certbot.
@@ -61,7 +61,7 @@ If DNS points anywhere else, the script exits before calling Certbot.
 For the no-domain-cost path, use a dedicated CloudFront default hostname. The bootstrap derives a free TLS origin hostname from the isolated staging IP, installs an auto-renewed certificate on EC2, creates a separate uncached distribution, and stores a create-once origin-verification secret without printing it:
 
 ```sh
-AWS_PROFILE=staging-admin STAGING_HTTPS_MODE=cloudfront npm run staging:https:cloudfront
+AWS_PROFILE=staging-admin STAGING_HTTPS_MODE=cloudfront bun run staging:https:cloudfront
 ```
 
 Record the returned distribution ID, CloudFront hostname, and origin hostname as the GitHub `staging` environment variables `STAGING_CLOUDFRONT_DISTRIBUTION_ID`, `STAGING_API_HOST`, and `STAGING_ORIGIN_HOST`. Set `STAGING_HTTPS_MODE=cloudfront`, `ENABLE_STAGING_HTTPS=true`, and make every staging URL use the returned HTTPS CloudFront origin. CloudFront pricing and AWS free-plan terms can change; the script minimizes cost but does not claim the EC2 backend is free forever.

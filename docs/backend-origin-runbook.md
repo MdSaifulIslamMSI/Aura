@@ -10,7 +10,7 @@ providers.
 `app/config/vercelRoutingContract.mjs` — `DEFAULT_HOSTED_BACKEND_ORIGIN`.
 
 Everything else is generated from it by `app/scripts/sync_vercel_configs.mjs`
-(`npm run vercel:routing:sync`), and CI enforces regeneration with `npm run
+(`bun run vercel:routing:sync`), and CI enforces regeneration with `bun run
 vercel:routing:check` (repo-hygiene job). Deploy-time builds and smoke tests
 override the committed default with the GitHub repo variable
 `AURA_BACKEND_ORIGIN` (fallback `AWS_BACKEND_BASE_URL`).
@@ -43,12 +43,12 @@ constant.
 1. Set the repo variable:
    `gh variable set AURA_BACKEND_ORIGIN --body "https://<new-origin>"`
 2. Regenerate and commit:
-   `AURA_BACKEND_ORIGIN=https://<new-origin> npm run vercel:routing:sync` → one commit
+   `AURA_BACKEND_ORIGIN=https://<new-origin> bun run vercel:routing:sync` → one commit
    containing every generated file (the existing `vercel:routing:check` gate fails if any copy
    was missed).
 3. Update the committed constant `DEFAULT_HOSTED_BACKEND_ORIGIN` in
    `app/config/vercelRoutingContract.mjs` to the same value, then confirm
-   `npm run vercel:routing:check` is a no-op.
+   `bun run vercel:routing:check` is a no-op.
 4. AWS S3/CloudFront lane (infra, not rebuild): re-run
    `infra/aws/bootstrap-frontend-cloudfront.ps1` with
    `-BackendOrigin https://<new-origin>` so the distro's `/api`, `/socket.io`,
@@ -62,7 +62,7 @@ constant.
 
 ## Guards that keep this honest
 
-- `npm run vercel:routing:check` — fails any PR whose committed generated files
+- `bun run vercel:routing:check` — fails any PR whose committed generated files
   drift from the contract (wired into the frontend-quality CI job).
 - `scripts/security/check-csp-drift.mjs` — the seven CSP copies must stay
   byte-identical (app/index.html, vercel.json, netlify.toml, render.yaml,

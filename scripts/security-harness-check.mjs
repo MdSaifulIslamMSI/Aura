@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { extractLockedPackages, parseLockfileText } from '../packages/supply-chain-gates/lib/lockfile.mjs';
 
 const repoRoot = process.cwd();
 
@@ -67,21 +68,21 @@ const addCheck = (name, pass, detail) => {
 const includesAll = (text, needles) => needles.every((needle) => text.includes(needle));
 
 const requiredScripts = [
-  ['ci:doctor', 'node scripts/ci-cd-doctor.mjs'],
-  ['security:all', 'node scripts/security-runner.mjs'],
-  ['security:harness', 'node scripts/security-harness-check.mjs'],
-  ['security:secrets', 'node scripts/security-secret-scan.mjs'],
-  ['security:deps', 'node scripts/security-dependency-audit.mjs'],
-  ['security:free-scanners', 'node scripts/security-free-scanners.mjs'],
-  ['security:cloudflare', 'node scripts/security-cloudflare-readiness.mjs'],
-  ['security:duo', 'node scripts/security-duo-readiness.mjs'],
-  ['security:report', 'node scripts/security-report.mjs'],
-  ['security:malware-runtime', 'node scripts/validate-upload-malware-runtime.mjs'],
-  ['security:edge-assets', 'node scripts/validate-edge-security-assets.mjs'],
-  ['security:post-merge-smoke', 'node scripts/post-merge-security-smoke.mjs'],
-  ['security:install-scripts', 'node scripts/security/check-install-scripts-allowlist.mjs'],
-  ['security:lockfile-registry', 'node scripts/security/check-lockfile-registry.mjs'],
-  ['security:lockfile-freshness', 'node scripts/security/check-lockfile-freshness.mjs'],
+  ['ci:doctor', 'bun scripts/ci-cd-doctor.mjs'],
+  ['security:all', 'bun scripts/security-runner.mjs'],
+  ['security:harness', 'bun scripts/security-harness-check.mjs'],
+  ['security:secrets', 'bun scripts/security-secret-scan.mjs'],
+  ['security:deps', 'bun scripts/security-dependency-audit.mjs'],
+  ['security:free-scanners', 'bun scripts/security-free-scanners.mjs'],
+  ['security:cloudflare', 'bun scripts/security-cloudflare-readiness.mjs'],
+  ['security:duo', 'bun scripts/security-duo-readiness.mjs'],
+  ['security:report', 'bun scripts/security-report.mjs'],
+  ['security:malware-runtime', 'bun scripts/validate-upload-malware-runtime.mjs'],
+  ['security:edge-assets', 'bun scripts/validate-edge-security-assets.mjs'],
+  ['security:post-merge-smoke', 'bun scripts/post-merge-security-smoke.mjs'],
+  ['security:install-scripts', 'bun scripts/security/check-install-scripts-allowlist.mjs'],
+  ['security:lockfile-registry', 'bun scripts/security/check-lockfile-registry.mjs'],
+  ['security:lockfile-freshness', 'bun scripts/security/check-lockfile-freshness.mjs'],
 ];
 
 for (const [scriptName, expectedCommand] of requiredScripts) {
@@ -157,14 +158,16 @@ addCheck(
 );
 
 addCheck(
-  'dependency audit checks every npm workspace',
+  'dependency audit checks every Bun workspace',
   includesAll(dependencyAudit, [
     "{ name: 'root', cwd: repoRoot }",
     "{ name: 'app', cwd: path.join(repoRoot, 'app') }",
     "{ name: 'server', cwd: path.join(repoRoot, 'server') }",
     '--audit-level=high',
+    "'audit'",
+    "'--json'",
   ]),
-  'root/app/server npm audit high gate'
+  'root/app/server bun audit high gate'
 );
 
 addCheck(
@@ -180,9 +183,15 @@ addCheck(
 );
 
 const retiredRouterAdvisory = 'GHSA-qwww-vcr4-c8h2';
-const appPackageLock = readJson('app/package-lock.json');
-const reactRouterVersion = String(appPackageLock.packages?.['node_modules/react-router']?.version || '');
-const reactRouterDomVersion = String(appPackageLock.packages?.['node_modules/react-router-dom']?.version || '');
+const appBunLock = parseLockfileText(read('app/bun.lock'), 'app/bun.lock');
+const appLockedPackages = extractLockedPackages(appBunLock);
+const lockedVersion = (name) => String(
+  appLockedPackages.find((entry) => entry.key === name)?.version
+  || appLockedPackages.find((entry) => entry.name === name)?.version
+  || ''
+);
+const reactRouterVersion = lockedVersion('react-router');
+const reactRouterDomVersion = lockedVersion('react-router-dom');
 const atLeastPatched = (version) => {
   const [major, minor, patch] = String(version || '0').split('.').map(Number);
   if (major !== 7) return major > 7;
@@ -283,7 +292,7 @@ addCheck(
 
 addCheck(
   'CI security verification runs the full suite',
-  includesAll(ciWorkflow, ['security-verification:', 'npm run security:all', 'Upload security reports']),
+  includesAll(ciWorkflow, ['security-verification:', 'bun run security:all', 'Upload security reports']),
   '.github/workflows/ci.yml security-verification job'
 );
 
@@ -330,7 +339,7 @@ addCheck(
   includesAll(freeScannerWorkflow, [
     'schedule:',
     'FREE_SECURITY_SCANNERS_REQUIRED: "true"',
-    'npm run security:free-scanners',
+    'bun run security:free-scanners',
     'free-security-scanner-reports',
   ]),
   '.github/workflows/free-security-scanners.yml'
@@ -344,7 +353,7 @@ addCheck(
     'FREE_SECURITY_SCANNERS_REQUIRED: "true"',
     'FREE_SECURITY_ZAP_BASELINE_REQUIRED: "true"',
     'FREE_SECURITY_ZAP_BASELINE_WARN_ONLY:',
-    'npm run security:free-scanners -- --only=zap-baseline',
+    'bun run security:free-scanners -- --only=zap-baseline',
     'staging-dast-security-reports',
   ]) && includesAll(freeScannerScript, [
     'FREE_SECURITY_ZAP_BASELINE_WARN_ONLY',
@@ -480,7 +489,7 @@ addCheck(
 
 addCheck(
   'production security gates scan secrets, dependencies, and SBOM',
-  includesAll(productionWorkflow, ['Basic secret pattern scan', 'NPM production dependency audit', 'Generate npm SBOMs', 'Upload SBOMs']),
+  includesAll(productionWorkflow, ['Basic secret pattern scan', 'Bun production dependency audit', 'Generate Bun SBOMs', 'Upload SBOMs']),
   'production secret/audit/SBOM controls'
 );
 

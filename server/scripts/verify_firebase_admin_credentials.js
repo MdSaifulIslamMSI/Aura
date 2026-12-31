@@ -15,7 +15,7 @@
  * Exit 0 = credentials valid; exit 1 = invalid/unresolvable.
  * Never prints the key material — only the service-account email and expiry.
  *
- * Usage: node scripts/verify_firebase_admin_credentials.js
+ * Usage: bun scripts/verify_firebase_admin_credentials.js
  */
 const crypto = require('crypto');
 const {

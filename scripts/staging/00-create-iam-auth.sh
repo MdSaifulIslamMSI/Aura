@@ -32,8 +32,8 @@ aws_admin() {
 }
 
 caller_json="$(aws_admin sts get-caller-identity --output json)"
-caller_arn="$(node -e 'let input=""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).Arn || ""));' <<< "$caller_json")"
-caller_account="$(node -e 'let input=""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).Account || ""));' <<< "$caller_json")"
+caller_arn="$(bun -e 'let input=""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).Arn || ""));' <<< "$caller_json")"
+caller_account="$(bun -e 'let input=""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).Account || ""));' <<< "$caller_json")"
 [ "$caller_account" = "$AWS_ACCOUNT_ID" ] || die "AWS account mismatch for IAM admin profile: expected $AWS_ACCOUNT_ID, got $caller_account"
 
 source_principal="${STAGING_OPERATOR_SOURCE_ARN:-$caller_arn}"

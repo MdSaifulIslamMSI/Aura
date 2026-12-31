@@ -4,11 +4,11 @@ High-signal project instructions for this repository. Follow existing code conve
 
 ## 1. Stack & Repo Map
 
-- **Root**: Node workspace orchestrator (`npm` scripts for tests, security, quality, mobile, desktop, deployment). Never hardcode machine-specific absolute paths in committed files.
+- **Root**: Bun workspace orchestrator (`bun` 1.5+ runtime/package manager/tooling with scripts for tests, security, quality, mobile, desktop, deployment). Lockfiles are `bun.lock` (root, `app/`, `server/`, `packages/route-security-matrix/`); never hand-edit them — run `bun install`. Never hardcode machine-specific absolute paths in committed files.
 - **`app/`**: React, Vite, Tailwind, Radix, Zustand, React Router, FormatJS (`react-intl`), Framer Motion, Firebase, Socket.IO client, LiveKit, Sentry, Capacitor 9 (Android/iOS). Tests: Vitest, Playwright, ESLint.
   - Key dirs under `app/src/`: `components`, `config`, `context`, `hooks`, `i18n`, `lib`, `pages`, `security`, `services`, `store`, `styles`, `utils`.
-- **`server/`**: Express, Mongoose (MongoDB), Redis, Socket.IO, Firebase Admin, Stripe, AWS SDK (S3/KMS/SSM), LiveKit, Zod, Helmet, `prom-client`, Sentry. Entry: `index.js`, `workerProcess.js`. Tests: Jest (`NODE_ENV=test`).
-- **`desktop/`**: Electron wrapper and `node --test` checks.
+- **`server/`**: Express, Mongoose (MongoDB), Redis, Socket.IO, Firebase Admin, Stripe, AWS SDK (S3/KMS/SSM), LiveKit, Zod, Helmet, `prom-client`, Sentry. Entry: `index.js`, `workerProcess.js`. Tests: Jest (`NODE_ENV=test`) executed under Bun.
+- **`desktop/`**: Electron wrapper and `bun test` checks (`scripts/run-bun-tests.mjs`).
 - **`gateway/`**: Gateway/proxy surface.
 - **`infra/`**, **`.github/workflows/`**, **`scripts/`**: AWS/cloud automation, CI/CD, validation, security, and dev gates.
 - **`docs/security/threat-model.md`**: Living threat model. Point-in-time reports live in `security-reports/`.
@@ -19,35 +19,37 @@ High-signal project instructions for this repository. Follow existing code conve
 
 ```sh
 # Root
-npm test                                    # server regression tier (stable, --runInBand)
-npm run build                               # cd app && npm ci && npm run build
-npm run ci:doctor
-npm run backend:doctor
-npm run folder:check:strict                 # canonical checkout/node_modules/stash gate
-npm run quality:actions                     # actionlint for .github/workflows
-npm run observability:validate
-npm run mobile:doctor
-npm run dev:on | dev:off | dev:off:force
+bun run test                                # server regression tier (stable, --runInBand)
+bun run build                               # cd app && bun install --frozen-lockfile && bun run build
+bun run ci:doctor
+bun run backend:doctor
+bun run folder:check:strict                 # canonical checkout/node_modules/stash gate
+bun run quality:actions                     # actionlint for .github/workflows
+bun run observability:validate
+bun run mobile:doctor
+bun run dev:on | dev:off | dev:off:force
 
 # Frontend (app/)
-npm --prefix app run dev | build | test | lint | test:e2e | i18n:check | backend:doctor
+bun run --cwd app dev | build | test | lint | test:e2e | i18n:check | backend:doctor
 
 # Backend (server/)
-npm --prefix server test
-npm --prefix server test -- --runTestsByPath tests/<name>.test.js
+bun run --cwd server test
+bun run --cwd server test -- --runTestsByPath tests/<name>.test.js
 ```
+
+Explicit exception: `npm-publish.yml` installs and tests on Bun, but retains `actions/setup-node` and the npm CLI solely for `npm publish --provenance` because Bun 1.5.0 lacks npm provenance/OIDC trusted-publishing flags. Package metadata keeps `engines.node >= 20` for npm consumers; see `docs/adr/0006-bun-runtime-and-toolchain.md`.
 
 ## 3. Verification Ladder
 
 Run the smallest check that actually exercises the changed surface, then widen only when risk warrants it. State which environment ran the check and note any skipped verification or residual risk.
 
 - **Docs / instructions only**: Verify every referenced script path and command exists.
-- **Frontend (`app/`)**: Targeted Vitest test(s); add `npm --prefix app run lint` / `build` for shared UI or config changes, Playwright/browser smoke for user-facing flows.
+- **Frontend (`app/`)**: Targeted Vitest test(s); add `bun run --cwd app lint` / `build` for shared UI or config changes, Playwright/browser smoke for user-facing flows.
 - **Backend (`server/`)**: Targeted Jest test(s) with `--runTestsByPath`; use full suite or CI for shared changes.
 - **Auth / security / payments**: Run the closest `security:*` or `test:auth:*` script and list any skipped live checks.
-- **Desktop / mobile**: Narrow desktop runtime test/build before packaging; `npm run mobile:doctor` or Capacitor sync only when touching native/mobile.
-- **Workflows / CI (`.github/workflows/`)**: Always run `npm run quality:actions` **plus** `server/tests/codeScanningHardening.test.js` and `server/tests/envContractScripts.test.js`. Missing `workflow_call` or under-granted callee permissions causes a caller `startup_failure` with zero jobs.
-- **Folder integrity**: Run `npm run folder:check:strict` before pushing or when diagnosing stale checkout/dependency drift (the local `scripts/dev/pre-push` hook enforces it; use `--offline` only without network). Don't let unrelated pre-existing stashes/branch work block answering local questions.
+- **Desktop / mobile**: Narrow desktop runtime test/build before packaging; `bun run mobile:doctor` or Capacitor sync only when touching native/mobile.
+- **Workflows / CI (`.github/workflows/`)**: Always run `bun run quality:actions` **plus** `server/tests/codeScanningHardening.test.js` and `server/tests/envContractScripts.test.js`. Missing `workflow_call` or under-granted callee permissions causes a caller `startup_failure` with zero jobs.
+- **Folder integrity**: Run `bun run folder:check:strict` before pushing or when diagnosing stale checkout/dependency drift (the local `scripts/dev/pre-push` hook enforces it; use `--offline` only without network). Don't let unrelated pre-existing stashes/branch work block answering local questions.
 - **Broad suites**: This repository is public and standard `ubuntu-latest` runners are free; prefer PR CI or `gh workflow run all-suites.yml --ref <branch>` over straining a local machine for the full matrix. (Remember `--ref main` tests `main`, not an unpushed branch.)
 
 ## 4. CI Topology (Non-Obvious Facts)
@@ -59,7 +61,7 @@ Run the smallest check that actually exercises the changed surface, then widen o
   - `nightly-tests.yml`: daily cron, `workflow_dispatch`, `workflow_call`.
   - `all-suites.yml`: `workflow_dispatch` only (`include_nightly`, `include_quality`).
   - `status-watch.yml`: triggers on `workflow_run` completion of listed workflows (not directly on `push`).
-- **Isolated server installs**: Server CI jobs (`ci.yml`, `quality.yml`) run `npm --prefix server ci` only — no root install. Never import root-only devDependencies from `server/tests/`.
+- **Isolated server installs**: Server CI jobs (`ci.yml`, `quality.yml`) run `bun install --frozen-lockfile --cwd server` only — no root install. Never import root-only devDependencies from `server/tests/`. Bun lockfiles are JSONC; parse them with `packages/supply-chain-gates/lib/lockfile.mjs`, never `JSON.parse`.
 - **Sharding & freshness**: Check which shard owns a test before trusting a green shard, and confirm run commit SHA/timestamp via `gh pr checks <n> --repo MdSaifulIslamMSI/Aura` or `gh run view <run-id> --repo MdSaifulIslamMSI/Aura --log-failed`.
 
 ## 5. Production & Deploy Rules

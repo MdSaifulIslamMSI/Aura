@@ -28,17 +28,15 @@ if (!dockerAvailable) {
     console.error(`${message} CI requires this scanner.`);
     process.exit(1);
   }
-  console.log(`${message} Start Docker and rerun npm run quality:${tool} for the full local scan.`);
+  console.log(`${message} Start Docker and rerun bun run quality:${tool} for the full local scan.`);
   process.exit(0);
 }
 
-const npmCli = process.env.npm_execpath;
-if (!npmCli) {
-  console.error(`[quality:${tool}] Run this wrapper through npm run quality:${tool}.`);
-  process.exit(1);
-}
+const bunCli = process.versions.bun
+  ? process.execPath
+  : (process.platform === 'win32' ? 'bun.exe' : 'bun');
 
-const result = spawnSync(process.execPath, [npmCli, 'run', `security:${tool}`], {
+const result = spawnSync(bunCli, ['run', `security:${tool}`], {
   cwd: process.cwd(),
   stdio: 'inherit',
   shell: false,

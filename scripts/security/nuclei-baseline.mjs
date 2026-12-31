@@ -2,7 +2,7 @@
 //
 // Kept separate from run-docker-tool.mjs so the exception/expiry rules (the
 // anti-rot control documented in docs/security/nuclei-policy.md) can be unit
-// tested without a Docker engine: node --test scripts/security/nuclei-baseline.test.mjs
+// tested without a Docker engine: bun test scripts/security/nuclei-baseline.test.mjs
 
 import fs from 'node:fs';
 

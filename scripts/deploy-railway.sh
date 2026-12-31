@@ -11,7 +11,7 @@
 set -euo pipefail
 
 command -v jq >/dev/null 2>&1 || { echo "missing command: jq" >&2; exit 1; }
-command -v node >/dev/null 2>&1 || { echo "missing command: node" >&2; exit 1; }
+command -v bun >/dev/null 2>&1 || { echo "missing command: bun" >&2; exit 1; }
 command -v railway >/dev/null 2>&1 || { echo "missing command: railway" >&2; exit 1; }
 
 [ -n "${RAILWAY_API_TOKEN:-}" ] || { echo "missing env: RAILWAY_API_TOKEN" >&2; exit 1; }
@@ -43,7 +43,7 @@ if ! railway deployment list \
 fi
 
 echo "Pushing CI build-env parity vars onto Railway service ${RAILWAY_SERVICE_ID}."
-node scripts/railway-vars.cjs push
+bun scripts/railway-vars.cjs push
 
 # Stage a REPO-ROOT build context: app/railway.toml sets
 # dockerfilePath = "app/Dockerfile.railway" and the Dockerfile COPYs
@@ -61,7 +61,7 @@ cp app/railway.toml "${stage_dir}/railway.toml"
 cp .dockerignore "${stage_dir}/.dockerignore"
 
 # Per-release Docker cache-buster (see app/Dockerfile.railway): unique every
-# release so `RUN npm run build` re-executes with the pushed VITE_* vars
+# release so `RUN bun run build` re-executes with the pushed VITE_* vars
 # instead of reusing a stale cached dist/. Written only into the upload
 # staging area, never into the repo working tree.
 printf '%s' "${GITHUB_SHA:?}-$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${stage_dir}/app/.railway-build-id"
@@ -73,7 +73,7 @@ printf '%s' "${GITHUB_SHA:?}-$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${stage_dir}/app
 # vars are written, mirroring the CI empty-drop loop (dropped vars stay
 # undefined on every lane). Written only into the upload staging area, never
 # into the repo working tree.
-RAILWAY_ENV_FILE="${stage_dir}/app/.railway-build-env" node -e '
+RAILWAY_ENV_FILE="${stage_dir}/app/.railway-build-env" bun -e '
   const fs = require("fs");
   const { buildRailwayBuildEnv } = require("./scripts/railway-release-env.cjs");
   const lines = Object.entries(buildRailwayBuildEnv())

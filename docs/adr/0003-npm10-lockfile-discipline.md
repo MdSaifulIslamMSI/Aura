@@ -1,6 +1,6 @@
 # 0003: Lockfile must validate under npm 10 and npm 11
 
-Status: Accepted
+Status: Superseded by [0006](0006-bun-runtime-and-toolchain.md)
 
 ## Context
 

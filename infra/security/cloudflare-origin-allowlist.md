@@ -23,6 +23,6 @@ Cloudflare should be the only internet-facing path to the Aura API origin.
 Run:
 
 ```sh
-node scripts/security/check-origin-exposure.mjs --json --markdown
-node scripts/security/check-trusted-proxy-headers.mjs --json --markdown
+bun scripts/security/check-origin-exposure.mjs --json --markdown
+bun scripts/security/check-trusted-proxy-headers.mjs --json --markdown
 ```

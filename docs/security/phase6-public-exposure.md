@@ -18,7 +18,7 @@ What was missing was an enforced guarantee. New
 - walks the build manifest import graph from the entry chunks and asserts no
   `admin-*` chunk is transitively reachable from the public shell;
 - wired into the Quality workflow (builds the app, then runs
-  `npm run security:admin-chunk-isolation`) so any import chain that drags
+  `bun run security:admin-chunk-isolation`) so any import chain that drags
   admin code into the public shell fails CI.
 
 Known accepted residue: the bundler duplicates a chunk-name registry into
@@ -41,6 +41,6 @@ non-production runtimes) still receive the full payload. HTTP status codes
 ## Verification
 
 - Isolation guard passes against a real production build
-  (`node scripts/security/check-admin-chunk-isolation.mjs`).
+  (`bun scripts/security/check-admin-chunk-isolation.mjs`).
 - `server/tests/publicProductDto.test.js`, `healthRoutes.test.js`,
   `healthDisclosureService.test.js` — 19/19 pass.

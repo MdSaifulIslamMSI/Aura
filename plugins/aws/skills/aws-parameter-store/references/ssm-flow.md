@@ -15,21 +15,21 @@ The repo's sync script is `infra/aws/sync-parameter-store-env.ps1`.
 - Repo shortcut:
 
 ```powershell
-npm run aws:ssm:sync
+bun run aws:ssm:sync
 ```
 
 - Backend example dry-run:
 
 ```powershell
 cd server
-npm run aws:ssm:sync:example
+bun run aws:ssm:sync:example
 ```
 
 - Contract audit:
 
 ```powershell
 cd server
-npm run aws:ssm:audit
+bun run aws:ssm:audit
 ```
 
 ## Script Behavior

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -11,7 +11,7 @@
  * the flake signal visible.
  *
  * Usage:
- *   node scripts/run-nightly-tier.cjs <surface> <tier> [--shard=i/n] [--report=<path>] [extra jest args...]
+ *   bun scripts/run-nightly-tier.cjs <surface> <tier> [--shard=i/n] [--report=<path>] [extra jest args...]
  *
  * Report default: reports/nightly/<surface>-<tier>[-shard<i>of<n>].json
  */
@@ -27,7 +27,7 @@ const fail = (message) => {
 
 const [surface, tier, ...extraArgs] = process.argv.slice(2);
 if (!surface || !tier) {
-    fail('Usage: node scripts/run-nightly-tier.cjs <surface> <tier> [--shard=i/n] [--report=<path>] [extra jest args...]');
+    fail('Usage: bun scripts/run-nightly-tier.cjs <surface> <tier> [--shard=i/n] [--report=<path>] [extra jest args...]');
 }
 
 const { shardArgs, shard } = parseShardArg(extraArgs);
@@ -62,7 +62,7 @@ const toRelative = (absolutePath) => path.relative(serverDir, absolutePath).spli
 const runJest = (files, runInBand) => {
     const jestBin = path.join(serverDir, 'node_modules', 'jest', 'bin', 'jest.js');
     if (!fs.existsSync(jestBin)) {
-        fail(`Jest binary not found at ${jestBin}. Run npm install in ${serverDir}.`);
+        fail(`Jest CLI not found at ${jestBin}. Run bun install in ${serverDir}.`);
     }
     const outputFile = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'aura-nightly-')), 'jest-result.json');
     const args = [
@@ -75,7 +75,8 @@ const runJest = (files, runInBand) => {
         ...(runInBand ? ['--runInBand'] : []),
         ...jestExtraArgs,
     ];
-    const result = spawnSync(process.execPath, args, {
+    const bunCommand = process.versions.bun ? process.execPath : (process.platform === 'win32' ? 'bun.exe' : 'bun');
+    const result = spawnSync(bunCommand, args, {
         stdio: ['ignore', 'inherit', 'inherit'],
         cwd: serverDir,
         env: { ...process.env, NODE_ENV: 'test' },

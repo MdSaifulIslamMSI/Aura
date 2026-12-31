@@ -1,0 +1,10 @@
+name = "aura-authz"
+version = "0.1.0"
+defaultTargets = ["AuraAuthz", "aura-authz-eval"]
+
+[[lean_lib]]
+name = "AuraAuthz"
+
+[[lean_exe]]
+name = "aura-authz-eval"
+root = "AuraAuthzEval"

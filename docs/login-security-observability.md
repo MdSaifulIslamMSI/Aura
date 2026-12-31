@@ -93,7 +93,7 @@ Use short windows for page-worthy spikes and longer windows for trend dashboards
 ## Verification
 
 Local checks:
-- `npm.cmd run observability:validate`
-- `npm.cmd --prefix server test -- --runTestsByPath tests/authSecurityTelemetryService.test.js`
-- `npm.cmd --prefix server test -- --runTestsByPath tests/metricsAuth.test.js`
-- `npm.cmd run security:login-gates`
+- `bun run observability:validate`
+- `bun run --cwd server test -- --runTestsByPath tests/authSecurityTelemetryService.test.js`
+- `bun run --cwd server test -- --runTestsByPath tests/metricsAuth.test.js`
+- `bun run security:login-gates`

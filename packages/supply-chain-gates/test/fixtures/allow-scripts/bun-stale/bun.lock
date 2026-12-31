@@ -1,0 +1,7 @@
+{
+  "lockfileVersion": 3,
+  "configVersion": 0,
+  "packages": {
+    "react": ["react@18.3.1", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+  },
+}

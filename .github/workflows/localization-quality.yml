@@ -44,7 +44,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   catalogs:
@@ -56,51 +55,47 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            app/package-lock.json
-            server/package-lock.json
+          bun-version-file: .bun-version
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
       - name: Install backend dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
       - name: Verify committed stable ICU catalog generation
         run: |
-          npm run i18n:signoff:check
-          npm run i18n:stable-catalogs
+          bun run i18n:signoff:check
+          bun run i18n:stable-catalogs
           git diff --exit-code -- app/src/i18n/messages app/src/i18n/quality/humanReviewQueue.json app/src/i18n/quality/nativeReviewAudit.json app/src/i18n/quality/nativeSignoffLedger.json docs/localization-human-review-queue.md
       - name: Verify discovered stable UI text coverage
-        run: npm run i18n:discover-text:check
+        run: bun run i18n:discover-text:check
       - name: Verify human-review queue integrity
         run: |
-          npm run i18n:human-review-summary
+          bun run i18n:human-review-summary
           git diff --exit-code -- docs/localization-human-review-triage.md
       - name: Verify reviewed ICU language quality
         run: |
-          npm run i18n:language-quality
+          bun run i18n:language-quality
           git diff --exit-code -- docs/localization-language-quality.md
       - name: Verify ICU system outperforms legacy coverage
-        run: npm run i18n:outperform
+        run: bun run i18n:outperform
       - name: Generate complete migration inventory
-        run: npm run i18n:inventory
+        run: bun run i18n:inventory
       - name: Verify ICU catalogs and glossary rules
-        run: npm --prefix app run i18n:check
+        run: bun run --cwd app i18n:check
       - name: Verify legacy locale coverage
-        run: npm --prefix app run audit:locale
+        run: bun run --cwd app audit:locale
       - name: Verify legacy locale quality
-        run: npm --prefix app run audit:locale:quality
+        run: bun run --cwd app audit:locale:quality
       - name: Generate legacy market-pack migration report
-        run: npm run i18n:legacy-report
+        run: bun run i18n:legacy-report
       - name: Reject unofficial translation endpoints
-        run: npm run scan:i18n-forbidden-endpoints
+        run: bun run scan:i18n-forbidden-endpoints
       - name: Run focused localization tests
-        run: npm run test:i18n
+        run: bun run test:i18n
       - name: Build frontend
-        run: npm --prefix app run build
+        run: bun run --cwd app build
       - name: Upload ICU QA report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -121,23 +116,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
+          bun-version-file: .bun-version
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
       - name: Verify hosted Chrome for Playwright
         working-directory: app
         run: |
           google-chrome --version
-          npx playwright --version
+          bunx --bun playwright --version
       - name: Run locale visual QA
-        run: npm --prefix app run test:e2e:locale
+        run: bun run --cwd app test:e2e:locale
       - name: Run locale accessibility QA
-        run: npm --prefix app run test:e2e:locale:a11y
+        run: bun run --cwd app test:e2e:locale:a11y
       - name: Upload browser QA evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

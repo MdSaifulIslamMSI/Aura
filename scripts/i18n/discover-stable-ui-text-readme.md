@@ -1,6 +1,6 @@
 # Stable UI Text Discovery Scanner
 
-`npm run i18n:discover-text` finds user-visible strings that are not obviously routed through ICU/FormatJS.
+`bun run i18n:discover-text` finds user-visible strings that are not obviously routed through ICU/FormatJS.
 
 The scanner uses Babel AST parsing for JavaScript, JSX, TypeScript, and TSX. HTML and selected JSON files use a narrow static scanner. It classifies each hit before migration:
 
@@ -22,7 +22,7 @@ Outputs:
 
 Guard mode:
 
-`npm run i18n:discover-text:check` fails when unallowlisted high-risk stable UI, accessibility, toast, or validation strings are found. Medium and low-risk hits are reported for review unless the CI threshold is tightened later.
+`bun run i18n:discover-text:check` fails when unallowlisted high-risk stable UI, accessibility, toast, or validation strings are found. Medium and low-risk hits are reported for review unless the CI threshold is tightened later.
 
 Allowlist rules:
 

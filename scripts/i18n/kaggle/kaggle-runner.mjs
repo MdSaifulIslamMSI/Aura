@@ -286,7 +286,7 @@ async function waitForCompletion(slugs, pollSeconds = 20, maxWaitSeconds = 1800)
 const { command, flags } = parseArgs(process.argv.slice(2));
 
 if (command === 'help' || flags.help) {
-    console.log(`Usage: node scripts/i18n/kaggle/kaggle-runner.mjs <command> [options]
+    console.log(`Usage: bun scripts/i18n/kaggle/kaggle-runner.mjs <command> [options]
 
 Commands:
   doctor   Verify Kaggle CLI and configured username without printing credentials

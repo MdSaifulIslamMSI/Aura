@@ -139,6 +139,33 @@ test('a write to a scope Scorecard does not track does not affect the score', ()
     }
 });
 
+test('bunx semantic-release is recognized as a packaging/releasing workflow', () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'aura-token-perms-'));
+    try {
+        writeWorkflow(root, 'release.yml', [
+            'name: release',
+            'on:',
+            '  push:',
+            '    branches: [main]',
+            'permissions:',
+            '  contents: read',
+            'jobs:',
+            '  release:',
+            '    runs-on: ubuntu-latest',
+            '    permissions:',
+            '      contents: write',
+            '      packages: write',
+            '    steps:',
+            '      - run: bunx --bun semantic-release',
+            '',
+        ].join('\n'));
+
+        assert.equal(scoreOf(root), 10);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test('every workflow in this repository scores 10', () => {
     const result = auditWorkflowTokenPermissions();
     assert.deepEqual(result.parseErrors, []);

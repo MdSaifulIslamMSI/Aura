@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -149,7 +149,7 @@ const authChecks = [
         name: 'Testmail',
         status: hasEnv('TESTMAIL_APIKEY') ? 'partial' : 'blocked',
         detail: hasEnv('TESTMAIL_APIKEY') ? 'API key present, namespace missing' : 'API key and namespace missing',
-        command: 'npm run student-pack:testmail',
+        command: 'bun run student-pack:testmail',
       };
     }
     const url = new URL('https://api.testmail.app/api/json');
@@ -163,7 +163,7 @@ const authChecks = [
       name: 'Testmail',
       status: result.ok ? 'ready' : 'partial',
       detail: result.ok ? 'Testmail API accepted credentials' : `Testmail API HTTP ${result.status || 'unreachable'}`,
-      command: 'npm run student-pack:testmail',
+      command: 'bun run student-pack:testmail',
     };
   },
   async () => {
@@ -175,7 +175,7 @@ const authChecks = [
         name: 'LambdaTest',
         status: key ? 'partial' : 'blocked',
         detail: key ? 'access key present, username missing' : 'username and access key missing',
-        command: 'npm run student-pack:lambdatest:tunnel',
+        command: 'bun run student-pack:lambdatest:tunnel',
       };
     }
     const auth = Buffer.from(`${username}:${key}`).toString('base64');

@@ -39,23 +39,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Validate default environment contract
-        run: npm run env:validate
+        run: bun run env:validate
       - name: Validate auth environment contract
-        run: npm run auth:env:validate
+        run: bun run auth:env:validate
       - name: Run auth smoke contract
-        run: npm run auth:smoke
+        run: bun run auth:smoke
       - name: Run non-live smoke preflight
-        run: npm run smoke:preflight
+        run: bun run smoke:preflight
       - name: Scan for unsafe production fallbacks
-        run: npm run scan:prod-fallbacks
+        run: bun run scan:prod-fallbacks
 
   evidence:
     name: Evidence Check
@@ -65,29 +64,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Verify security evidence map
-        run: npm run security:evidence
+        run: bun run security:evidence
       # The nuclei exception/expiry rules are unit-testable without Docker;
       # wire them into CI so baseline regressions fail the PR path instead of
       # surfacing only when a scan runs.
       - name: Run nuclei baseline unit tests
-        run: npm run test:nuclei-baseline
+        run: bun run test:nuclei-baseline
       # The Scorecard Token-Permissions model is unit-testable without the
       # network; wire it into CI so a top-level write scope fails the PR path
       # instead of surfacing as a code-scanning alert a week later.
       - name: Run workflow token-permission unit tests
-        run: npm run test:workflow-token-permissions
+        run: bun run test:workflow-token-permissions
       # The CodeQL finding gate reads the report the CodeQL action produces, so
       # its policy is unit-testable too.
       - name: Run CodeQL SARIF gate unit tests
-        run: npm run test:codeql-sarif
+        run: bun run test:codeql-sarif
 
   dependency-scan:
     name: Dependency Scan
@@ -97,42 +95,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Run high and critical dependency audit
-        run: npm run security:deps
+        run: bun run security:deps
       # The audit above includes devDependencies and only blocks at high. The
       # production dependency set was therefore never gated at the severity the
       # vulnerability-management policy actually sets an SLA for (Medium, 30
       # days). This step closes that gap: production-only, blocking at
       # moderate and above.
       - name: Block medium-or-worse production dependency vulnerabilities
-        run: npm run security:audit:prod
+        run: bun run security:audit:prod
       - name: Block deprecated packages
-        run: npm run security:deprecated
+        run: bun run security:deprecated
       # Every security control is either enforced in production or staged with a
       # dated justification. This gate fails when a control is silently
       # unclassified, when a staged control's justification has expired, or when
       # the shipped production environment template contradicts the inventory.
       - name: Verify the security control inventory
-        run: npm run security:controls
+        run: bun run security:controls
       # Legacy crypto formats must carry a dated retirement route, and the
       # admin v1 grant-hash drain fails once its retireAfter deadline passes
       # while the legacy read path or v1 read flag is still active.
       - name: Audit crypto format lifecycle and drain deadlines
-        run: npm run security:crypto:formats
+        run: bun run security:crypto:formats
       # An exact-pinned override silently reverts a Dependabot security bump,
       # and the release-cooldown gate cannot see it: the cooldown only ages new
       # versions, it says nothing about a pin that refuses them. This gate
       # fails when a pinned override is holding an advisory-bearing version in
       # place while a fixed release exists.
       - name: Verify no pinned override reverts a security fix
-        run: npm run security:override-pins
+        run: bun run security:override-pins
 
   dependency-review:
     name: Dependency Review
@@ -159,15 +156,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Run Gitleaks
-        run: npm run security:gitleaks
+        run: bun run security:gitleaks
       - name: Upload Gitleaks SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/gitleaks-report.sarif') != ''
@@ -195,15 +191,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Run Semgrep
-        run: npm run security:semgrep
+        run: bun run security:semgrep
       - name: Upload Semgrep SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/semgrep-report.sarif') != ''
@@ -231,15 +226,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Run Trivy filesystem scan
-        run: npm run security:trivy
+        run: bun run security:trivy
       - name: Upload Trivy filesystem SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/trivy-fs.sarif') != ''
@@ -268,31 +262,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       # The invisible-fabric checks below are node-based (security:authz runs
       # the server test suite via cross-env), so this job must install
       # dependencies like the other security jobs do.
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
       - name: Run Checkov, tfsec, and Terrascan
-        run: npm run security:iac
+        run: bun run security:iac
       # Dockerfile hardening was previously only reachable via
       # security:toolchain, which no workflow referenced — Hadolint never ran
       # in CI. It is a docker tool, so it belongs with the IaC scanners.
       - name: Run Hadolint Dockerfile lint
-        run: npm run security:hadolint
+        run: bun run security:hadolint
       # The invisible-fabric controls (invisible route exposure, frontend
       # secretless scan, authz coverage, internal exposure) were documented
       # controls with zero CI wiring. They are node-based, so they run here
       # without Docker and gate the PR path.
       - name: Run invisible fabric security checks
-        run: npm run security:invisible-fabric
+        run: bun run security:invisible-fabric
       - name: Upload Checkov SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         if: always() && inputs.skip_sarif_upload != true && hashFiles('security-reports/checkov-report.sarif') != ''
@@ -321,31 +314,30 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       # --ignore-scripts keeps the Electron binary from being downloaded: this
       # job only needs the JavaScript dependencies the gates import, and the
       # root install-script packages are gated separately below.
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Verify action and scanner image pins
-        run: npm run security:supply-chain-pins
+        run: bun run security:supply-chain-pins
       - name: Verify code scanning SARIF contract
-        run: npm run security:sarif-contract
+        run: bun run security:sarif-contract
       - name: Verify lifecycle-script allowlist covers every install-script package
-        run: npm run security:install-scripts
+        run: bun run security:install-scripts
       - name: Verify lockfile resolutions are the official npm registry
-        run: npm run security:lockfile-registry
+        run: bun run security:lockfile-registry
       - name: Enforce release cooldown on changed lockfile versions
-        run: npm run security:lockfile-freshness
+        run: bun run security:lockfile-freshness
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
       - name: Enforce least-privilege GITHUB_TOKEN permissions
-        run: npm run security:workflow-token-permissions
+        run: bun run security:workflow-token-permissions
 
   sbom:
     name: SBOM
@@ -406,13 +398,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Resolve ZAP target
         id: zap-target
         shell: bash
@@ -425,7 +416,7 @@ jobs:
           STAGING_SSM_PREFIX: ${{ vars.STAGING_SSM_PREFIX || '' }}
         run: |
           if [ -n "$STAGING_URL" ]; then
-            npm run smoke:preflight
+            bun run smoke:preflight
             echo "target=$STAGING_URL" >> "$GITHUB_OUTPUT"
             echo "mode=external-staging" >> "$GITHUB_OUTPUT"
           else
@@ -434,15 +425,15 @@ jobs:
           fi
       - name: Install frontend dependencies
         if: steps.zap-target.outputs.mode == 'local-preview'
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
       - name: Build local frontend preview
         if: steps.zap-target.outputs.mode == 'local-preview'
-        run: npm --prefix app run build
+        run: bun run --cwd app build
       - name: Start local frontend preview
         if: steps.zap-target.outputs.mode == 'local-preview'
         shell: bash
         run: |
-          npm --prefix app run preview -- --host 0.0.0.0 --port 4173 > "$RUNNER_TEMP/aura-vite-preview.log" 2>&1 &
+          bun run --cwd app preview -- --host 0.0.0.0 --port 4173 > "$RUNNER_TEMP/aura-vite-preview.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/aura-vite-preview.pid"
           for attempt in {1..30}; do
             if curl -fsS "http://127.0.0.1:4173" > /dev/null; then
@@ -453,7 +444,7 @@ jobs:
           cat "$RUNNER_TEMP/aura-vite-preview.log"
           exit 1
       - name: Run ZAP baseline against staging
-        run: npm run security:zap -- "${ZAP_TARGET}"
+        run: bun run security:zap -- "${ZAP_TARGET}"
         env:
           ZAP_TARGET: ${{ steps.zap-target.outputs.target }}
           SMOKE_TARGET_ENV: ${{ env.STAGING_URL != '' && 'staging' || 'local' }}
@@ -482,37 +473,36 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
       - name: Run auth, authorization, upload, webhook, rate-limit, header, and logging tests
         run: |
-          npm run security:auth
-          npm run security:access-control
-          npm run security:tokens
-          npm run security:rate-limit
-          npm run security:cors-csrf
-          npm run security:admin
-          npm run security:routes:coverage:strict
-          npm run security:pqc:proof:strict
-          npm run security:pqc:scorecard:strict
-          npm run security:pqc:provider-register
-          npm run security:pqc:real-target
-          npm run traffic:fortress:test
-          npm run security:traffic:matrix:strict
-          npm run security:traffic:rate-limits:strict
-          npm run security:traffic:proof:strict
-          npm run security:maturity:strict
-          npm run security:webhooks
-          npm run security:headers
-          npm run security:logging
-          npm run security:malware-runtime
+          bun run security:auth
+          bun run security:access-control
+          bun run security:tokens
+          bun run security:rate-limit
+          bun run security:cors-csrf
+          bun run security:admin
+          bun run security:routes:coverage:strict
+          bun run security:pqc:proof:strict
+          bun run security:pqc:scorecard:strict
+          bun run security:pqc:provider-register
+          bun run security:pqc:real-target
+          bun run traffic:fortress:test
+          bun run security:traffic:matrix:strict
+          bun run security:traffic:rate-limits:strict
+          bun run security:traffic:proof:strict
+          bun run security:maturity:strict
+          bun run security:webhooks
+          bun run security:headers
+          bun run security:logging
+          bun run security:malware-runtime
       - name: Upload PQC and traffic fortress reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
@@ -545,14 +535,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Run Trivy image scan
-        run: npm run security:trivy:image
+        run: bun run security:trivy:image
 
       - name: Upload Trivy image SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4

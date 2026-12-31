@@ -127,13 +127,13 @@ Our project contains two AI layers. The first layer is the AI E-commerce Assista
 Backend focused tests:
 
 ```powershell
-npm --prefix server test -- --runTestsByPath tests/recommendationRoutes.test.js
+bun run --cwd server test -- --runTestsByPath tests/recommendationRoutes.test.js
 ```
 
 Frontend build:
 
 ```powershell
-npm --prefix app run build
+bun run --cwd app build
 ```
 
 Manual smoke:

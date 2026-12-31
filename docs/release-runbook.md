@@ -22,9 +22,9 @@
 ## Staging Smoke
 
 ```sh
-npm run env:validate:staging
+bun run env:validate:staging
 curl --fail --show-error --silent "$STAGING_HEALTH_URL"
-npm run smoke:staging
+bun run smoke:staging
 ```
 
 Staging must never use production URLs or production secrets.

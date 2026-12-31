@@ -81,7 +81,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   resolve-last-known-good:
@@ -138,7 +137,7 @@ jobs:
             echo "No last-known-good pointer at ${PARAMETER_NAME}. Record one by running a successful deploy, or pass rollback_refs_json directly." >&2
             exit 1
           }
-          REFS_JSON="$(ROLLBACK_REFS_JSON="${PARAMETER_VALUE}" node <<'NODE'
+          REFS_JSON="$(ROLLBACK_REFS_JSON="${PARAMETER_VALUE}" bun - <<'NODE'
           const allowed = new Set(['backend', 'netlify', 'vercel-storefront', 'aws-frontend', 'render', 'cloudflare', 'github-pages', 'gateway']);
           let pointer;
           try {
@@ -357,7 +356,7 @@ jobs:
           }
 
           rollback_ref_for() {
-            ROLLBACK_REF_KEY="$1" ROLLBACK_REFS_JSON="${INPUT_ROLLBACK_REFS_JSON}" node <<'NODE'
+            ROLLBACK_REF_KEY="$1" ROLLBACK_REFS_JSON="${INPUT_ROLLBACK_REFS_JSON}" bun - <<'NODE'
           const allowed = new Set(['backend', 'netlify', 'vercel-storefront', 'aws-frontend', 'render', 'cloudflare', 'github-pages', 'gateway']);
           let refs;
           try {
@@ -496,7 +495,7 @@ jobs:
             'docs/aws-frontend-deployment.md' \
             'docs/ci-cd-secrets.md' \
             'package.json' \
-            'package-lock.json' \
+            'bun.lock' \
             '.github/workflows/ci.yml' \
             '.github/workflows/deploy-frontend-aws.yml' \
             '.github/workflows/rollback-frontend-aws.yml' \
@@ -519,7 +518,7 @@ jobs:
             'desktop/*' \
             'docs/ci-cd-secrets.md' \
             'package.json' \
-            'package-lock.json' \
+            'bun.lock' \
             '.github/workflows/ci.yml' \
             '.github/workflows/desktop-release.yml' \
             '.github/workflows/production-cicd.yml')"
@@ -529,7 +528,7 @@ jobs:
             'app/android/*' \
             'app/ios/*' \
             'app/package.json' \
-            'app/package-lock.json' \
+            'app/bun.lock' \
             'app/src/config/firebase.js' \
             'app/src/context/AuthContext.jsx' \
             'app/src/context/NotificationContext.jsx' \
@@ -726,11 +725,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Verify same-SHA gate evidence
         id: evidence
         env:
@@ -738,7 +736,7 @@ jobs:
           GATE_SHA: ${{ github.sha }}
           DISPATCH_STAGING_ACK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.staging_off_acknowledged == 'true' && 'true' || 'false' }}
           STAGING_INFRA_PAUSED: ${{ vars.STAGING_INFRA_PAUSED }}
-        run: node scripts/github/verify-production-gate-evidence.mjs
+        run: bun scripts/github/verify-production-gate-evidence.mjs
 
   quality-gates:
     name: Quality gates
@@ -765,11 +763,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Basic secret pattern scan
         run: |
           set -euo pipefail
@@ -799,67 +796,19 @@ jobs:
       # and the canonical dependency audit (high severity, all manifests,
       # including dev dependencies) so both production paths enforce one bar.
       - name: Run canonical secret scan
-        run: npm run security:secrets
+        run: bun run security:secrets
 
-      - name: NPM production dependency audit
-        run: npm run security:deps
+      - name: Bun production dependency audit
+        run: bun run security:deps
 
-      - name: Generate npm SBOMs
+      - name: Generate Bun SBOMs
         run: |
           set -euo pipefail
+          bun run sbom:generate
           mkdir -p sbom
-
-          sbom_npm_dir() {
-            local dir="$1"
-            local name="$2"
-
-            if [ -f "${dir}/package-lock.json" ]; then
-              echo "Generating SBOM for ${dir}"
-              (
-                cd "${dir}"
-                if ! npm sbom --package-lock-only --legacy-peer-deps --omit=dev --sbom-format cyclonedx > "${GITHUB_WORKSPACE}/sbom/${name}.cdx.json"; then
-                  echo "npm sbom failed for ${dir}; generating a package-lock fallback SBOM."
-                  SBOM_NAME="${name}" node <<'EOF' > "${GITHUB_WORKSPACE}/sbom/${name}.cdx.json"
-          const fs = require('fs');
-
-          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
-          const components = Object.entries(lock.packages || {})
-            .filter(([packagePath, pkg]) => packagePath && pkg && pkg.dev !== true)
-            .map(([packagePath, pkg]) => {
-              const fallbackName = packagePath.split('node_modules/').pop() || packagePath;
-              return {
-                type: 'library',
-                name: pkg.name || fallbackName,
-                version: pkg.version || '0.0.0',
-              };
-            });
-
-          process.stdout.write(JSON.stringify({
-            bomFormat: 'CycloneDX',
-            specVersion: '1.5',
-            version: 1,
-            metadata: {
-              timestamp: new Date().toISOString(),
-              component: {
-                type: 'application',
-                name: lock.name || process.env.SBOM_NAME || 'workspace',
-                version: lock.version || '0.0.0',
-              },
-            },
-            components,
-          }, null, 2));
-          EOF
-                fi
-              )
-            else
-              echo "No package-lock.json in ${dir}; skipping SBOM for this workspace."
-            fi
-          }
-
-          sbom_npm_dir "." "root"
-          sbom_npm_dir "app" "app"
-          sbom_npm_dir "gateway" "gateway"
-          sbom_npm_dir "server" "server"
+          cp security-reports/sbom-root.json sbom/root.cdx.json
+          cp security-reports/sbom-app.json sbom/app.cdx.json
+          cp security-reports/sbom-server.json sbom/server.cdx.json
 
       - name: Upload SBOMs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1029,6 +978,10 @@ jobs:
       contents: read
 
     steps:
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
       - name: Create manifest
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -1055,7 +1008,7 @@ jobs:
           SIGNING_ENABLED: ${{ needs.plan.outputs.signing_enabled }}
           STORE_PUBLISH_ENABLED: ${{ needs.plan.outputs.store_publish_enabled }}
         run: |
-          node <<'EOF'
+          bun - <<'EOF'
           const fs = require('fs');
 
           const bool = (name) => process.env[name] === 'true';
@@ -1401,11 +1354,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-
+          bun-version-file: .bun-version
       - name: Preflight production smoke target
         env:
           SMOKE_TARGET_ENV: production
@@ -1414,7 +1366,7 @@ jobs:
           PROD_BASE_URL: ${{ vars.AWS_FRONTEND_PUBLIC_URL || vars.GATEWAY_PRODUCTION_URL || '' }}
           PROD_API_BASE_URL: ${{ vars.AURA_BACKEND_ORIGIN || vars.AWS_BACKEND_BASE_URL || '' }}
           PROD_SSM_PREFIX: /aura/prod
-        run: node scripts/smoke-preflight.mjs
+        run: bun scripts/smoke-preflight.mjs
 
       - name: Run production smoke checks
         env:
@@ -1477,7 +1429,7 @@ jobs:
             echo "Running production login-flow smoke against ${DEEP_SMOKE_FRONTEND_URL}"
             PROD_FRONTEND_URL="${DEEP_SMOKE_FRONTEND_URL}" \
             PROD_BACKEND_ORIGIN="${AURA_BACKEND_ORIGIN}" \
-              node scripts/smoke-production-login.mjs
+              bun scripts/smoke-production-login.mjs
           fi
 
           # Catalog read probe: prove the deployed backend still serves real
@@ -1510,7 +1462,7 @@ jobs:
           EXPECTED_BACKEND_ORIGIN: ${{ vars.AURA_BACKEND_ORIGIN || vars.AWS_BACKEND_BASE_URL || '' }}
           LANE_URLS: |
             cloudfront=${{ needs.deploy-frontend-aws.outputs.site_url || vars.AWS_FRONTEND_PUBLIC_URL || '' }}
-        run: node scripts/smoke/assert-served-security-headers.mjs
+        run: bun scripts/smoke/assert-served-security-headers.mjs
 
   record-last-known-good:
     name: Record last-known-good rollback pointer
@@ -1533,6 +1485,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Build last-known-good pointer
         env:
           BACKEND_ROLLBACK_REF: ${{ needs.deploy-backend.outputs.backend_rollback_ref }}
@@ -1547,7 +1503,7 @@ jobs:
             "gateway": "${GATEWAY_ROLLBACK_REF}"
           }
           JSON
-          )" node <<'NODE'
+          )" bun - <<'NODE'
           const refs = JSON.parse(process.env.ROLLBACK_REFS_JSON);
           const cleaned = {};
           for (const [key, value] of Object.entries(refs)) {
@@ -1567,7 +1523,7 @@ jobs:
           NODE
           )"
           printf '%s' "${REFS_JSON}" > "${RUNNER_TEMP}/last-known-good.json"
-          node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log("last-known-good refs:", Object.keys(p.refs).join(", "));' "${RUNNER_TEMP}/last-known-good.json"
+          bun -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log("last-known-good refs:", Object.keys(p.refs).join(", "));' "${RUNNER_TEMP}/last-known-good.json"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6

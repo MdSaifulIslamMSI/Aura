@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const repoRoot = process.cwd();
@@ -33,28 +33,18 @@ const categories = [
   { name: 'deps', args: ['run', 'security:deps'] },
 ];
 
-const resolveNpmInvocation = () => {
-  if (process.platform !== 'win32') {
-    return { command: 'npm', argsPrefix: [], display: 'npm' };
+const resolveBunInvocation = () => {
+  if (process.versions?.bun) {
+    return { command: process.execPath, argsPrefix: [], display: 'bun' };
   }
-
-  const bundledNpmCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-  const npmCli = [process.env.npm_execpath, bundledNpmCli]
-    .filter(Boolean)
-    .find((candidate) => existsSync(candidate));
-
-  if (!npmCli) {
-    throw new Error('Unable to locate npm-cli.js for shell-free npm execution on Windows');
-  }
-
   return {
-    command: process.execPath,
-    argsPrefix: [npmCli],
-    display: 'npm',
+    command: process.platform === 'win32' ? 'bun.exe' : 'bun',
+    argsPrefix: [],
+    display: 'bun',
   };
 };
 
-const npmInvocation = resolveNpmInvocation();
+const bunInvocation = resolveBunInvocation();
 
 const parseJestTestCount = (output = '') => {
   const matches = [...String(output || '').matchAll(/Tests:\s+(?:(\d+)\s+failed,\s+)?(?:(\d+)\s+skipped,\s+)?(?:(\d+)\s+passed,\s+)?(\d+)\s+total/g)];
@@ -65,10 +55,10 @@ const results = [];
 let totalTests = 0;
 
 for (const { name, args } of categories) {
-  const command = `${npmInvocation.display} ${args.join(' ')}`;
+  const command = `${bunInvocation.display} ${args.join(' ')}`;
   const startedAt = Date.now();
   console.log(`\n[security] ${name}: ${command}`);
-  const result = spawnSync(npmInvocation.command, [...npmInvocation.argsPrefix, ...args], {
+  const result = spawnSync(bunInvocation.command, [...bunInvocation.argsPrefix, ...args], {
     cwd: repoRoot,
     encoding: 'utf8',
     env: {
@@ -104,7 +94,7 @@ const report = {
 
 writeFileSync(path.join(reportsDir, 'security-results.json'), `${JSON.stringify(report, null, 2)}\n`);
 
-const reportRun = spawnSync(npmInvocation.command, [...npmInvocation.argsPrefix, 'run', 'security:report'], {
+const reportRun = spawnSync(bunInvocation.command, [...bunInvocation.argsPrefix, 'run', 'security:report'], {
   cwd: repoRoot,
   encoding: 'utf8',
 });

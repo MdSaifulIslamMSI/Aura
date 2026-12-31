@@ -42,7 +42,7 @@ describe('elastic auth matrix architecture', () => {
         ]);
         expect(result.riskLevel).toBe('CRITICAL');
         expect(result.autoExpandLevel).toBe('level_4_critical');
-        expect(result.recommendedCommand).toBe('npm run test:auth:critical');
+        expect(result.recommendedCommand).toBe('bun run test:auth:critical');
     });
 
     test('risk classifier selects payment security expansion for checkout auth boundaries', () => {

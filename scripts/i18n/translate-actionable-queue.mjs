@@ -107,9 +107,9 @@ const args = parseArgs(process.argv.slice(2));
 const printUsage = () => {
     console.log([
         'Usage:',
-        '  npm run i18n:translate:repair -- --provider=ollama --locale=es --limit=25 --output=artifacts/i18n/es-candidates.jsonl',
-        '  npm run i18n:translate:repair -- --provider=libretranslate --locale=fr --limit=25 --output=artifacts/i18n/fr-candidates.jsonl',
-        '  npm run i18n:translate:repair -- --provider=file --input=artifacts/i18n/candidates.jsonl --output=artifacts/i18n/validated.jsonl [--apply]',
+        '  bun run i18n:translate:repair -- --provider=ollama --locale=es --limit=25 --output=artifacts/i18n/es-candidates.jsonl',
+        '  bun run i18n:translate:repair -- --provider=libretranslate --locale=fr --limit=25 --output=artifacts/i18n/fr-candidates.jsonl',
+        '  bun run i18n:translate:repair -- --provider=file --input=artifacts/i18n/candidates.jsonl --output=artifacts/i18n/validated.jsonl [--apply]',
         '',
         'Providers:',
         '  file            Validate JSON/JSONL candidate translations from NLLB, IndicTrans2, Argos, or other offline tools.',
@@ -122,7 +122,7 @@ const printUsage = () => {
         '  Native-script locales must contain expected script letters unless the message has no letters to translate.',
         '',
         'Final certification:',
-        '  Run npm run i18n:language-quality:final to fail while any locale still has actionable repair or native-signoff debt.',
+        '  Run bun run i18n:language-quality:final to fail while any locale still has actionable repair or native-signoff debt.',
     ].join('\n'));
 };
 

@@ -77,13 +77,13 @@ Auxiliary hashes (`hmacSecurityValue`, used for Redis rate-limit keys and audit 
 Audit first:
 
 ```powershell
-npm --prefix server run migrate:admin-security-v2
+bun run --cwd server migrate:admin-security-v2
 ```
 
 After current backup and restore-test evidence is approved:
 
 ```powershell
-npm --prefix server run migrate:admin-security-v2 -- --execute --approved-by=<operator> --ticket=<change-ticket>
+bun run --cwd server migrate:admin-security-v2 -- --execute --approved-by=<operator> --ticket=<change-ticket>
 ```
 
 The migration is additive: it initializes missing `adminSecurityVersion` values to `0` and creates indexes for grants and audit events. Rollback leaves these fields and collections in place because older code ignores them.
@@ -97,7 +97,7 @@ Recovery grant transport uses the shared application-layer PQC runtime (`server/
 Generate a dedicated hybrid KEM key pair per operator/escrow location:
 
 ```sh
-npm run security:pqc:keygen -- --type hybrid-kem --compact \
+bun run security:pqc:keygen -- --type hybrid-kem --compact \
   --out ./secrets/admin-recovery-grant-kem.json \
   --public-out ./config/public/admin-recovery-grant-kem.pub.json
 ```
@@ -105,7 +105,7 @@ npm run security:pqc:keygen -- --type hybrid-kem --compact \
 Store the private record in an SSM SecureString, owner-only (`0600`) offline storage, or a KMS-wrapped envelope. A KMS-wrapped envelope uses a customer-managed symmetric AWS KMS key (a KMS key backed by a custom key store/CloudHSM uses the same Encrypt/Decrypt API):
 
 ```sh
-npm run security:pqc:keygen -- --type hybrid-kem --compact \
+bun run security:pqc:keygen -- --type hybrid-kem --compact \
   --kms-key-id alias/aura-prod-pqc-operator \
   --out ./secrets/admin-recovery-grant-kem.kms.json \
   --public-out ./config/public/admin-recovery-grant-kem.pub.json
@@ -122,7 +122,7 @@ Distribute only the public record to the issuance shell (`file:`, `ssm:`, `env:`
 Run this only from an approved production operator shell after confirming the subject's immutable user ID or auth UID. The command preflights admin security configuration, native ML-KEM capability, and the recipient public key before touching the database. It prints a redacted summary to stderr and asks for `ISSUE`; non-interactive use also requires `--confirm ISSUE`.
 
 ```powershell
-npm --prefix server run admin:recovery:create -- --user-id <mongo-user-id> --method passkey --expires-in 10m --reason lost_admin_factor --ticket <change-ticket> --operator <operator-id> --kem-public-key file:C:\path\to\admin-recovery-grant-kem.pub.json
+bun run --cwd server admin:recovery:create -- --user-id <mongo-user-id> --method passkey --expires-in 10m --reason lost_admin_factor --ticket <change-ticket> --operator <operator-id> --kem-public-key file:C:\path\to\admin-recovery-grant-kem.pub.json
 ```
 
 When two-person recovery is enabled, add `--second-operator <distinct-operator-id>`. Standard output contains only the single-line `pqc1` envelope. MongoDB never stores the envelope or token; it stores only the versioned hashes, 48-byte-token hash, and envelope metadata (`envelopeVersion`, `envelopeAlgorithm`, `envelopeKeyId`). If sealing, metadata storage, or the issuance audit fails, the command revokes the newly created grant and exits nonzero without printing any token or envelope.
@@ -134,7 +134,7 @@ The sealed payload is versioned (`version: 1`, `kind: "aura.admin-recovery-grant
 The operator holding the private key decrypts the envelope on an approved operator shell:
 
 ```powershell
-npm --prefix server run admin:recovery:decrypt -- --envelope-file C:\path\to\grant.pqc --kem-private-key file:C:\path\to\admin-recovery-grant-kem.json
+bun run --cwd server admin:recovery:decrypt -- --envelope-file C:\path\to\grant.pqc --kem-private-key file:C:\path\to\admin-recovery-grant-kem.json
 ```
 
 The envelope may also be piped on stdin, and the key reference may come from `ADMIN_RECOVERY_GRANT_KEM_PRIVATE_KEY_REF` instead of `--kem-private-key`. For KMS custody, pass the wrapped envelope reference directly, for example `--kem-private-key kms:ssm:/aura/prod-pqc/admin-recovery-grant-kem` or `--kem-private-key kms:file:/path/to/admin-recovery-grant-kem.kms.json`; KMS decrypts it in memory and no plaintext key file is written. Metadata is written as JSON to stderr; only the decoded token is written to stdout. Never paste the token or envelope into tickets, logs, chat, shell history, or CI output. Decryption fails on a wrong key/keyId, tampered ciphertext or tag, truncated or malformed envelopes, non-`pqc1` prefixes, downgraded payload versions, denied KMS decryption, or missing ML-KEM support.
@@ -156,7 +156,7 @@ Re-evaluate when hybrid TLS is universal across supported edges/browsers or when
 AWS staging is currently off, so a production drill cannot depend on a live staging environment. The local/offline drill is the required rehearsal that can run from a developer or operator workstation:
 
 ```sh
-npm --prefix server run admin:recovery:drill
+bun run --cwd server admin:recovery:drill
 ```
 
 The command requires Node.js with native ML-KEM support and uses `mongodb-memory-server` (caching its binary on first run) without cloud calls. It generates ephemeral hybrid KEM keys in a private temporary directory, creates a dedicated drill admin in an isolated in-memory MongoDB instance, issues a sealed envelope through the real CLI, decrypts it with the matching and wrong keys, rejects tampered envelopes, and exercises cross-user, exchange-once, session-binding, replay, authority-lookup, exactly-once reserve, and consume/clear-authority transitions. It uses an ephemeral strong hash secret and v2-only writes; it never touches production data, cloud credentials, or real operator key material.
@@ -195,14 +195,14 @@ Use the dated [staging preflight and evidence checklist](./admin-security-stagin
 1. Run focused backend tests for configuration, states, grants, PQC grant envelopes/CLI, admin route coverage, and passkey enrollment policy:
 
    ```sh
-   npm --prefix server test -- --runTestsByPath tests/adminRecoveryGrant.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/pqcPrimitives.test.js tests/adminSecurityConfig.test.js tests/envContractScripts.test.js --runInBand --forceExit
-   npm --prefix server run admin:recovery:drill
-   npm run security:crypto:formats
-   npm run security:pqc:policy
+   bun run --cwd server test -- --runTestsByPath tests/adminRecoveryGrant.test.js tests/adminRecoveryGrantPqc.test.js tests/adminRecoveryGrantDrill.test.js tests/pqcPrimitives.test.js tests/adminSecurityConfig.test.js tests/envContractScripts.test.js --runInBand --forceExit
+   bun run --cwd server admin:recovery:drill
+   bun run security:crypto:formats
+   bun run security:pqc:policy
    ```
 
 2. Run frontend checkpoint tests and the production frontend build.
-3. Run `npm --prefix server run migrate:admin-security-v2` in audit mode against staging when staging is available.
+3. Run `bun run --cwd server migrate:admin-security-v2` in audit mode against staging when staging is available.
 4. When staging is available, apply the additive staging migration, then verify grant expiry, replay, cross-user, cross-session, cancellation, and concurrent-consumption behavior. When staging is off, the local drill is mandatory rehearsal evidence and any production drill requires the explicit approval in the runbook above.
 5. Verify Redis outage causes `503`, not memory fallback, on recovery endpoints.
 6. Verify a recovery authority receives `403` on an ordinary admin route.
@@ -219,7 +219,7 @@ Production activation is a hard **NO-GO** until every item is evidenced:
 - Redis is healthy and `AUTH_SESSION_ALLOW_MEMORY_FALLBACK=false`.
 - Additive migration audit and apply evidence are retained.
 - Local drill report is passing; if staging is off, the security owner explicitly accepted the local drill plus mocked-KMS unit tests as compensating rehearsal evidence. The live production browser drill passed on 2026-12-28, cleanup was verified, and its non-secret report and change record are retained.
-- CloudFront legacy TLS is remediated and a fresh `npm run security:tls:posture` passes without weakening `minExpected` or removing the CloudFront probe target. **Open — production remains NO-GO.**
+- CloudFront legacy TLS is remediated and a fresh `bun run security:tls:posture` passes without weakening `minExpected` or removing the CloudFront probe target. **Open — production remains NO-GO.**
 - At least two independent owner/admin accounts have working approved factors.
 - A backup admin method is tested without using recovery authority as admin access.
 - Operator recovery-grant hybrid KEM key pair(s) are provisioned and recorded by `keyId`; KMS custody permissions are verified if `kms:` references are used; `ADMIN_SECURITY_HASH_PROFILE=v2` with `ADMIN_SECURITY_HASH_LEGACY_V1_READ=true` during the drain window is confirmed in Parameter Store.

@@ -95,7 +95,7 @@ ACCOUNT_PRIVACY_EXPORT_KMS_KEY_ID=alias/<key>
 These values are a legal and operational decision, not an engineering one. Do not set
 `ACCOUNT_PRIVACY_POLICY_APPROVED=true` until retention windows, the deletion grace
 period, and reactivation terms have been agreed and can be defended to a regulator.
-Verify activation with `npm --prefix server test -- --runTestsByPath
+Verify activation with `bun run --cwd server test -- --runTestsByPath
 tests/accountPrivacyFlags.test.js`.
 
 ## Remaining Work

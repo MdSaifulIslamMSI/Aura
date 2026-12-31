@@ -15,9 +15,9 @@ This is the operator runbook for turning the repo-owned login architecture work 
 ## Local Preflight
 
 ```powershell
-npm.cmd run security:login-live-readiness
-npm.cmd run security:login-next10
-npm.cmd run security:login-gates
+bun run security:login-live-readiness
+bun run security:login-next10
+bun run security:login-gates
 ```
 
 For a real staging activation, set the target context before the readiness check:
@@ -32,7 +32,7 @@ $env:AUTH_RISK_SIGNAL_SECRET = '<long-random-login-risk-signal-secret>'
 $env:PRIVILEGED_JIT_ACCESS_ENABLED = 'false'
 $env:VITE_FIREBASE_ENABLE_MICROSOFT_AUTH = 'true'
 $env:VITE_FIREBASE_ENABLE_APPLE_AUTH = 'true'
-npm.cmd run security:login-live-readiness -- --strict
+bun run security:login-live-readiness -- --strict
 ```
 
 ## AWS WAF Activation

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Fails when the OpenSSF Scorecard `Token-Permissions` model ported into
  * scripts/security/check-workflow-token-permissions.mjs no longer matches the
@@ -22,8 +22,8 @@
  * already runs the real Scorecard, so a drift is caught on the same cadence.
  *
  * Usage:
- *   node scripts/security/check-scorecard-model-drift.mjs
- *   node scripts/security/check-scorecard-model-drift.mjs --offline-dir <dir>
+ *   bun scripts/security/check-scorecard-model-drift.mjs
+ *   bun scripts/security/check-scorecard-model-drift.mjs --offline-dir <dir>
  *
  * `--offline-dir` reads the upstream sources from a directory instead of the
  * network. It never WRITES the fetched sources anywhere: a cache under the

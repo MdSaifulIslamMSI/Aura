@@ -3,8 +3,8 @@
 ## Validate The Contract
 
 ```sh
-npm run auth:env:validate
-npm run auth:smoke
+bun run auth:env:validate
+bun run auth:smoke
 ```
 
 The default example remains on `AUTH_PROVIDER=legacy`, so it validates without starting Keycloak.
@@ -24,8 +24,8 @@ docker compose -f infra/auth/docker-compose.yml --env-file <your-untracked-auth-
 6. Validate:
 
 ```sh
-npm run auth:env:validate -- --env-file <your-untracked-auth-env>
-npm run auth:smoke -- --env-file <your-untracked-auth-env> --live
+bun run auth:env:validate -- --env-file <your-untracked-auth-env>
+bun run auth:smoke -- --env-file <your-untracked-auth-env> --live
 ```
 
 ## Local Realm

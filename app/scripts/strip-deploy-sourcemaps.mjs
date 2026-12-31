@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Remove .map files from the build output.
 //
 // Sourcemaps are always emitted by the Vite build (see vite.config.js): the
@@ -24,7 +24,7 @@
 // this exists to protect.
 //
 // To keep maps in a local build for debugging, run:
-//   AURA_KEEP_SOURCEMAPS=true npm run build
+//   AURA_KEEP_SOURCEMAPS=true bun run build
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 

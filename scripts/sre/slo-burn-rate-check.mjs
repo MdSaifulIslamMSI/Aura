@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Pure, dependency-free SLO burn-rate calculator. No network calls.
 // Burn rate = (errors / total) / (1 - sloTarget).
 // Thresholds assume a 30-day SLO window (Google SRE multiwindow style):
@@ -10,8 +10,8 @@ const TICKET_THRESHOLD = 6;
 
 const usage = () => [
   'Usage:',
-  '  node scripts/sre/slo-burn-rate-check.mjs --window <label> --errors <n> --total <m> --slo-target <0..1>',
-  '  node scripts/sre/slo-burn-rate-check.mjs --self-test',
+  '  bun scripts/sre/slo-burn-rate-check.mjs --window <label> --errors <n> --total <m> --slo-target <0..1>',
+  '  bun scripts/sre/slo-burn-rate-check.mjs --self-test',
   '',
   'Prints a JSON verdict {window, sloTarget, errors, total, errorRatio, budgetRatio, burnRate, verdict}.',
   'Exit codes: 0 ok (burn < 6), 1 ticket (6 <= burn < 14.4), 2 page (burn >= 14.4).',

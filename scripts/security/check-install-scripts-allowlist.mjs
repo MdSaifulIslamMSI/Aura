@@ -1,16 +1,16 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Lifecycle-script allowlist gate.
 //
-// npm's native `allowScripts` package.json field (warning in npm 11, enforced
-// by default in npm 12) controls which packages may run preinstall/install/
-// postinstall scripts. This repo runs `npm ci` in CI with secrets present
-// (GITHUB_TOKEN, AWS deploy credentials), so a poisoned transitive lifecycle
-// script is the exfiltration vector behind the 2025-2026 npm worm waves —
-// npm 11 only WARNS about uncovered scripts, which is not enforcement.
+// Bun blocks package lifecycle scripts unless the package is listed in the
+// workspace's package.json `trustedDependencies`. This repo runs
+// `bun install --frozen-lockfile` in CI with secrets present (GITHUB_TOKEN,
+// AWS deploy credentials), so the gate fails when a lockfile contains an
+// install-script package that is not trusted — or when a trusted entry has gone
+// stale and no longer matches an install-script package.
 //
 // Implementation lives in the open-source package @aurasec/supply-chain-gates
 // (packages/supply-chain-gates) — this wrapper pins this repo's three-workspace
-// layout onto it, so CI and the npm package execute the same code.
+// layout onto it, so CI and the published package execute the same code.
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,9 +19,9 @@ import { checkAllowScripts } from '../../packages/supply-chain-gates/lib/allow-s
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const WORKSPACES = [
-    { name: 'root', lockfile: 'package-lock.json', packageJson: 'package.json' },
-    { name: 'app', lockfile: 'app/package-lock.json', packageJson: 'app/package.json' },
-    { name: 'server', lockfile: 'server/package-lock.json', packageJson: 'server/package.json' },
+    { name: 'root', lockfile: 'bun.lock', packageJson: 'package.json' },
+    { name: 'app', lockfile: 'app/bun.lock', packageJson: 'app/package.json' },
+    { name: 'server', lockfile: 'server/bun.lock', packageJson: 'server/package.json' },
 ];
 
 const result = checkAllowScripts({

@@ -7,7 +7,7 @@ Anything shipped to the browser is public. The frontend may use explicitly publi
 Run:
 
 ```sh
-npm run security:frontend-secrets
+bun run security:frontend-secrets
 ```
 
 The scanner checks `app/src`, `app/public`, `app/index.html`, Vite config, and `app/dist` when it exists. Findings are written to `reports/security/frontend-secretless-scan.json`. Values are masked in console output.

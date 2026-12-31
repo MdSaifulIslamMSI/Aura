@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const SID = 'DenyInsecureTransport';
 const POLICY_LIMIT = 20480;
-const USAGE = `Usage: node scripts/security/enforce-s3-https.mjs --region REGION [--profile PROFILE]
+const USAGE = `Usage: bun scripts/security/enforce-s3-https.mjs --region REGION [--profile PROFILE]
   --bucket NAME [--bucket NAME ...] [--expected-bucket-owner ACCOUNT_ID] [--dry-run | --apply]
   [--merge-policy FILE]
 Defaults to dry-run (AWS reads only). Apply requires an explicit expected owner,

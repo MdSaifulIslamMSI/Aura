@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
@@ -9,7 +9,7 @@
  * writes tuples through server/services/authorization/openFgaService.js, and
  * asserts the authorization decisions end to end. Deletes the store on exit.
  *
- * Usage: node scripts/security/openfga-verification.mjs [--api-url http://127.0.0.1:8080]
+ * Usage: bun scripts/security/openfga-verification.mjs [--api-url http://127.0.0.1:8080]
  */
 
 import fs from 'node:fs';

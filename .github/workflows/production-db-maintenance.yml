@@ -135,6 +135,10 @@ jobs:
           test -n "${INSTANCE_ID}" && test "${INSTANCE_ID}" != "None" || { echo "No running EC2 instance matched ${AWS_INSTANCE_TAG_KEY}=${AWS_INSTANCE_TAG_VALUE}"; exit 1; }
           echo "instance_id=${INSTANCE_ID}" >> "$GITHUB_OUTPUT"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Run maintenance through SSM
         id: ssm
         env:
@@ -145,28 +149,28 @@ jobs:
           INJECT_CONTAINER_PATH=""
           case "${MAINTENANCE_ACTION}" in
             storage-report)
-              NODE_COMMAND="node scripts/audit_mongo_storage.js"
+              NODE_COMMAND="bun scripts/audit_mongo_storage.js"
               INJECT_SCRIPT_SOURCE="server/scripts/audit_mongo_storage.js"
               INJECT_CONTAINER_PATH="/app/scripts/audit_mongo_storage.js"
               ;;
             dry-run-status-check-retention)
-              NODE_COMMAND="node scripts/purge_status_checks.js --retention-days=${STATUS_CHECK_RETENTION_DAYS}"
+              NODE_COMMAND="bun scripts/purge_status_checks.js --retention-days=${STATUS_CHECK_RETENTION_DAYS}"
               INJECT_SCRIPT_SOURCE="server/scripts/purge_status_checks.js"
               INJECT_CONTAINER_PATH="/app/scripts/purge_status_checks.js"
               ;;
             execute-status-check-retention)
-              NODE_COMMAND="node scripts/purge_status_checks.js --execute --retention-days=${STATUS_CHECK_RETENTION_DAYS}"
+              NODE_COMMAND="bun scripts/purge_status_checks.js --execute --retention-days=${STATUS_CHECK_RETENTION_DAYS}"
               INJECT_SCRIPT_SOURCE="server/scripts/purge_status_checks.js"
               INJECT_CONTAINER_PATH="/app/scripts/purge_status_checks.js"
               ;;
             dry-run-demo-catalog-purge)
-              NODE_COMMAND="node scripts/purge_demo_catalog.js"
+              NODE_COMMAND="bun scripts/purge_demo_catalog.js"
               ;;
             execute-demo-catalog-purge)
-              NODE_COMMAND="node scripts/purge_demo_catalog.js --execute"
+              NODE_COMMAND="bun scripts/purge_demo_catalog.js --execute"
               ;;
             run-migrations)
-              NODE_COMMAND="node scripts/run_migrations.js"
+              NODE_COMMAND="bun scripts/run_migrations.js"
               ;;
           esac
 
@@ -180,7 +184,7 @@ jobs:
           export INJECT_CONTAINER_PATH
           export COMPOSE_PREFIX
           export NODE_COMMAND
-          node <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
           const commands = ['set -euo pipefail'];
           const compose = process.env.COMPOSE_PREFIX;
 

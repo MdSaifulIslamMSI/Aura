@@ -35,13 +35,13 @@ const duoActivation = hasFile('scripts/duo-activate.mjs')
   ? read('scripts/duo-activate.mjs')
   : '';
 
-addCheck('npm script security:duo exists',
+addCheck('Bun script security:duo exists',
   packageJson.scripts?.['security:duo']?.includes('scripts/security-duo-readiness.mjs'));
 addCheck('security runner includes Duo category',
   read('scripts/security-runner.mjs').includes("name: 'duo'")
     && read('scripts/security-runner.mjs').includes("args: ['run', 'security:duo']"));
 addCheck('CI runs Duo readiness through security:all',
-  ciWorkflow.includes('npm run security:all'));
+  ciWorkflow.includes('bun run security:all'));
 addCheck('Cisco Duo hardening doc exists',
   Boolean(duoDoc));
 addCheck('Cisco Duo hardening doc covers safe activation',
@@ -57,7 +57,7 @@ addCheck('Duo backend config parser exists',
 addCheck('Duo config parser is tested',
   includesAll(duoTests, ['Cisco Duo configuration flags', 'DUO_CLIENT_SECRET', 'Generic OIDC relying party', 'configured: true']));
 addCheck('Duo activation command performs official SDK health check',
-  packageJson.scripts?.['duo:activate'] === 'node scripts/duo-activate.mjs'
+  packageJson.scripts?.['duo:activate'] === 'bun scripts/duo-activate.mjs'
   && includesAll(duoActivation, ['@duosecurity/duo_universal', 'healthCheck', 'DUO_OIDC_ISSUER', 'DUO_CLIENT_SECRET']));
 addCheck('Duo secrets are in runtime secret contract',
   envExample.includes('DUO_CLIENT_SECRET')

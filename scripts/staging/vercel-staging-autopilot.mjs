@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -93,9 +93,9 @@ const writeBlocker = (summary, details = []) => {
     ...safeDetails.map((detail) => `- ${detail}`),
     '',
     'Required fix:',
-    '- Keep `npm run staging:deploy` on the Docker-hosted AWS staging frontend path while Vercel staging is blocked.',
+    '- Keep `bun run staging:deploy` on the Docker-hosted AWS staging frontend path while Vercel staging is blocked.',
     '- Provide a Vercel token or local CLI authentication that can inspect the project and write the required staging or branch-scoped Preview variables before creating Preview deployments.',
-    '- Re-run `npm run staging:vercel:autopilot` after credentials are corrected.',
+    '- Re-run `bun run staging:vercel:autopilot` after credentials are corrected.',
   ].join('\n');
   // This is a local blocker report; Vercel CLI/API output is reduced to enums above.
   fs.writeFileSync(blockerReportPath, `${body}\n`);
@@ -128,18 +128,11 @@ const run = (command, args, options = {}) => {
   };
 };
 
-const runNpx = (args, options = {}) => {
-  if (process.platform !== 'win32') return run('npx', args, options);
-  const npxCliPath = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
-  if (!fs.existsSync(npxCliPath)) {
-    return {
-      status: 1,
-      stdout: '',
-      stderr: `Unable to locate the trusted npm CLI entrypoint at ${npxCliPath}.`,
-    };
-  }
-  return run(process.execPath, [npxCliPath, ...args], options);
-};
+const bunCommand = process.versions.bun
+  ? process.execPath
+  : (process.platform === 'win32' ? 'bun.exe' : 'bun');
+
+const runBunx = (args, options = {}) => run(bunCommand, ['x', '--bun', ...args], options);
 
 const cliAuthArgs = () => [
   '--scope',
@@ -204,7 +197,7 @@ const cliApi = (endpoint, { method = 'GET', body } = {}) => {
   const args = ['vercel', 'api', endpoint, '-X', method, '--raw', ...cliAuthArgs()];
   if (body) args.push('--input', inputPath);
   try {
-    const result = runNpx(args);
+    const result = runBunx(args);
     if (result.status !== 0) {
       throw new Error(result.stderr || result.stdout || `vercel api ${endpoint} failed`);
     }
@@ -261,9 +254,9 @@ const tryCreateCustomEnvironment = async (project) => {
 
 const setVercelEnv = (key, value, environment, branch) => {
   const removeArgs = ['vercel', 'env', 'rm', key, environment, ...(branch ? [branch] : []), '--yes', ...cliAuthArgs()];
-  runNpx(removeArgs);
+  runBunx(removeArgs);
   const addArgs = ['vercel', 'env', 'add', key, environment, ...(branch ? [branch] : []), '--yes', ...cliAuthArgs()];
-  const result = runNpx(addArgs, { input: value });
+  const result = runBunx(addArgs, { input: value });
   if (result.status !== 0) {
     warnings.push(`Could not set Vercel env ${key} for ${environment}${branch ? `/${branch}` : ''}: exit ${safeStatusCode(result.status)}`);
     return false;
@@ -273,7 +266,8 @@ const setVercelEnv = (key, value, environment, branch) => {
 
 const renderStagingVercelConfig = (targetRoot) => {
   const config = {
-    buildCommand: 'npm run build --prefix app',
+    buildCommand: 'bun install --frozen-lockfile --cwd app && bun run --cwd app build',
+    bunVersion: '1.5.0',
     outputDirectory: 'app/dist',
     rewrites: buildHostedBackendRewrites(env.stagingApiBaseUrl),
     headers: buildFrontendSecurityHeaders(env.stagingApiBaseUrl),
@@ -297,7 +291,7 @@ const copyForDeploy = () => {
     fs.cpSync(source, path.join(target, relativePath), { recursive: true });
   };
 
-  for (const relativePath of ['package.json', 'package-lock.json', 'vercel.json']) {
+  for (const relativePath of ['package.json', 'bun.lock', 'bunfig.toml', '.bun-version', 'vercel.json']) {
     copyIfExists(relativePath);
   }
 
@@ -310,7 +304,9 @@ const copyForDeploy = () => {
     'app/index.html',
     'app/jsconfig.json',
     'app/package.json',
-    'app/package-lock.json',
+    'app/bun.lock',
+    'app/bunfig.toml',
+    'app/.bun-version',
     'app/postcss.config.js',
     'app/tailwind.config.js',
     'app/vercel.json',
@@ -349,7 +345,7 @@ const deployPreview = (cwd, target = 'preview') => {
     `AURA_BACKEND_ORIGIN=${env.stagingApiBaseUrl}`,
     ...cliAuthArgs(),
   ];
-  const result = runNpx(args, { cwd });
+  const result = runBunx(args, { cwd });
   if (result.status !== 0) {
     throw new Error(result.stderr || result.stdout || 'Vercel deploy failed');
   }
@@ -493,7 +489,7 @@ try {
   }
 
   if (env.stagingDomain) {
-    const domainResult = runNpx(['vercel', 'domains', 'inspect', env.stagingDomain, ...cliAuthArgs()]);
+    const domainResult = runBunx(['vercel', 'domains', 'inspect', env.stagingDomain, ...cliAuthArgs()]);
     if (domainResult.status === 0) {
       warnings.push(`Domain ${env.stagingDomain} exists, but automatic branch assignment is not supported by this autopilot yet.`);
     } else {

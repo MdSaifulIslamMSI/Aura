@@ -140,3 +140,6 @@ audit-err.*
 session-ses_*.md
 .playwright-cli/
 report-build/
+
+# Lean build artifacts
+verification/lean/.lake/

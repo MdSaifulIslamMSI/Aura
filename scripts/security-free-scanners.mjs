@@ -110,9 +110,9 @@ const prepareScannerSource = () => {
   // left the dependency surface unscanned for over four months. The prepared
   // source is now verified rather than assumed.
   const requiredManifests = [
-    'package-lock.json',
-    'app/package-lock.json',
-    'server/package-lock.json',
+    'bun.lock',
+    'app/bun.lock',
+    'server/bun.lock',
   ];
   const missingManifests = requiredManifests.filter(
     (relativePath) => !existsSync(path.join(scanRoot, relativePath))

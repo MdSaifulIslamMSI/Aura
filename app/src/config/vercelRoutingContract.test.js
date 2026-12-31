@@ -206,7 +206,7 @@ describe('vercel routing contract', () => {
     it('keeps the deploy workflow aligned to the shared hosted backend origin contract', async () => {
         const workflow = await readFile(deployWorkflowPath, 'utf8');
 
-        expect(workflow).toContain('node ./app/scripts/print_hosted_backend_origin.mjs');
+        expect(workflow).toContain('bun ./app/scripts/print_hosted_backend_origin.mjs');
         expect(workflow).not.toContain('AWS_BACKEND_BASE_URL: http');
         expect(workflow).not.toMatch(/^https:\/\/aura-msi-api-ca\.wittycliff-f743de69\.southeastasia\.azurecontainerapps\.io(?:[/?#]|$)/m);
     });

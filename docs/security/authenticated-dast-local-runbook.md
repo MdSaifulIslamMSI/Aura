@@ -5,7 +5,7 @@ Owner: security
 Last reviewed: 2026-10-11
 Review cadence: 180d
 
-How to run `npm run security:zap:auth` against a **fully local** stack (no staging,
+How to run `bun run security:zap:auth` against a **fully local** stack (no staging,
 no cloud writes). Verified step-by-step on Windows + Docker Desktop. Every gotcha
 below was hit during the first live run; they are not obvious from the code.
 
@@ -47,10 +47,10 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
 FIREBASE_PROJECT_ID=demo-aura \
 FIREBASE_SERVICE_ACCOUNT_FILE=" " \
 PAYMENT_PROVIDER=simulated OTP_SMS_ENABLED=false NODE_ENV=development \
-npm --prefix server start
+bun run --cwd server start
 
 # AURA authenticated bearer token is minted by the runner
-# (`npm run security:zap:auth`) using the same Firebase REST sign-in the
+# (`bun run security:zap:auth`) using the same Firebase REST sign-in the
 # storefront performs — no ZAP script engine involved, no SDK, host-side fetch
 # only. The plan then injects it via header-based session management.
 #   ZAP_AUTH_TARGET=http://host.docker.internal:5000 \
@@ -58,7 +58,7 @@ npm --prefix server start
 #   ZAP_AUTH_PASSWORD=<seeded password> \
 #   ZAP_AUTH_FIREBASE_API_KEY=<web api key> \
 #   ZAP_AUTH_FIREBASE_ORIGIN=https://identitytoolkit.googleapis.com \
-#   npm run security:zap:auth -- http://host.docker.internal:5000
+#   bun run security:zap:auth -- http://host.docker.internal:5000
 ```
 
 ## Why header-based sessions (not script authentication)

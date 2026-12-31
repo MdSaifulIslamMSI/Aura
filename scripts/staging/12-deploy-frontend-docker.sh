@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
 
-need_cmd npm
+need_cmd bun
 need_cmd tar
 need_env AWS_REGION
 ensure_state
@@ -35,7 +35,7 @@ if staging_admin_security_frontend_enabled; then
 fi
 firebase_web_config=""
 if staging_admin_security_requires_isolated_firebase; then
-  firebase_web_config="$(printf '%s' "$STAGING_FIREBASE_WEB_CONFIG" | node -e 'let input = ""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.stringify(JSON.parse(input))));')"
+  firebase_web_config="$(printf '%s' "$STAGING_FIREBASE_WEB_CONFIG" | bun -e 'let input = ""; process.stdin.on("data", (chunk) => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.stringify(JSON.parse(input))));')"
 fi
 if staging_admin_security_enabled && [ "${STAGING_FRONTEND_SKIP_BUILD:-false}" = "true" ]; then
   die "STAGING_FRONTEND_SKIP_BUILD=true is not allowed during admin security qualification"
@@ -53,11 +53,11 @@ else
     VITE_ADMIN_SECURITY_STATE_ENGINE_V2="$frontend_admin_security_v2" \
     VITE_FIREBASE_CONFIG="$firebase_web_config" \
     AURA_SKIP_FRONTEND_AUTH_ENV_VALIDATION=true \
-    npm run build
+    bun run build
   )
 fi
 
-node - "$(node_path "$REPO_ROOT/app/dist/index.html")" <<'NODE'
+bun - "$(node_path "$REPO_ROOT/app/dist/index.html")" <<'NODE'
 const fs = require('fs');
 const indexPath = process.argv[2];
 let html = fs.readFileSync(indexPath, 'utf8');
@@ -69,7 +69,7 @@ if (sanitized !== html) {
 }
 NODE
 
-node - "$(node_path "$REPO_ROOT/app/dist")" <<'NODE'
+bun - "$(node_path "$REPO_ROOT/app/dist")" <<'NODE'
 const fs = require('fs');
 const path = require('path');
 const dist = process.argv[2];

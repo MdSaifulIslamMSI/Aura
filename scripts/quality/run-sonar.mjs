@@ -29,7 +29,7 @@ if (dockerResult.status !== 0) {
     console.error(`${message} CI requires Sonar analysis.`);
     process.exit(1);
   }
-  console.log(`${message} Start Docker and rerun npm run quality:sonar.`);
+  console.log(`${message} Start Docker and rerun bun run quality:sonar.`);
   process.exit(0);
 }
 

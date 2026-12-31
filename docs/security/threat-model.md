@@ -13,7 +13,7 @@ multi-host release train. A threat model that does not describe the system's
 current surfaces cannot be used to decide whether a control is adequate, so the
 gap is closed here. The machine-checked control inventory
 (`config/security/control-inventory.json`, enforced by
-`npm run security:controls`) is the companion artifact: it records, for every
+`bun run security:controls`) is the companion artifact: it records, for every
 security control, whether it is enforced in production or staged with a dated
 justification, so a control cannot quietly ship dark.
 
@@ -83,7 +83,7 @@ justification, so a control cannot quietly ship dark.
 | NoSQL/SQL injection | Zod validation, Mongo sanitizer, parameterized queries where SQL exists | Validation error spikes | Patch route, add regression test | security tests and Semgrep |
 | XSS/session theft | React escaping, CSP, XSS sanitizer, secure cookies | CSP/report and auth anomaly logs | Revoke sessions, patch vector | headers/CSRF tests |
 | Admin abuse | Admin MFA/passkey/fresh login, policy middleware | Admin action logs and export alerts | Suspend admin session, access review | admin security tests, admin abuse playbook |
-| Dependency compromise | npm audit, OSV, Semgrep, Trivy, SBOM | CI gates and scanner artifacts | Patch/override, hotfix branch | security-gates workflow |
+| Dependency compromise | bun audit, OSV, Semgrep, Trivy, SBOM | CI gates and scanner artifacts | Patch/override, hotfix branch | security-gates workflow |
 | Secret leakage | `.gitignore`, Gitleaks, redaction tests | Secret scan failure and leak alerts | Rotate secret, revoke token, audit use | secret leak playbook |
 | Backup destruction/ransomware | Immutable encrypted backups, least privilege | Backup deletion/audit alerts | Restore drill, isolate credentials | ransomware restore playbook |
 | **Money-path logic abuse (refund/escrow)** | Take the goods and the money, or a discount without a purchase | Server-computed amounts, cumulative refund cap, refund lock, provider reconciliation, refund-driven cancellation and side-effect unwind | Refund-before-dispatch anomaly, refund velocity, duplicate-refund detection | `security:refs`, `orderCommandCenterIntegrity`, `escrowRefundHardening` |
@@ -145,7 +145,7 @@ justification, so a control cannot quietly ship dark.
 | AI prompt injection and assistant authority | R-024 | Prompt guard, chunk screening, closed tool registry, confirmation tokens |
 | CI OIDC trust boundary | R-025 | `ciOidcTrustBoundary` test, ref-scoped trust policy, PR-guarded AWS steps |
 | Release and update integrity | R-026 | Artifact signing, digest-pinned images, byte gate, provenance attestation |
-| Security control drift | R-027 | `config/security/control-inventory.json` + `npm run security:controls` |
+| Security control drift | R-027 | `config/security/control-inventory.json` + `bun run security:controls` |
 | Admin recovery grant transport and hash migration | R-028 | `adminRecoveryGrantPqc` suite, crypto-format registry, `security:pqc` |
 
 ## High-Risk Change Rule

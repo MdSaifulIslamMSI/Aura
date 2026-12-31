@@ -11,7 +11,7 @@ need_env STAGING_MONTHLY_BUDGET_USD
 ensure_state
 
 start_date="$(date -u +"%Y-%m-01")"
-end_date="$(date -u -d tomorrow +"%Y-%m-%d" 2>/dev/null || node -e 'const d = new Date(Date.now() + 86400000); process.stdout.write(d.toISOString().slice(0, 10));')"
+end_date="$(date -u -d tomorrow +"%Y-%m-%d" 2>/dev/null || bun -e 'const d = new Date(Date.now() + 86400000); process.stdout.write(d.toISOString().slice(0, 10));')"
 
 tag_status="$(aws_cli ce list-cost-allocation-tags \
   --region us-east-1 \
@@ -50,14 +50,14 @@ if ! aws_cli ce get-cost-and-usage \
   die "Cost watch failed. Grant Cost Explorer read permissions or set ALLOW_NO_COST_WATCH=true intentionally."
 fi
 
-amount="$(node -e '
+amount="$(bun -e '
 const fs = require("fs");
 const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const amount = data.ResultsByTime?.[0]?.Total?.UnblendedCost?.Amount || "0";
 process.stdout.write(Number(amount).toFixed(2));
 ' "$(node_path "$cost_output")")"
 
-node -e '
+bun -e '
 const amount = Number(process.argv[1]);
 const budget = Number(process.argv[2]);
 if (!Number.isFinite(amount) || !Number.isFinite(budget)) process.exit(2);

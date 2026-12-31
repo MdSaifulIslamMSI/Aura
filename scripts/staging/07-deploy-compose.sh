@@ -153,7 +153,7 @@ if staging_admin_security_requires_isolated_firebase; then
   require_contract_value FIREBASE_PROJECT_ID "$firebase_project_id" "$STAGING_FIREBASE_PROJECT_ID"
   require_contract_value STAGING_ALLOW_FIREBASE_ADMIN_STUB "$staging_allow_firebase_admin_stub" false
   [ -n "$firebase_service_account" ] || die "FIREBASE_SERVICE_ACCOUNT is required for backend and frontend staging qualification"
-  FIREBASE_SERVICE_ACCOUNT_VALUE="$firebase_service_account" node - "$firebase_project_id" <<'NODE'
+  FIREBASE_SERVICE_ACCOUNT_VALUE="$firebase_service_account" bun - "$firebase_project_id" <<'NODE'
 const projectId = process.argv[2];
 let serviceAccount;
 try {

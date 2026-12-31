@@ -3,9 +3,9 @@
 Local checks:
 
 ```sh
-npm run payment:env:validate
-npm run payment:test
-npm run payment:smoke
+bun run payment:env:validate
+bun run payment:test
+bun run payment:smoke
 docker compose -f docker-compose.payment.yml config
 ```
 

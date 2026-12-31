@@ -3,9 +3,9 @@
  * dependency without the global tests/setup.js bootstrap (which requires a
  * live database). Usage:
  *
- *   node node_modules/jest/bin/jest.js --config jest.unit.config.js
+ *   bun run --cwd server test -- --config jest.unit.config.js
  *
- * Intentionally NOT wired into `npm test` — the default config remains the
+ * Intentionally NOT wired into `bun run --cwd server test` — the default config remains the
  * repository contract.
  */
 module.exports = {

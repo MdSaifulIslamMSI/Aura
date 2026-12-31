@@ -89,7 +89,7 @@ const evaluateResourceAuthorization = ({
         });
     }
 
-    const adminOverride = Boolean(allowAdmin && actor.isAdmin === true);
+    const adminOverride = Boolean(allowAdmin && hasRole(actor, 'admin'));
     if (adminOverride) {
         return buildAuthorizationDecision({
             allowed: true,

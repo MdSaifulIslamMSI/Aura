@@ -21,7 +21,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   quality-shard:
@@ -38,11 +37,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       # run-test-tier is dependency-free, so the shards skip the root install
       # entirely; jest itself comes from the cached backend node_modules.
       - name: Cache backend dependencies
@@ -50,16 +48,16 @@ jobs:
         id: server-nm
         with:
           path: server/node_modules
-          key: nm-server-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+          key: nm-server-${{ runner.os }}-${{ hashFiles('server/bun.lock') }}
 
       - name: Install backend dependencies
         if: steps.server-nm.outputs.cache-hit != 'true'
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       # Same deterministic serialized execution as the release gates; the
       # shard split restores the wall-clock time that serialization cost.
       - name: Run sharded server suites and generate LCOV coverage
-        run: node scripts/run-test-tier.cjs server regression --shard=${{ matrix.shard }}/3 --runInBand --forceExit --coverage
+        run: bun scripts/run-test-tier.cjs server regression --shard=${{ matrix.shard }}/3 --runInBand --forceExit --coverage
 
       - name: Upload server shard coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -79,36 +77,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Run blocking ESLint rules
-        run: npm run quality:lint
+        run: bun run quality:lint
 
       - name: Report TypeScript compiler readiness
-        run: npm run quality:typecheck
+        run: bun run quality:typecheck
 
       - name: Run frontend suites and generate LCOV coverage
-        run: npm --prefix app run test:coverage
+        run: bun run --cwd app test:coverage
 
       - name: Build frontend bundle
         working-directory: app
-        run: npx vite build
+        run: bunx --bun vite build
 
       - name: Check admin chunk isolation from the public shell
-        run: npm run security:admin-chunk-isolation
+        run: bun run security:admin-chunk-isolation
 
       - name: Upload frontend coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -127,11 +120,10 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Download server shard coverage
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -148,7 +140,7 @@ jobs:
       - name: Merge shard coverage into the canonical LCOV files
         run: |
           mkdir -p server/coverage
-          npx --yes lcov-result-merger@6.0.0 "coverage-shards/server-coverage-shard-*/lcov.info" server/coverage/lcov.info
+          bunx --bun lcov-result-merger@6.0.0 "coverage-shards/server-coverage-shard-*/lcov.info" server/coverage/lcov.info
           wc -l server/coverage/lcov.info app/coverage/lcov.info
 
       - name: Upload coverage
@@ -173,7 +165,7 @@ jobs:
             echo "DATADOG_API_KEY not configured; skipping Datadog upload."
             exit 0
           fi
-          npx --yes @datadog/datadog-ci@5.17.0 coverage upload app/coverage/lcov.info server/coverage/lcov.info
+          bunx --bun @datadog/datadog-ci@5.17.0 coverage upload app/coverage/lcov.info server/coverage/lcov.info
 
   repo-hygiene:
     name: Repo hygiene
@@ -187,36 +179,34 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Record Knip dead-code baseline
-        run: npm run quality:deadcode
+        run: bun run quality:deadcode
 
       - name: Validate GitHub Actions workflows
-        run: npm run quality:actions
+        run: bun run quality:actions
       - name: Check CSP drift across the five policy copies
-        run: npm run security:csp-drift
+        run: bun run security:csp-drift
       - name: Check generated routing configs are in sync
-        run: npm run vercel:routing:check
+        run: bun run vercel:routing:check
 
       - name: Check documentation freshness and links
-        run: npm run docs:check
+        run: bun run docs:check
 
       - name: Run documentation checker unit tests
-        run: npm run test:docs
+        run: bun run test:docs
 
       - name: Validate shell scripts
-        run: npm run quality:shell
+        run: bun run quality:shell
 
       - name: Validate Dockerfiles
-        run: npm run quality:dockerfile
+        run: bun run quality:dockerfile
 
       - name: Upload hygiene reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -242,17 +232,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run OSV lockfile scan
-        run: npm run quality:osv
+        run: bun run quality:osv
 
       - name: Upload OSV reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -287,5 +275,9 @@ jobs:
           name: quality-coverage
           path: .
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Run Sonar-compatible analysis
-        run: npm run quality:sonar
+        run: bun run quality:sonar

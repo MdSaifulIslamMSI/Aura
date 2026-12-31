@@ -37,7 +37,7 @@ Enable:
 Rules:
 
 - Never commit `OP_CONNECT_TOKEN` or resolved secret values; audit with
-  `node server/scripts/audit_onepassword_secret_contract.js` (prints names only).
+  `bun server/scripts/audit_onepassword_secret_contract.js` (prints names only).
 - Keep `OP_CONNECT_VAULT_ALLOWLIST` tight so one map cannot exfiltrate other vaults.
 - 1Password and AWS SSM compose: SSM primes first, then `op://` refs resolve.
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 const {
@@ -73,7 +73,7 @@ function run() {
     }
     console.log('');
     console.log('Replay command:');
-    console.log(`npm run test:auth:generated -- --seed=${summary.seed} --expand=${summary.expansionLevel}`);
+    console.log(`bun run test:auth:generated -- --seed=${summary.seed} --expand=${summary.expansionLevel}`);
 }
 
 run();

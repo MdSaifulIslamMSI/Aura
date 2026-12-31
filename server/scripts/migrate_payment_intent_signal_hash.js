@@ -17,8 +17,8 @@
  * age out of every lookup window within a day even if this migration runs late.
  *
  * Usage:
- *   node scripts/migrate_payment_intent_signal_hash.js            # audit only
- *   node scripts/migrate_payment_intent_signal_hash.js --execute  # rewrite
+ *   bun scripts/migrate_payment_intent_signal_hash.js            # audit only
+ *   bun scripts/migrate_payment_intent_signal_hash.js --execute  # rewrite
  */
 const mongoose = require('mongoose');
 require('dotenv').config();

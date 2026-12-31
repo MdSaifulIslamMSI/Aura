@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ import { loadStudentPackEnv } from './lib/student-pack-env.mjs';
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const strict = process.argv.includes('--strict');
 const loadedEnvFiles = loadStudentPackEnv();
-const ALLOWED_COMMANDS = new Set(['doppler', 'sentry-cli', 'datadog-ci', 'node', 'localstack', 'awslocal', 'docker']);
+const ALLOWED_COMMANDS = new Set(['doppler', 'sentry-cli', 'datadog-ci', 'bun', 'localstack', 'awslocal', 'docker']);
 
 const checks = [
   {
@@ -34,14 +34,14 @@ const checks = [
   },
   {
     name: 'Testmail.app API',
-    command: 'node',
+    command: 'bun',
     args: ['scripts/student-pack-testmail-check.mjs', '--doctor'],
     envGroups: [['TESTMAIL_APIKEY', 'TESTMAIL_NAMESPACE']],
     purpose: 'OTP/order-email test mailbox checks.',
   },
   {
     name: 'LambdaTest Tunnel',
-    command: 'node',
+    command: 'bun',
     args: ['-e', "require('./app/node_modules/@lambdatest/node-tunnel'); console.log('@lambdatest/node-tunnel installed')"],
     envGroups: [['LT_USERNAME', 'LT_ACCESS_KEY'], ['LT_USERNAME', 'LAMBDATEST_ACCESS_KEY']],
     purpose: 'Local tunnel for cross-browser E2E runs.',
@@ -65,10 +65,10 @@ const checks = [
 
 const installHints = {
   doppler: 'Install Doppler CLI, then run: doppler login && doppler setup',
-  'sentry-cli': 'Install sentry-cli or use: npm exec --yes @sentry/cli -- --version',
-  'datadog-ci': 'Install datadog-ci or use: npm exec --yes @datadog/datadog-ci -- version',
-  node: 'Node.js is required for repo-provided provider helpers.',
-  localstack: 'Install LocalStack CLI, or let npm run student-pack:start use the Docker fallback.',
+  'sentry-cli': 'Install sentry-cli or use: bunx --bun @sentry/cli -- --version',
+  'datadog-ci': 'Install datadog-ci or use: bunx --bun @datadog/datadog-ci -- version',
+  bun: 'Bun is required for repo-provided provider helpers.',
+  localstack: 'Install LocalStack CLI, or let bun run student-pack:start use the Docker fallback.',
   awslocal: 'Install awscli-local, or use aws --endpoint-url=http://127.0.0.1:4566.',
 };
 
@@ -76,7 +76,7 @@ const resolveCommand = (command) => {
   if (!ALLOWED_COMMANDS.has(command)) {
     throw new Error(`Unsupported CLI doctor command: ${command}`);
   }
-  if (command === 'node') {
+  if (command === 'bun') {
     return {
       commandForSpawn: process.execPath,
       argsPrefix: [],
@@ -233,9 +233,9 @@ console.log(`- ${statusIcon(health.ok)} http://127.0.0.1:4566/_localstack/health
 
 console.log('');
 console.log('Useful next commands');
-console.log('- npm run student-pack:start');
-console.log('- npm run student-pack:doctor -- --strict');
-console.log('- npm --prefix app run test:e2e');
+console.log('- bun run student-pack:start');
+console.log('- bun run student-pack:doctor -- --strict');
+console.log('- bun run --cwd app test:e2e');
 
 if (strict && missingRequiredCli) {
   process.exitCode = 1;

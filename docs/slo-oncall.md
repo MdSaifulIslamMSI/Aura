@@ -23,7 +23,7 @@ have no latency SLO yet; track them through the Grafana dashboards and the
 Burn rate = (errors / total) / (1 - sloTarget). Evaluate with:
 
 ```sh
-node scripts/sre/slo-burn-rate-check.mjs --window 30d --errors <n> --total <m> --slo-target 0.999
+bun scripts/sre/slo-burn-rate-check.mjs --window 30d --errors <n> --total <m> --slo-target 0.999
 ```
 
 Exit codes: `0` ok (burn < 6x), `1` ticket (6x–14.4x), `2` page (>= 14.4x).

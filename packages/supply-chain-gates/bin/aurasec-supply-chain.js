@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // aurasec-supply-chain — fail-closed npm supply-chain gates.
 //
 // Subcommands:
@@ -11,6 +11,7 @@
 //
 // Exit codes: 0 = pass, 1 = gate failure, 2 = usage error.
 
+import { existsSync } from 'node:fs';
 import { checkAllowScripts } from '../lib/allow-scripts-gate.mjs';
 import { checkRegistry } from '../lib/registry-gate.mjs';
 import { checkFreshness, DEFAULT_MIN_AGE_DAYS, DEFAULT_REGISTRY } from '../lib/freshness-gate.mjs';
@@ -18,13 +19,15 @@ import { checkFreshness, DEFAULT_MIN_AGE_DAYS, DEFAULT_REGISTRY } from '../lib/f
 const USAGE = `Usage: aurasec-supply-chain <gate> [options]
 
 Gates:
-  allow-scripts   [--lockfile <path> --package-json <path>]...   (default: ./package-lock.json + ./package.json)
+  allow-scripts   [--lockfile <path> --package-json <path>]...   (default: ./bun.lock or ./package-lock.json + ./package.json)
                   Every install-script package must be allowlisted in the
-                  package.json "allowScripts" map; stale entries fail too.
+                  package.json "trustedDependencies" (Bun) or "allowScripts"
+                  (npm) list; stale entries fail too.
 
-  registry        [--lockfile <path>]... [--registry-host <host>]  (default: ./package-lock.json, registry.npmjs.org)
+  registry        [--lockfile <path>]... [--registry-host <host>]  (default: ./bun.lock or ./package-lock.json, registry.npmjs.org)
                   Every entry must resolve to the official registry over
-                  HTTPS with a matching tarball path and sha512 integrity.
+                  HTTPS with a matching tarball path and sha512 integrity
+                  (Bun lockfiles: semver id + sha512 + official registry config).
 
   freshness       [--lockfile <path>]... [--min-age-days <n>] [--allowlist <path>]
                   [--base <git-ref>] [--registry <url>]
@@ -87,14 +90,14 @@ const assertKnownFlags = (gate, flags) => {
     if (unknown.length) usageError(`unknown flag(s) for "${gate}": --${unknown.join(', --')}`);
 };
 
-const DEFAULT_LOCKFILE = 'package-lock.json';
+const defaultLockfile = () => (existsSync('bun.lock') ? 'bun.lock' : 'package-lock.json');
 const DEFAULT_PACKAGE_JSON = 'package.json';
 
 const requirePairs = (flags) => {
     const lockfiles = flags.getAll('lockfile');
     const packageJsons = flags.getAll('package-json');
     const anyGiven = lockfiles.length > 0 || packageJsons.length > 0;
-    const resolvedLockfiles = anyGiven ? lockfiles : [DEFAULT_LOCKFILE];
+    const resolvedLockfiles = anyGiven ? lockfiles : [defaultLockfile()];
     const resolvedPackageJsons = anyGiven ? packageJsons : [DEFAULT_PACKAGE_JSON];
     if (resolvedLockfiles.length !== resolvedPackageJsons.length) {
         usageError('allow-scripts requires --lockfile and --package-json in matching pairs (one of each per workspace).');
@@ -141,7 +144,7 @@ const main = async () => {
 
     if (gate === 'registry') {
         finish(gate, checkRegistry({
-            lockfiles: flags.has('lockfile') ? flags.getAll('lockfile') : [DEFAULT_LOCKFILE],
+            lockfiles: flags.has('lockfile') ? flags.getAll('lockfile') : [defaultLockfile()],
             registryHost: flags.getOne('registry-host') || 'registry.npmjs.org',
         }));
         return;
@@ -154,7 +157,7 @@ const main = async () => {
         usageError('--min-age-days must be a positive number.');
     }
     finish(gate, await checkFreshness({
-        lockfiles: flags.has('lockfile') ? flags.getAll('lockfile') : [DEFAULT_LOCKFILE],
+        lockfiles: flags.has('lockfile') ? flags.getAll('lockfile') : [defaultLockfile()],
         minAgeDays,
         allowlistPath: flags.getOne('allowlist'),
         base: flags.getOne('base'),

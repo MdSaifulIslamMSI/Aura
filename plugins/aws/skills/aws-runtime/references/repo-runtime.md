@@ -24,21 +24,21 @@ This repository's tracked AWS runtime shape is:
 - Repo-level SSM sync:
 
 ```powershell
-npm run aws:ssm:sync
+bun run aws:ssm:sync
 ```
 
 - Example dry-run:
 
 ```powershell
 cd server
-npm run aws:ssm:sync:example
+bun run aws:ssm:sync:example
 ```
 
 - Contract audit:
 
 ```powershell
 cd server
-npm run aws:ssm:audit
+bun run aws:ssm:audit
 ```
 
 ## Guardrails

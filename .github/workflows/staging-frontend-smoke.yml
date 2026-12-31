@@ -11,7 +11,7 @@ on:
       - 'docs/staging-*.md'
       - 'docs/environment-contract.md'
       - 'package.json'
-      - 'package-lock.json'
+      - 'bun.lock'
       - 'scripts/**'
       - 'server/config/**'
       - 'server/tests/**'
@@ -64,40 +64,38 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
+      - name: Setup Bun
         if: github.event_name != 'pull_request'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install dependencies
         if: github.event_name != 'pull_request'
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install server dependencies
         if: github.event_name != 'pull_request'
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Validate environment contract
         # The staging environment contract requires live staging URLs. Staging
         # is acknowledged off here, so this is a live staging check and is
         # skipped with the same flag as the live smokes below.
         if: github.event_name != 'pull_request' && vars.STAGING_INFRA_PAUSED != 'true'
-        run: npm run env:validate
+        run: bun run env:validate
 
       - name: Scan for production fallback regressions
         if: github.event_name != 'pull_request'
-        run: npm run scan:prod-fallbacks
+        run: bun run scan:prod-fallbacks
 
       - name: Verify backend staging
         if: github.event_name != 'pull_request' && vars.STAGING_INFRA_PAUSED != 'true'
-        run: npm run smoke:staging
+        run: bun run smoke:staging
 
       - name: Resolve latest Vercel staging frontend URL
         if: github.event_name != 'pull_request' && vars.STAGING_INFRA_PAUSED != 'true' && env.STAGING_FRONTEND_URL == ''
         run: |
-          node --input-type=module <<'NODE'
+          bun - <<'NODE'
           const required = ['VERCEL_TOKEN', 'VERCEL_ORG_ID', 'VERCEL_PROJECT_ID'];
           const missing = required.filter((name) => !process.env[name]);
           if (missing.length) {
@@ -137,8 +135,8 @@ jobs:
 
       - name: Verify frontend staging target
         if: github.event_name != 'pull_request' && vars.STAGING_INFRA_PAUSED != 'true'
-        run: npm run smoke:staging:frontend
+        run: bun run smoke:staging:frontend
 
       - name: Verify staging CORS contract
         if: github.event_name != 'pull_request'
-        run: node scripts/run-test-tier.cjs server staging-cors
+        run: bun scripts/run-test-tier.cjs server staging-cors

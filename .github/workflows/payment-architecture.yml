@@ -64,41 +64,35 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            server/package-lock.json
-            app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install dependencies
         run: |
-          npm ci
-          npm --prefix server ci --no-audit --no-fund
-          npm --prefix app ci
+          bun install --frozen-lockfile
+          bun install --frozen-lockfile --cwd server
+          bun install --frozen-lockfile --cwd app
 
       - name: Validate payment environment
-        run: npm run payment:env:validate
+        run: bun run payment:env:validate
 
       - name: Run payment foundation tests
-        run: npm run payment:test
+        run: bun run payment:test
 
       - name: Lint
-        run: npm run lint
+        run: bun run lint
 
       - name: Typecheck gate
-        run: npm run typecheck
+        run: bun run typecheck
 
       - name: Root regression tests
-        run: npm run test:server:regression:stable
+        run: bun run test:server:regression:stable
 
       - name: Build
-        run: npm run build
+        run: bun run build
 
       - name: Secret scan
-        run: npm run security:secrets
+        run: bun run security:secrets
 
       - name: Validate payment compose
         run: |

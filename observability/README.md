@@ -33,7 +33,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 Recommended packages when enabling full auto-instrumentation:
 
 ```sh
-npm --prefix server install @opentelemetry/sdk-node @opentelemetry/auto-instrumentations-node @opentelemetry/exporter-trace-otlp-http @opentelemetry/exporter-metrics-otlp-http
+bun add --cwd server @opentelemetry/sdk-node @opentelemetry/auto-instrumentations-node @opentelemetry/exporter-trace-otlp-http @opentelemetry/exporter-metrics-otlp-http
 ```
 
 The bootstrap catches missing packages and exporter errors so observability never prevents the API from starting.
@@ -54,7 +54,7 @@ blocks boot, requests, or tests:
 - **Server APM** — `server/utils/datadog.js` initializes `dd-trace`
   (auto-instruments Express/HTTP/Mongoose) when `DATADOG_API_KEY` (or
   `DD_API_KEY`) is set. Wired in `server/index.js` before the Express require
-  so hooks apply. Install: `npm --prefix server install dd-trace`
+  so hooks apply. Install: `bun add --cwd server dd-trace`
   (declared optional; omitting it only disables APM, never boot).
   Knobs: `DD_SERVICE` (default `aura-marketplace-api`), `DD_ENV`,
   `DD_VERSION`, `DD_SITE` (default `datadoghq.com`),
@@ -73,9 +73,9 @@ blocks boot, requests, or tests:
 - **CI Visibility** — JUnit + coverage uploads, no runtime dependency:
 
 ```sh
-npm run student-pack:datadog:doctor
-npm run student-pack:datadog:junit -- test-results --dry-run
-npm run student-pack:datadog:coverage -- coverage --dry-run
+bun run student-pack:datadog:doctor
+bun run student-pack:datadog:junit -- test-results --dry-run
+bun run student-pack:datadog:coverage -- coverage --dry-run
 ```
 
 Requires `DATADOG_API_KEY` (or `DD_API_KEY`). Optional: `DD_SERVICE`

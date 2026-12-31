@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 // Deterministic task-success eval for the commerce assistant. Exercises the
 // multi-turn task machine, reference memory, and confirmation-token

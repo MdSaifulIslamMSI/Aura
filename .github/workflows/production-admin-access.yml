@@ -103,11 +103,10 @@ jobs:
           persist-credentials: false
           ref: ${{ needs.ref-guard.outputs.release_sha }}
 
-      - name: Use Node.js 24.x
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24.x
-
+          bun-version-file: .bun-version
       - name: Validate production admin access request
         id: validate
         env:
@@ -120,7 +119,7 @@ jobs:
           test -n "${AWS_INSTANCE_TAG_VALUE}" || { echo "Missing AWS_INSTANCE_TAG_VALUE"; exit 1; }
           test "${AWS_PARAMETER_STORE_PATH_PREFIX}" = "/aura/prod" || { echo "AWS_PARAMETER_STORE_PATH_PREFIX must be /aura/prod."; exit 1; }
 
-          node <<'NODE'
+          bun - <<'NODE'
           const fs = require('fs');
 
           const confirmProduction = String(process.env.CONFIRM_PRODUCTION || '').trim();
@@ -150,7 +149,7 @@ jobs:
           NODE
 
       - name: Audit Parameter Store runtime contract
-        run: npm --prefix server run aws:ssm:audit
+        run: bun run --cwd server aws:ssm:audit
         env:
           AWS_PARAMETER_STORE_PATH_PREFIX: ${{ env.AWS_PARAMETER_STORE_PATH_PREFIX }}
           AWS_REGION: ${{ env.AWS_REGION }}
@@ -229,7 +228,7 @@ jobs:
           INSTANCE_ID: ${{ steps.resolve_instance.outputs.instance_id }}
         run: |
           set -euo pipefail
-          node <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/ssm-commands.json"
           const emails = process.env.ADMIN_ALLOWLIST_EMAILS;
           // Resolve the trusted-edge probe header from the host's own env files at
           // remote runtime. The secret must never be read here or embedded into
@@ -340,9 +339,9 @@ jobs:
         run: |
           set -euo pipefail
           DEPLOY_SHA="$(git rev-parse HEAD)"
-          DEPLOY_INPUTS="$(node -e "console.log(JSON.stringify({ git_ref: process.argv[1], deploy_strategy: 'swap', skip_healthcheck: false }))" "${DEPLOY_SHA}")"
+          DEPLOY_INPUTS="$(bun -e "console.log(JSON.stringify({ git_ref: process.argv[1], deploy_strategy: 'swap', skip_healthcheck: false }))" "${DEPLOY_SHA}")"
 
-          node scripts/github/dispatch-workflow-and-watch.mjs \
+          bun scripts/github/dispatch-workflow-and-watch.mjs \
             --workflow deploy-backend-aws.yml \
             --label "Backend production reload after admin allowlist update" \
             --ref "${DEPLOY_REF_NAME}" \
@@ -364,7 +363,7 @@ jobs:
               "COMPOSE_PREFIX=\"docker compose --env-file /opt/aura/shared/base.env --env-file /opt/aura/shared/runtime-secrets.env --env-file /opt/aura/shared/release.env -f /opt/aura/current/infra/aws/docker-compose.ec2.yml\"",
               "API_CONTAINER=\"$(${COMPOSE_PREFIX} ps -q api)\"",
               "test -n \"${API_CONTAINER}\" || { echo \"API container not found\"; exit 1; }",
-              "${COMPOSE_PREFIX} exec -T api node scripts/promote_allowlist_admin.js"
+              "${COMPOSE_PREFIX} exec -T api bun scripts/promote_allowlist_admin.js"
             ]
           }
           EOF

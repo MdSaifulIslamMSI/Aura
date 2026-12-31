@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Measures negotiated TLS versions at production edges and checks declared policy.
 // Certificate/client/network failures are inconclusive, not proof of TLS rejection.
 // Remediation controls depend on the TLS terminator and provider configuration;
@@ -8,9 +8,9 @@
 // the suite's transform does not handle ESM.
 //
 // Usage:
-//   node scripts/security/tls-posture-probe.cjs
-//   node scripts/security/tls-posture-probe.cjs --json
-//   node scripts/security/tls-posture-probe.cjs --timeout 20000
+//   bun scripts/security/tls-posture-probe.cjs
+//   bun scripts/security/tls-posture-probe.cjs --json
+//   bun scripts/security/tls-posture-probe.cjs --timeout 20000
 const fs = require('fs');
 const path = require('path');
 const tls = require('tls');

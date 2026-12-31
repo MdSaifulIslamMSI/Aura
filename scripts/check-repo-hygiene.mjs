@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Working-directory hygiene guard.
 //
 // Source-level scanners and the credential scanner (scripts/security-secret-scan.mjs)

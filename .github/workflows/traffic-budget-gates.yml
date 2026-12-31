@@ -24,37 +24,35 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install server dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Production fallback scan
-        run: npm run scan:prod-fallbacks
+        run: bun run scan:prod-fallbacks
 
       - name: Secret scan
-        run: npm run security:secrets
+        run: bun run security:secrets
 
       - name: Rate-limit smoothness audit
-        run: npm run traffic:audit:smoothness
+        run: bun run traffic:audit:smoothness
 
       - name: Abuse-resistance audit
-        run: npm run traffic:audit:abuse
+        run: bun run traffic:audit:abuse
 
       - name: Traffic regression audit
-        run: npm run traffic:audit:regressions
+        run: bun run traffic:audit:regressions
 
       - name: Existing traffic fortress tests
-        run: npm run traffic:fortress:test
+        run: bun run traffic:fortress:test
 
       - name: Registry and response smoothness tests
-        run: node scripts/run-test-tier.cjs server traffic-budget --forceExit
+        run: bun scripts/run-test-tier.cjs server traffic-budget --forceExit
 
       - name: Upload traffic artifacts
         if: always()
@@ -81,16 +79,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 24
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run safe staging traffic simulation
-        run: npm run traffic:simulate:staging
+        run: bun run traffic:simulate:staging
 
       - name: Upload traffic simulation artifact
         if: always()

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 const { loadLocalEnvFiles } = require('../config/runtimeConfig');
 const connectDB = require('../config/db');

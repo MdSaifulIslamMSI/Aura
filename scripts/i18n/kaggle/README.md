@@ -11,18 +11,18 @@ All heavy neural machine translation (`NLLB-200`) for Aura's 19-locale ICU repai
 
 ```sh
 # 1. Verify Kaggle CLI & owner config
-npm run i18n:kaggle:doctor
+bun run i18n:kaggle:doctor
 
 # 2. Extract AST-masked NLLB segments, push private dataset + GPU kernel, wait, pull & apply
-npm run i18n:kaggle:run
+bun run i18n:kaggle:run
 
 # Or step-by-step:
-npm run i18n:kaggle:extract
-npm run i18n:kaggle:push
-npm run i18n:kaggle:status
-npm run i18n:kaggle:apply
+bun run i18n:kaggle:extract
+bun run i18n:kaggle:push
+bun run i18n:kaggle:status
+bun run i18n:kaggle:apply
 
 # 3. Regenerate unified runtime catalogs & verify all QA gates
-npm run i18n:stable-catalogs
-npm --prefix app run i18n:check
+bun run i18n:stable-catalogs
+bun run --cwd app i18n:check
 ```

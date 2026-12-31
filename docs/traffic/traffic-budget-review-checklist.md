@@ -25,14 +25,14 @@ Audit results:
 
 Tests run locally:
 
-- `npm run scan:prod-fallbacks`
-- `npm run security:secrets`
-- `npm run traffic:audit:smoothness`
-- `npm run traffic:audit:abuse`
-- `npm run traffic:audit:regressions`
-- `npm run traffic:fortress:test`
-- `npm --prefix server test -- --runTestsByPath tests/trafficPolicyRegistry.test.js tests/trafficResponseSmoothness.test.js --forceExit`
-- `npm test`
+- `bun run scan:prod-fallbacks`
+- `bun run security:secrets`
+- `bun run traffic:audit:smoothness`
+- `bun run traffic:audit:abuse`
+- `bun run traffic:audit:regressions`
+- `bun run traffic:fortress:test`
+- `bun run --cwd server test -- --runTestsByPath tests/trafficPolicyRegistry.test.js tests/trafficResponseSmoothness.test.js --forceExit`
+- `bun run test`
 - `git diff --check`
 
 Staging status:
@@ -93,28 +93,28 @@ Merge blockers:
 
 ## Commands
 
-- [ ] `npm run scan:prod-fallbacks`
-- [ ] `npm run security:secrets`
-- [ ] `npm run traffic:audit:smoothness`
-- [ ] `npm run traffic:audit:abuse`
-- [ ] `npm run traffic:audit:regressions`
-- [ ] `npm run traffic:fortress:test`
-- [ ] `npm --prefix server test -- --runTestsByPath tests/trafficPolicyRegistry.test.js tests/trafficResponseSmoothness.test.js --forceExit`
-- [ ] `npm test`
+- [ ] `bun run scan:prod-fallbacks`
+- [ ] `bun run security:secrets`
+- [ ] `bun run traffic:audit:smoothness`
+- [ ] `bun run traffic:audit:abuse`
+- [ ] `bun run traffic:audit:regressions`
+- [ ] `bun run traffic:fortress:test`
+- [ ] `bun run --cwd server test -- --runTestsByPath tests/trafficPolicyRegistry.test.js tests/trafficResponseSmoothness.test.js --forceExit`
+- [ ] `bun run test`
 - [ ] `git diff --check`
 
 ## Optional Staging/AWS Commands
 
 Run only when the required staging/AWS environment is configured:
 
-- [ ] `npm run traffic:simulate:staging`
-- [ ] `npm run smoke:staging`
-- [ ] `npm run smoke:staging:frontend`
-- [ ] `npm run smoke:env-contract`
-- [ ] `npm run aws:cost-guard`
-- [ ] `npm run aws:observability:guard`
-- [ ] `npm run release:rollback-ready`
-- [ ] `npm run github:main-protection`
+- [ ] `bun run traffic:simulate:staging`
+- [ ] `bun run smoke:staging`
+- [ ] `bun run smoke:staging:frontend`
+- [ ] `bun run smoke:env-contract`
+- [ ] `bun run aws:cost-guard`
+- [ ] `bun run aws:observability:guard`
+- [ ] `bun run release:rollback-ready`
+- [ ] `bun run github:main-protection`
 
 ## Merge Decision
 

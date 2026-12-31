@@ -55,7 +55,7 @@ export default defineConfig({
     // Automatically build and serve before running tests in CI.
     webServer: [
         {
-            command: 'node scripts/start_e2e_server.mjs',
+            command: 'bun scripts/start_e2e_server.mjs',
             cwd: appDir,
             url: 'http://localhost:5000/health',
             reuseExistingServer: !isCI,
@@ -83,7 +83,7 @@ export default defineConfig({
             },
         },
         {
-            command: `npm run build -- --mode test && npm run preview -- --host ${previewHost} --port ${previewPort}`,
+            command: `bun run build -- --mode test && bun run preview -- --host ${previewHost} --port ${previewPort}`,
             // Explicit app cwd; absolute-safe when launcher is invoked from repo root.
             cwd: appDir,
             url: previewBaseUrl,

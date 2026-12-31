@@ -16,9 +16,9 @@ Use `AUTH_SENSITIVE_ACTION_POLICY_ROLLBACK=true` only during an active incident 
 ## Local Commands
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/paymentSecurityGuards.test.js tests/payments.webhook.security.test.js tests/paymentWebhookTransitionGuards.test.js tests/razorpayProviderSignatureSecurity.test.js --forceExit
-npm run security:webhooks
-npm run security:routes:coverage:strict
+bun run --cwd server test -- --runTestsByPath tests/paymentSecurityGuards.test.js tests/payments.webhook.security.test.js tests/paymentWebhookTransitionGuards.test.js tests/razorpayProviderSignatureSecurity.test.js --forceExit
+bun run security:webhooks
+bun run security:routes:coverage:strict
 ```
 
 ## Production Checklist

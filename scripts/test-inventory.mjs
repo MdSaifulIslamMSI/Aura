@@ -1,9 +1,9 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 /**
  * Test inventory — counts test suites per surface and writes reports/test-inventory.json.
- * Usage: npm run test:inventory
+ * Usage: bun run test:inventory
  */
 const fs = await import('node:fs');
 const path = await import('node:path');

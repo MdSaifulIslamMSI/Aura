@@ -9,7 +9,7 @@ Current status: Code is staging-safe, but live staging infrastructure is intenti
 3. If the AWS profile can manage IAM, create the staging-only operator role and EC2 instance profile:
 
 ```sh
-npm run staging:iam:bootstrap
+bun run staging:iam:bootstrap
 ```
 
 4. Use the generated operator profile:
@@ -21,7 +21,7 @@ export AWS_PROFILE=aura-staging-bootstrap
 5. Run:
 
 ```sh
-npm run staging:bootstrap
+bun run staging:bootstrap
 ```
 
 The bootstrap creates or reuses staging-only resources. It does not fall back to production resources.
@@ -31,8 +31,8 @@ The default staging host is HTTP. Its generated runtime configuration therefore 
 ## Verify Health
 
 ```sh
-node scripts/run-bash.mjs scripts/staging/07-deploy-compose.sh
-npm run staging:verify
+bun scripts/run-bash.mjs scripts/staging/07-deploy-compose.sh
+bun run staging:verify
 ```
 
 Expected live health fingerprint:
@@ -56,52 +56,52 @@ If any field reports production, `/aura/prod`, a production host, or a not-ready
 After the first bootstrap, re-run:
 
 ```sh
-npm run staging:deploy
+bun run staging:deploy
 ```
 
-This repackages the current commit, updates Docker Compose, deploys the Docker-hosted staging frontend, reloads Nginx, and re-runs live route smoke. Use `npm run staging:verify` when you only want to verify the already deployed staging instance.
+This repackages the current commit, updates Docker Compose, deploys the Docker-hosted staging frontend, reloads Nginx, and re-runs live route smoke. Use `bun run staging:verify` when you only want to verify the already deployed staging instance.
 
-Frontend staging note: `npm run staging:deploy` bypasses Vercel and uses the Docker-hosted static frontend on the AWS staging instance. Run `npm run staging:vercel:autopilot` separately only after the Vercel project can safely write staging or branch-scoped Preview env values; otherwise the autopilot stops before creating a Preview URL.
+Frontend staging note: `bun run staging:deploy` bypasses Vercel and uses the Docker-hosted static frontend on the AWS staging instance. Run `bun run staging:vercel:autopilot` separately only after the Vercel project can safely write staging or branch-scoped Preview env values; otherwise the autopilot stops before creating a Preview URL.
 
 ```sh
-npm run staging:frontend:docker
-STAGING_FRONTEND_URL=$STAGING_API_BASE_URL npm run smoke:staging:frontend
+bun run staging:frontend:docker
+STAGING_FRONTEND_URL=$STAGING_API_BASE_URL bun run smoke:staging:frontend
 ```
 
-The Docker frontend serves `/` from `nginx:alpine` on localhost and keeps `/api`, `/health`, `/uploads`, and `/socket.io` routed to the isolated AWS staging backend. A generated Vercel Preview URL is staging only after the autopilot proves the required env wiring and `npm run smoke:staging:frontend` proves those backend paths route to AWS staging instead of production.
+The Docker frontend serves `/` from `nginx:alpine` on localhost and keeps `/api`, `/health`, `/uploads`, and `/socket.io` routed to the isolated AWS staging backend. A generated Vercel Preview URL is staging only after the autopilot proves the required env wiring and `bun run smoke:staging:frontend` proves those backend paths route to AWS staging instead of production.
 
 ## Operations
 
 Run a staging backup:
 
 ```sh
-npm run staging:backup
+bun run staging:backup
 ```
 
 The backup path uses Docker on the staging EC2 instance and uploads directly from EC2 to the staging S3 bucket. If port 22 is blocked or timing out, force the SSM path:
 
 ```sh
-STAGING_BACKUP_TRANSPORT=ssm npm run staging:backup
+STAGING_BACKUP_TRANSPORT=ssm bun run staging:backup
 ```
 
 Install or refresh the local EC2 health monitor:
 
 ```sh
-npm run staging:observability
+bun run staging:observability
 ```
 
 Check tagged staging spend against the monthly budget guard:
 
 ```sh
-npm run staging:cost-watch
+bun run staging:cost-watch
 ```
 
-If an existing staging operator role predates cost watch, re-run `npm run staging:iam:bootstrap` so it receives the narrow `ce:GetCostAndUsage` read permission.
+If an existing staging operator role predates cost watch, re-run `bun run staging:iam:bootstrap` so it receives the narrow `ce:GetCostAndUsage` read permission.
 
 Activate HTTPS only after a real staging hostname resolves to the staging EC2 public IP:
 
 ```sh
-ENABLE_STAGING_HTTPS=true npm run staging:https
+ENABLE_STAGING_HTTPS=true bun run staging:https
 ```
 
 See `docs/staging-operations-upgrades.md` for the fail-closed details.
@@ -109,13 +109,13 @@ See `docs/staging-operations-upgrades.md` for the fail-closed details.
 ## Teardown
 
 ```sh
-CONFIRM_DESTROY_STAGING=true npm run staging:teardown
+CONFIRM_DESTROY_STAGING=true bun run staging:teardown
 ```
 
 Use bucket and SSM deletion flags only when the staging data can be destroyed:
 
 ```sh
-CONFIRM_DESTROY_STAGING=true DELETE_STAGING_BUCKET=true DELETE_STAGING_SSM=true npm run staging:teardown
+CONFIRM_DESTROY_STAGING=true DELETE_STAGING_BUCKET=true DELETE_STAGING_SSM=true bun run staging:teardown
 ```
 
 ## Incident Checks
@@ -132,7 +132,7 @@ CONFIRM_DESTROY_STAGING=true DELETE_STAGING_BUCKET=true DELETE_STAGING_SSM=true 
 If a deployment fails but the instance is healthy:
 
 1. Re-run `bash scripts/staging/07-deploy-compose.sh` from a known-good commit.
-2. Run `npm run staging:verify`.
+2. Run `bun run staging:verify`.
 3. If verification still fails, stop the backend containers over SSH and leave Nginx returning failure rather than routing to production.
 
 Never route staging traffic to production as a rollback.

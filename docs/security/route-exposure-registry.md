@@ -18,7 +18,7 @@ The route exposure registry lives in `server/security/invisibleFabric/routeExpos
 Run:
 
 ```sh
-npm run security:route-exposure
+bun run security:route-exposure
 ```
 
 The gate fails for unclassified routes, admin/internal routes marked public, webhook routes without signature markers, stale manifests, production debug exposure without the global blocker, and sensitive routes without policy markers.
@@ -26,5 +26,5 @@ The gate fails for unclassified routes, admin/internal routes marked public, web
 Update the manifest after intentional route changes:
 
 ```sh
-node scripts/security/invisible-route-exposure.mjs --update
+bun scripts/security/invisible-route-exposure.mjs --update
 ```

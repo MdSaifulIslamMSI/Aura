@@ -7,8 +7,8 @@
  *
  * Idempotent: regenerates *.route.test.js files.
  * Usage:
- *   node scripts/generate-api-client-tests.cjs                # all modules
- *   node scripts/generate-api-client-tests.cjs cartApi.js     # one module
+ *   bun scripts/generate-api-client-tests.cjs                # all modules
+ *   bun scripts/generate-api-client-tests.cjs cartApi.js     # one module
  */
 const fs = require('fs');
 const path = require('path');
@@ -152,7 +152,7 @@ function render(fileName, clients) {
 
     const lines = [];
     lines.push(`// AUTO-GENERATED route-contract suite for ${fileName} — do not edit by hand.`);
-    lines.push(`// Regenerate with: node scripts/generate-api-client-tests.cjs ${fileName}`);
+    lines.push(`// Regenerate with: bun scripts/generate-api-client-tests.cjs ${fileName}`);
     lines.push(`import { describe, expect, it, vi, beforeEach } from 'vitest';`);
     lines.push(``);
     lines.push(`vi.mock('../apiBase', () => ({`);

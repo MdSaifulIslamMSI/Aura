@@ -9,13 +9,13 @@
 - NetworkPolicy restricts ingress to ingress/same-namespace traffic and documents egress tightening.
 - TLS terminates at ingress or an external load balancer.
 - CORS origins are explicit per environment.
-- Dependency scanning runs through npm audit and existing security scripts.
+- Dependency scanning runs through bun audit and existing security scripts.
 - Secret scanning runs through Gitleaks.
 - Static analysis runs through Semgrep.
 - Dockerfile scanning runs through Hadolint.
 - Image and filesystem scanning run through Trivy.
 - Kubernetes manifests are rendered through Kustomize and Helm, then schema-checked with kubeconform in CI.
-- SBOM generation is available with `npm run sbom:generate`.
+- SBOM generation is available with `bun run sbom:generate`.
 - OpenTofu runs fmt/validate in CI only. Apply is manual.
 - Argo CD production sync is example-only until explicitly configured.
 - Rollback runbooks exist for Kubernetes and Argo CD.

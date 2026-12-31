@@ -9,7 +9,7 @@
  * - Session management
  * - Rate limiting
  * 
- * Run: npm run test -- security.integration.test.js
+ * Run: bun run --cwd server test -- security.integration.test.js
  */
 
 const crypto = require('crypto');

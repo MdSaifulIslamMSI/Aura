@@ -6,7 +6,7 @@
  * final hosted catalog JSONL consumed by import_curated_catalog.js.
  *
  * Run locally with an AWS profile that can PutObject to the frontend bucket:
- *   AWS_PROFILE=aura-new-admin node server/scripts/host_catalog_images.js
+ *   AWS_PROFILE=aura-new-admin bun server/scripts/host_catalog_images.js
  */
 
 const crypto = require('crypto');

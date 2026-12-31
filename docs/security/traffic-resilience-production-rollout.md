@@ -2,8 +2,8 @@
 
 ## Preflight
 
-- Run `npm run traffic:fortress:gate`.
-- Run `npm run security:pqc:real-target` with disabled/default mode.
+- Run `bun run traffic:fortress:gate`.
+- Run `bun run security:pqc:real-target` with disabled/default mode.
 - Verify Cloudflare/CDN proxy and origin allowlist in dashboard.
 - Confirm Prometheus/Grafana/Alertmanager scrape and alert routing.
 

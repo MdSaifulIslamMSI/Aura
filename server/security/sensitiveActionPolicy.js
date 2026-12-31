@@ -267,7 +267,10 @@ const evaluateSensitiveActionPolicy = ({
         });
     }
 
-    if (config.production && categoryPolicy.failClosedInProduction && requiredAssurance.length === 0) {
+    const productionPolicyIncomplete = categoryPolicy.knownCategory !== true
+        || !requiredAssurance.includes('authenticated')
+        || (categoryPolicy.failClosedInProduction && requiredAssurance.length < 2);
+    if (config.production && productionPolicyIncomplete) {
         return buildDecision({
             allowed: false,
             reason: 'policy_missing_required_assurance',

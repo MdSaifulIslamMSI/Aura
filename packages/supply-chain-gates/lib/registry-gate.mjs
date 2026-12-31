@@ -4,22 +4,101 @@
 // registry over HTTPS with a URL whose package path matches the entry, and
 // must carry an integrity hash. Anything else (arbitrary hosts, git+ URLs,
 // tarball URLs, missing integrity) is exactly how a hand-edited or poisoned
-// lockfile smuggles attacker-controlled tarballs past a frozen `npm ci`.
+// lockfile smuggles attacker-controlled tarballs past a frozen install.
+//
+// npm package-lock files record the resolved tarball URL per entry, so the
+// host and tarball path are checked directly. Bun bun.lock files record only
+// the package id and integrity: the registry is configuration, not lockfile
+// metadata. For Bun lockfiles this gate therefore verifies every non-bundled
+// entry has a semver package id plus sha512 integrity, only local `file:`
+// dependencies are exempt (validated inside the workspace), and the project's
+// bunfig.toml / .npmrc registry configuration points at the official registry.
 //
 // Exceptions: `link:` entries (workspace/file links whose targets live
-// outside node_modules, no tarball involved) are skipped, and `inBundle: true`
-// entries are skipped only when their immediate parent declares them in
-// bundleDependencies/bundledDependencies. Bundled packages are packed inside
-// the parent's tarball, whose registry URL and sha512 are validated here; they
+// outside node_modules, no tarball involved) are skipped, and bundled entries
+// are skipped only when their immediate parent declares them in its
+// dependencies/optionalDependencies. Bundled packages are packed inside the
+// parent's tarball, whose registry source and sha512 are validated here; they
 // carry no independent resolved URL or integrity hash of their own.
 
 import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import {
+    findBundledParent,
+    isBunLockfile,
+    isRegistryVersion,
+    parseBunPackageId,
+    parseLockfileText,
+} from './lockfile.mjs';
 
 export const DEFAULT_REGISTRY_HOST = 'registry.npmjs.org';
 
 const expectedTarballPath = (name, version) => {
     const basename = name.startsWith('@') ? name.split('/')[1] : name;
     return `/${name}/-/${basename}-${version}.tgz`;
+};
+
+const readOptional = (file, readFileSyncImpl, existsSyncImpl) => {
+    try {
+        if (!existsSyncImpl(file)) return null;
+        return readFileSyncImpl(file, 'utf8');
+    } catch {
+        return null;
+    }
+};
+
+const hostOf = (url) => {
+    try {
+        return new URL(url).hostname;
+    } catch {
+        return null;
+    }
+};
+
+const checkBunRegistryConfig = ({ lockfilePath, registryHost, readFileSyncImpl, existsSyncImpl }) => {
+    const errors = [];
+    const lockDir = path.dirname(lockfilePath);
+    const bunfigPath = path.join(lockDir, 'bunfig.toml');
+    const bunfig = readOptional(bunfigPath, readFileSyncImpl, existsSyncImpl);
+    if (bunfig) {
+        let section = '';
+        for (const rawLine of bunfig.split(/\r?\n/)) {
+            const line = rawLine.replace(/#.*$/, '').trim();
+            if (!line) continue;
+            const sectionMatch = line.match(/^\[([^\]]+)\]$/);
+            if (sectionMatch) {
+                section = sectionMatch[1].trim();
+                continue;
+            }
+            const registryMatch = line.match(/^registry\s*=\s*["']([^"']+)["']/);
+            if (registryMatch && (section === 'install' || section === '')) {
+                const host = hostOf(registryMatch[1]);
+                if (host !== registryHost) {
+                    errors.push(`${bunfigPath}: install.registry points outside https://${registryHost}: ${registryMatch[1]}`);
+                }
+            }
+        }
+    }
+
+    const npmrcPath = path.join(lockDir, '.npmrc');
+    const npmrc = readOptional(npmrcPath, readFileSyncImpl, existsSyncImpl);
+    if (npmrc) {
+        for (const rawLine of npmrc.split(/\r?\n/)) {
+            const line = rawLine.replace(/[#;].*$/, '').trim();
+            if (!line || line.startsWith('//')) continue;
+            const eq = line.indexOf('=');
+            if (eq === -1) continue;
+            const key = line.slice(0, eq).trim();
+            const value = line.slice(eq + 1).trim();
+            if (key === 'registry' || key.endsWith(':registry')) {
+                const host = hostOf(value);
+                if (host !== registryHost) {
+                    errors.push(`${npmrcPath}: ${key} points outside https://${registryHost}: ${value}`);
+                }
+            }
+        }
+    }
+    return errors;
 };
 
 /**
@@ -39,7 +118,59 @@ export const checkRegistry = ({ lockfiles, registryHost = DEFAULT_REGISTRY_HOST,
             errors.push(`${lockfilePath}: lockfile missing.`);
             continue;
         }
-        const lock = JSON.parse(readFileSyncImpl(lockfilePath, 'utf8'));
+        const lock = parseLockfileText(readFileSyncImpl(lockfilePath, 'utf8'), lockfilePath);
+        const before = errors.length;
+
+        if (isBunLockfile(lock)) {
+            errors.push(...checkBunRegistryConfig({ lockfilePath, registryHost, readFileSyncImpl, existsSyncImpl }));
+            const lockDir = path.dirname(lockfilePath);
+            let checked = 0;
+            for (const [entryPath, raw] of Object.entries(lock.packages || {})) {
+                if (!Array.isArray(raw)) {
+                    errors.push(`${lockfilePath}: "${entryPath}" has an invalid Bun lockfile entry.`);
+                    continue;
+                }
+                const meta = raw.slice(1).find((value) => value && typeof value === 'object' && !Array.isArray(value)) || {};
+                const parsed = parseBunPackageId(String(raw[0] || ''));
+                const integrity = raw.slice(1).find((value) => typeof value === 'string' && value.startsWith('sha')) || '';
+
+                if (meta.bundled === true) {
+                    const parent = findBundledParent(lock.packages, entryPath);
+                    if (!parent) {
+                        errors.push(`${lockfilePath}: "${entryPath}" is marked bundled but is not declared by its parent's dependencies.`);
+                    }
+                    continue;
+                }
+
+                if (parsed.spec.startsWith('file:')) {
+                    const target = parsed.spec.slice('file:'.length);
+                    const resolvedTarget = path.resolve(lockDir, target);
+                    const relative = path.relative(lockDir, resolvedTarget);
+                    if (!target || path.isAbsolute(target) || !relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+                        errors.push(`${lockfilePath}: "${entryPath}" local file dependency escapes the workspace: ${parsed.spec}`);
+                        continue;
+                    }
+                    if (!existsSyncImpl(resolvedTarget)) {
+                        errors.push(`${lockfilePath}: "${entryPath}" local file dependency does not exist: ${parsed.spec}`);
+                    }
+                    continue;
+                }
+
+                if (!isRegistryVersion(parsed.spec)) {
+                    errors.push(`${lockfilePath}: "${entryPath}" uses a non-registry source: ${raw[0] || '(invalid id)'}`);
+                    continue;
+                }
+                if (!/^sha512-/.test(String(integrity))) {
+                    errors.push(`${lockfilePath}: "${entryPath}" is missing a sha512 integrity hash.`);
+                    continue;
+                }
+                checked += 1;
+            }
+            if (errors.length === before) {
+                logs.push(`${lockfilePath}: ${checked} registry entr(ies) verified (Bun lockfile; sha512 integrity, https://${registryHost} configuration).`);
+            }
+            continue;
+        }
 
         let checked = 0;
         for (const [entryPath, entry] of Object.entries(lock.packages || {})) {
@@ -98,7 +229,7 @@ export const checkRegistry = ({ lockfiles, registryHost = DEFAULT_REGISTRY_HOST,
             checked += 1;
         }
 
-        if (!errors.length) {
+        if (errors.length === before) {
             logs.push(`${lockfilePath}: ${checked} registry entr(ies) verified against https://${registryHost}.`);
         }
     }

@@ -16,7 +16,7 @@ app/src/i18n/messages/reviewed/ar.json
 
 Use `en.json` as the source component. Treat reviewed locale files as the
 translation targets. The reviewed catalogs are also the runtime catalogs; run
-`npm --prefix app run i18n:compile` to verify they are in runtime-ready FormatJS
+`bun run --cwd app i18n:compile` to verify they are in runtime-ready FormatJS
 simple format (or add `-- --write` to normalize edited files).
 
 ## Translator Inputs
@@ -33,9 +33,9 @@ Share:
 After Weblate opens a pull request, run:
 
 ```sh
-npm --prefix app run i18n:check
-npm --prefix app run test:e2e:locale
-npm --prefix app run test:e2e:locale:a11y
+bun run --cwd app i18n:check
+bun run --cwd app test:e2e:locale
+bun run --cwd app test:e2e:locale:a11y
 ```
 
 Weblate service provisioning and credentials are intentionally outside this

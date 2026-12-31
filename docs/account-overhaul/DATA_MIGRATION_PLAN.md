@@ -102,14 +102,14 @@ Introduce a server-side maximum for new writes only after inventorying current a
 
 Wave J adds the executable, additive migration contract:
 
-- `npm --prefix server run migrate:account-center-v2 -- --mode=audit --run-id=<safe-id>` records a count-only audit without modifying users or building indexes.
+- `bun run --cwd server migrate:account-center-v2 -- --mode=audit --run-id=<safe-id>` records a count-only audit without modifying users or building indexes.
 - Apply mode additionally requires `--execute`, `ACCOUNT_CENTER_MIGRATION_APPLY_ENABLED=true`, an operator, change ticket, backup evidence, and an immutable 40-character rollback SHA.
 - Apply runs write `accountCenterSchemaVersion: 2` only when the field is absent or below version 2.
 - Work is bounded by batch size, maximum batches, delay, and a stable `_id` checkpoint.
 - Paused or failed runs resume with an idempotent repair pass so concurrent inserts or earlier partial failures cannot remain behind the checkpoint.
 - Run evidence records counts, status, checkpoint, safe failure code, approvals, and observed index names. It never records customer values or database error text.
-- `npm --prefix server run verify:account-center-queries` verifies required index inventory.
-- `npm --prefix server run verify:account-center-queries -- --explain --owner-id=<staging-fixture-id>` adds redacted execution statistics for the four owner-history queries and never prints the owner ID.
+- `bun run --cwd server verify:account-center-queries` verifies required index inventory.
+- `bun run --cwd server verify:account-center-queries -- --explain --owner-id=<staging-fixture-id>` adds redacted execution statistics for the four owner-history queries and never prints the owner ID.
 
 Required additive owner-history indexes are named:
 

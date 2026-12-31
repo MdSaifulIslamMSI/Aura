@@ -41,6 +41,35 @@ describe('authorization policy', () => {
         });
     });
 
+    test('admin override recognizes role fields consistently', () => {
+        const byRole = evaluateResourceAuthorization({
+            actor: { _id: 'admin-2', role: 'admin' },
+            resource: { ownerId: 'user-1' },
+            action: 'order.status.change',
+            allowAdmin: true,
+        });
+        const byRoles = evaluateResourceAuthorization({
+            actor: { _id: 'admin-3', roles: ['ADMIN'] },
+            resource: { ownerId: 'user-1' },
+            action: 'order.status.change',
+            allowAdmin: true,
+        });
+        const byAdminRoles = evaluateResourceAuthorization({
+            actor: { _id: 'admin-4', adminRoles: ['admin'] },
+            resource: { ownerId: 'user-1' },
+            action: 'order.status.change',
+            allowAdmin: true,
+        });
+
+        for (const decision of [byRole, byRoles, byAdminRoles]) {
+            expect(decision).toMatchObject({
+                allowed: true,
+                reasonCode: 'admin_allowed',
+                adminOverride: true,
+            });
+        }
+    });
+
     test('denies tenant mismatch and missing resources fail closed', () => {
         const mismatch = evaluateResourceAuthorization({
             actor: { _id: 'seller-1', sellerId: 'store-1' },

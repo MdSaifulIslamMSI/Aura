@@ -22,7 +22,7 @@ This document describes the current sensitive-action foundation. It is a real en
 - `server/middleware/sensitiveActionMiddleware.js` lets future routes opt in without duplicating policy logic.
 - `server/security/authorizationPolicy.js` provides owner, tenant, role, and admin-override decisions for route-level resource checks.
 - `server/middleware/routeSecurityGuards.js` wires route-level sensitive actions and zero-trust owner checks into high-risk admin, payment, order, upload, auth-factor, AI, listing, and support routes.
-- `docs/security/route-enforcement-coverage.md` records the route-by-route coverage matrix, and `npm run security:routes:coverage:strict` fails when a discovered dangerous route is missing from the matrix.
+- `docs/security/route-enforcement-coverage.md` records the route-by-route coverage matrix, and `bun run security:routes:coverage:strict` fails when a discovered dangerous route is missing from the matrix.
 - `server/services/securityAuditService.js` records bounded audit events with token, OTP, cookie, webhook secret, raw payload, card-data, IP, and user-agent minimization.
 
 ## Rollback Flags
@@ -39,8 +39,8 @@ This document describes the current sensitive-action foundation. It is a real en
 ## Verification
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/sensitiveActionPolicy.test.js tests/sensitiveActionMiddleware.test.js tests/authorizationPolicy.test.js tests/securityAuditService.test.js tests/authMiddleware.webauthnStepUp.test.js tests/authSecurityTelemetryService.test.js --forceExit
-npm run security:admin
+bun run --cwd server test -- --runTestsByPath tests/sensitiveActionPolicy.test.js tests/sensitiveActionMiddleware.test.js tests/authorizationPolicy.test.js tests/securityAuditService.test.js tests/authMiddleware.webauthnStepUp.test.js tests/authSecurityTelemetryService.test.js --forceExit
+bun run security:admin
 ```
 
 ## Remaining Work

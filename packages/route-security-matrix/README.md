@@ -1,6 +1,6 @@
 # @aurasec/route-security-matrix
 
-Derive every Express route from source, require an explicit security posture per state-changing route, and live-probe unauthenticated requests in CI. Core library has **zero dependencies** (Express + supertest are injected); Node ≥ 20.
+Derive every Express route from source, require an explicit security posture per state-changing route, and live-probe unauthenticated requests in CI. Core library has **zero dependencies** (Express + supertest are injected); Bun ≥ 1.5 (or Node ≥ 20).
 
 ```sh
 npm install --save-dev @aurasec/route-security-matrix

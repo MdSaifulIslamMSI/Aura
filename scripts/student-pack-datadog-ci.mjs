@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,9 +40,9 @@ const run = (args, options = {}) => {
 const usage = () => {
   console.log([
     'Usage:',
-    '  node scripts/student-pack-datadog-ci.mjs doctor [--validate]',
-    '  node scripts/student-pack-datadog-ci.mjs junit [path] [--service NAME] [--env ENV] [--tags TAGS] [--dry-run]',
-    '  node scripts/student-pack-datadog-ci.mjs coverage [paths...] [--dry-run]',
+    '  bun scripts/student-pack-datadog-ci.mjs doctor [--validate]',
+    '  bun scripts/student-pack-datadog-ci.mjs junit [path] [--service NAME] [--env ENV] [--tags TAGS] [--dry-run]',
+    '  bun scripts/student-pack-datadog-ci.mjs coverage [paths...] [--dry-run]',
     '',
     'doctor checks the binary and key presence; --validate also probes the',
     'live API (GET /api/v1/validate) so a revoked key fails here, not in CI.',
@@ -117,7 +117,7 @@ const main = async () => {
     const version = run(['version'], { stdio: 'pipe', encoding: 'utf8' });
     if (version.error || version.status !== 0) {
       console.error(version.error?.message || version.stderr || version.stdout || 'datadog-ci is not runnable.');
-      console.error('Hint: npm exec --yes @datadog/datadog-ci -- version');
+      console.error('Hint: bunx --bun @datadog/datadog-ci -- version');
       process.exit(1);
     }
     console.log(String(version.stdout || '').trim());
@@ -179,7 +179,7 @@ const main = async () => {
     const missing = coveragePaths.filter((candidate) => !existsSync(candidate));
     if (missing.length) {
       console.error(`Coverage path does not exist: ${missing.join(', ')}`);
-      console.error('Hint: run coverage first, e.g. npm run quality:coverage, then point at the lcov/report dir.');
+      console.error('Hint: run coverage first, e.g. bun run quality:coverage, then point at the lcov/report dir.');
       process.exit(1);
     }
     const args = ['coverage', 'upload', ...coveragePaths];

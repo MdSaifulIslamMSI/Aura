@@ -16,7 +16,7 @@ Aura should keep production and staging visible without turning observability in
 Run:
 
 ```sh
-npm run aws:observability:guard
+bun run aws:observability:guard
 ```
 
 The guard fails when Aura CloudWatch log groups have infinite retention. It warns when log storage, alarm count, or dashboard count exceeds the free-safe thresholds in `config/aws-free-guard.json`.

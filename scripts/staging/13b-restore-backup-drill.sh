@@ -264,9 +264,9 @@ run_restore_over_ssh() {
 run_restore_over_ssm() {
   local instance_id="$1"
   local runner_b64 params_file command_id status
-  runner_b64="$(node -e 'process.stdout.write(require("fs").readFileSync(process.argv[1]).toString("base64"))' "$(node_path "$runner_file")")"
+  runner_b64="$(bun -e 'process.stdout.write(require("fs").readFileSync(process.argv[1]).toString("base64"))' "$(node_path "$runner_file")")"
   params_file="$STATE_DIR/restore-ssm-$drill_id.json"
-  node -e '
+  bun -e '
 const fs = require("fs");
 const [out, runnerB64, remoteJob, drillId, remoteRoot, region, bucket, sourceKey, sourceVersion, sourceSha] = process.argv.slice(1);
 const commands = [

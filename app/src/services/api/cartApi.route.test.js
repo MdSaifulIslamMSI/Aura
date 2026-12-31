@@ -1,5 +1,5 @@
 // AUTO-GENERATED route-contract suite for cartApi.js — do not edit by hand.
-// Regenerate with: node scripts/generate-api-client-tests.cjs cartApi.js
+// Regenerate with: bun scripts/generate-api-client-tests.cjs cartApi.js
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 vi.mock('../apiBase', () => ({

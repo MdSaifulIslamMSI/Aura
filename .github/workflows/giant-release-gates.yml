@@ -20,7 +20,6 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
   STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
   STAGING_FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL || vars.STAGING_BASE_URL }}
@@ -76,13 +75,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm --prefix server ci
-      - run: npm run test:server:regression:stable
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --cwd server
+      - run: bun run test:server:regression:stable
 
   security:
     name: security
@@ -92,13 +90,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run security:secrets
-      - run: npm run security:maturity
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run security:secrets
+      - run: bun run security:maturity
 
   smoke-staging:
     name: smoke:staging
@@ -118,12 +115,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -137,9 +133,9 @@ jobs:
           role-session-name: aura-giant-release-staging-smoke
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run staging:state:refresh
+      - run: bun run staging:state:refresh
         if: github.event_name != 'pull_request'
-      - run: npm run smoke:staging
+      - run: bun run smoke:staging
         if: github.event_name != 'pull_request'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && github.event_name != 'pull_request'
@@ -167,12 +163,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -186,9 +181,9 @@ jobs:
           role-session-name: aura-giant-release-frontend-smoke
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run staging:state:refresh
+      - run: bun run staging:state:refresh
         if: github.event_name != 'pull_request'
-      - run: npm run smoke:staging:frontend
+      - run: bun run smoke:staging:frontend
         if: github.event_name != 'pull_request'
 
   smoke-env-contract:
@@ -209,12 +204,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -228,9 +222,9 @@ jobs:
           role-session-name: aura-giant-release-env-contract
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run staging:state:refresh
+      - run: bun run staging:state:refresh
         if: github.event_name != 'pull_request'
-      - run: npm run smoke:env-contract
+      - run: bun run smoke:env-contract
         if: github.event_name != 'pull_request'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && github.event_name != 'pull_request'
@@ -258,12 +252,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -277,7 +270,7 @@ jobs:
           role-session-name: aura-giant-release-cost-guard
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run aws:cost-guard
+      - run: bun run aws:cost-guard
         if: github.event_name != 'pull_request'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && github.event_name != 'pull_request'
@@ -307,12 +300,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -326,7 +318,7 @@ jobs:
           role-session-name: aura-giant-release-observability
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run aws:observability:guard
+      - run: bun run aws:observability:guard
         if: github.event_name != 'pull_request'
 
   release-rollback-ready:
@@ -347,12 +339,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -366,7 +357,7 @@ jobs:
           role-session-name: aura-giant-release-rollback-ready
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run release:rollback-ready
+      - run: bun run release:rollback-ready
         if: github.event_name != 'pull_request'
 
   test-reliability:
@@ -377,15 +368,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm --prefix server ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --cwd server
       - name: Clear stale mongodb binary cache
         run: rm -rf ~/.cache/mongodb-binaries
-      - run: npm run test:reliability
+      - run: bun run test:reliability
 
   sre-synthetic-staging:
     name: sre:synthetic:staging
@@ -407,12 +397,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -426,9 +415,9 @@ jobs:
           role-session-name: aura-giant-release-sre-synthetic
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run staging:state:refresh
+      - run: bun run staging:state:refresh
         if: github.event_name != 'pull_request'
-      - run: npm run sre:synthetic:staging
+      - run: bun run sre:synthetic:staging
         if: github.event_name != 'pull_request'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && github.event_name != 'pull_request'
@@ -458,12 +447,11 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: github.event_name != 'pull_request'
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
         if: github.event_name != 'pull_request'
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
@@ -477,9 +465,9 @@ jobs:
           role-session-name: aura-giant-release-sre-latency
           mask-aws-account-id: true
           unset-current-credentials: true
-      - run: npm run staging:state:refresh
+      - run: bun run staging:state:refresh
         if: github.event_name != 'pull_request'
-      - run: npm run sre:latency:staging
+      - run: bun run sre:latency:staging
         if: github.event_name != 'pull_request'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && github.event_name != 'pull_request'
@@ -503,11 +491,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
       - name: Assert staging AWS role is configured
         if: github.event_name != 'pull_request'
         run: test -n "${STAGING_AWS_DEPLOY_ROLE_ARN}" || { echo "Missing STAGING_AWS_DEPLOY_ROLE_ARN."; exit 1; }
@@ -525,7 +512,7 @@ jobs:
         # must be skipped on pull requests for the same reason.
         if: github.event_name != 'pull_request'
         run: |
-          refresh_log="$(npm run staging:state:refresh 2>&1)" && refresh_status=ok || refresh_status=fail
+          refresh_log="$(bun run staging:state:refresh 2>&1)" && refresh_status=ok || refresh_status=fail
           printf '%s\n' "$refresh_log"
           if [ "$refresh_status" = "ok" ]; then
             echo "::error::staging_off_acknowledged was set, but staging state refreshed successfully - a running staging instance exists. Re-dispatch without the flag so the live gates run."

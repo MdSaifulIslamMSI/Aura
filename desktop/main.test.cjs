@@ -132,12 +132,34 @@ const loadMainWithMockedElectron = () => {
         return originalLoad.call(this, request, ...rest);
     };
 
+    // Bun's CommonJS loader does not route require() through Module._load, so
+    // also seed require.cache with the fakes for both runtimes.
+    const stubs = [
+        ['electron', strictElectronModule],
+        ['electron-updater', { autoUpdater: { on: () => {} } }],
+    ];
+    const previousCache = new Map();
+    for (const [request, exports] of stubs) {
+        const resolved = require.resolve(request);
+        previousCache.set(resolved, require.cache[resolved]);
+        require.cache[resolved] = {
+            id: resolved,
+            filename: resolved,
+            loaded: true,
+            exports,
+        };
+    }
+
     try {
         // requestSingleInstanceLock returns false in the fake, so bootstrap stays
         // dormant and main.cjs can be re-required per case.
         return require('./main.cjs');
     } finally {
         Module._load = originalLoad;
+        for (const [resolved, previous] of previousCache) {
+            if (previous === undefined) delete require.cache[resolved];
+            else require.cache[resolved] = previous;
+        }
     }
 };
 

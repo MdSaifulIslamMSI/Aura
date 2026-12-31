@@ -40,7 +40,7 @@ down before the report tier is also promoted to blocking.
 ## Local runs
 
 ```bash
-npm run security:zizmor          # SARIF report into security-reports/
+bun run security:zizmor          # SARIF report into security-reports/
 ```
 
 (zizmor runs pinned container image `ghcr.io/zizmorcore/zizmor`.)

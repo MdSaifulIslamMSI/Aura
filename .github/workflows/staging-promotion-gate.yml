@@ -34,18 +34,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Dispatch and watch staging validation
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DEPLOY_REF_NAME: ${{ github.ref_name }}
           DEPLOY_SHA: ${{ github.sha }}
         run: >-
-          node scripts/github/dispatch-workflow-and-watch.mjs
+          bun scripts/github/dispatch-workflow-and-watch.mjs
           --workflow staging-ops-watch.yml
           --label "Staging promotion gate"
           --ref "$DEPLOY_REF_NAME"

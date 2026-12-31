@@ -14,10 +14,10 @@ Aura keeps the current Firebase-backed consumer login as the rollback-safe defau
 ## Local Commands
 
 ```sh
-npm run auth:env:validate
-npm run auth:smoke
-npm run test:auth:smoke
-npm run security:auth
+bun run auth:env:validate
+bun run auth:smoke
+bun run test:auth:smoke
+bun run security:auth
 ```
 
 ## Rollout States

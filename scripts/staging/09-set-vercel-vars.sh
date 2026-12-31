@@ -65,7 +65,7 @@ ensure_custom_vercel_target() {
   local list_response
   list_response="$(curl --fail-with-body -sS -H "Authorization: Bearer $VERCEL_TOKEN" "$(vercel_api_url "/v9/projects/$vercel_project_id/custom-environments")" \
     || die "Vercel custom target $VERCEL_TARGET could not be read. Grant project write access or create the target in Vercel before setting staging vars.")"
-  if printf '%s' "$list_response" | node -e '
+  if printf '%s' "$list_response" | bun -e '
 let input = "";
 process.stdin.on("data", (chunk) => { input += chunk; });
 process.stdin.on("end", () => {
@@ -79,7 +79,7 @@ process.stdin.on("end", () => {
   fi
 
   log "Creating Vercel custom target: $VERCEL_TARGET"
-  node -e 'process.stdout.write(JSON.stringify({ slug: process.argv[1], description: "Isolated Aura staging environment" }))' "$VERCEL_TARGET" \
+  bun -e 'process.stdout.write(JSON.stringify({ slug: process.argv[1], description: "Isolated Aura staging environment" }))' "$VERCEL_TARGET" \
     | curl --fail-with-body -sS \
         -X POST \
         -H "Authorization: Bearer $VERCEL_TOKEN" \

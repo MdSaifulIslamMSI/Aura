@@ -9,7 +9,7 @@
     "MM / YY",
     "OTP",
     "Uptime Kuma",
-    "npm run student-pack:doctor",
+    "bun run student-pack:doctor",
     "support@aura.shop",
     "you@example.com",
     "{phoneCode} 98XXXXXXXX"

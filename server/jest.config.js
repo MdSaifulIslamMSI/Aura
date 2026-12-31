@@ -13,6 +13,11 @@ module.exports = {
         'node_modules[/\\\\](svix|jose)[/\\\\].+\\.[cm]?js$': ['babel-jest', { presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }],
     },
     transformIgnorePatterns: ['node_modules/(?!(svix|jose)/)'],
+    moduleNameMapper: {
+        // Bun 1.5.0's Jest VM does not honor Error.prepareStackTrace, so the
+        // real depd package throws while reading V8 CallSite objects at load.
+        '^depd$': '<rootDir>/tests/helpers/depdCompat.cjs',
+    },
     setupFilesAfterEnv: ['./tests/setup.js'],
     testMatch: ['**/*.test.js'],
     coverageProvider: 'v8',

@@ -1,5 +1,5 @@
 // AUTO-GENERATED route-contract suite for adminApi.js — do not edit by hand.
-// Regenerate with: node scripts/generate-api-client-tests.cjs adminApi.js
+// Regenerate with: bun scripts/generate-api-client-tests.cjs adminApi.js
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 vi.mock('../apiBase', () => ({

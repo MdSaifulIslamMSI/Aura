@@ -1,10 +1,8 @@
 import { spawnSync } from 'node:child_process';
 
-const npmCli = process.env.npm_execpath;
-if (!npmCli) {
-  console.error('[quality:all] Run this wrapper through npm run quality:all.');
-  process.exit(1);
-}
+const bunCli = process.versions.bun
+  ? process.execPath
+  : (process.platform === 'win32' ? 'bun.exe' : 'bun');
 
 const commands = [
   'quality:lint',
@@ -24,8 +22,8 @@ const commands = [
 ];
 
 for (const script of commands) {
-  console.log(`\n[quality:all] npm run ${script}`);
-  const result = spawnSync(process.execPath, [npmCli, 'run', script], {
+  console.log(`\n[quality:all] bun run ${script}`);
+  const result = spawnSync(bunCli, ['run', script], {
     cwd: process.cwd(),
     stdio: 'inherit',
     shell: false,

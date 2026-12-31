@@ -175,6 +175,31 @@ describe('sensitive action policy', () => {
         });
     });
 
+    test('production fails closed for an unknown sensitive-action category', () => {
+        const denied = evaluateSensitiveActionPolicy({
+            action: 'unknown.action',
+            category: 'UNKNOWN_CATEGORY',
+            riskLevel: 'high',
+            actor: { _id: 'user-1' },
+            context: { recentAuth: true },
+            env: { NODE_ENV: 'production' },
+        });
+        const development = evaluateSensitiveActionPolicy({
+            action: 'unknown.action',
+            category: 'UNKNOWN_CATEGORY',
+            riskLevel: 'high',
+            actor: { _id: 'user-1' },
+            context: { recentAuth: true },
+            env: { NODE_ENV: 'development' },
+        });
+
+        expect(denied).toMatchObject({
+            allowed: false,
+            reason: 'policy_missing_required_assurance',
+        });
+        expect(development.allowed).toBe(true);
+    });
+
     test('development defaults stay compatible unless WebAuthn enforcement is enabled', () => {
         const config = resolveSensitiveActionPolicyConfig({ NODE_ENV: 'development' });
         const decision = evaluateSensitiveActionPolicy({

@@ -96,7 +96,13 @@ describe('sensitive action middleware', () => {
             user: {
                 _id: 'admin-1',
                 isAdmin: true,
-                trustedDevices: [{ method: 'webauthn' }],
+                trustedDevices: [{
+                    method: 'webauthn',
+                    credentialId: 'admin-cred-1',
+                    credentialScope: 'admin',
+                    adminEligibility: 'verified',
+                    webauthnUserVerified: true,
+                }],
             },
             posture: {
                 webAuthnStepUpFresh: true,

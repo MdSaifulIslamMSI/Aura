@@ -1,10 +1,10 @@
 import { runCommand } from './command.mjs';
 
 const commands = [
-  ['npm', ['run', 'perf:smoke']],
-  ['npm', ['run', 'perf:load']],
-  ['npm', ['run', 'perf:lighthouse']],
-  ['npm', ['run', 'perf:budget']],
+  ['bun', ['run', 'perf:smoke']],
+  ['bun', ['run', 'perf:load']],
+  ['bun', ['run', 'perf:lighthouse']],
+  ['bun', ['run', 'perf:budget']],
 ];
 
 for (const [command, args] of commands) {

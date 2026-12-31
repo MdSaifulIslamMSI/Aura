@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Documentation freshness, metadata, link, and machine-path gate.
 //
 // Active documentation opts in with a small header block after the title:

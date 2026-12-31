@@ -1,6 +1,6 @@
 # Security Maturity Scorecard
 
-`npm run security:maturity` combines:
+`bun run security:maturity` combines:
 
 - PQC readiness.
 - Controllable-surface PQC proof.
@@ -17,8 +17,8 @@ The score is an evidence and maturity estimate, not a security guarantee.
 Strict verification:
 
 ```sh
-npm run security:maturity:strict
-npm run traffic:fortress:gate
+bun run security:maturity:strict
+bun run traffic:fortress:gate
 ```
 
 Known caps:

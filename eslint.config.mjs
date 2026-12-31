@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 //
 // app/ has its own ESLint project in app/eslint.config.js with the React,
 // TypeScript, and formatjs plugins. This config deliberately does not reach
-// into it — one root, one frontend — so `npm run lint` stays a single command
+// into it — one root, one frontend — so `bun run lint` stays a single command
 // while each project keeps its own rules.
 export default defineConfig([
   globalIgnores([

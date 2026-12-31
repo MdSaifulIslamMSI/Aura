@@ -50,14 +50,14 @@ formatting. RTL locales are currently `ar` and `ur`.
 Run:
 
 ```sh
-npm run i18n:inventory
-npm run i18n:stable-catalogs
-npm run i18n:codemod:dry-run
-npm --prefix app run i18n:check
-npm --prefix app run audit:locale
-npm --prefix app run audit:locale:quality
-npm run i18n:legacy-report
-npm run test:i18n
-npm --prefix app run test:e2e:locale
-npm --prefix app run test:e2e:locale:a11y
+bun run i18n:inventory
+bun run i18n:stable-catalogs
+bun run i18n:codemod:dry-run
+bun run --cwd app i18n:check
+bun run --cwd app audit:locale
+bun run --cwd app audit:locale:quality
+bun run i18n:legacy-report
+bun run test:i18n
+bun run --cwd app test:e2e:locale
+bun run --cwd app test:e2e:locale:a11y
 ```

@@ -1,0 +1,7 @@
+{
+  "lockfileVersion": 3,
+  "configVersion": 0,
+  "packages": {
+    "lodash": ["lodash@4.18.0", "", {}, ""],
+  },
+}

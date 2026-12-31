@@ -27,8 +27,8 @@ This repo is prepared for Cisco Duo Universal Prompt as an additional MFA checkp
 Run:
 
 ```powershell
-npm run security:duo
-npm run duo:activate
+bun run security:duo
+bun run duo:activate
 ```
 
 The gate checks that:
@@ -39,7 +39,7 @@ The gate checks that:
 - No live Duo credentials are required for CI.
 - If any Duo env var is set, all required Duo env vars must be present.
 
-`npm run duo:activate` is the CLI activation check. For Web SDK apps, it uses the official Duo Universal Node SDK and runs Duo `healthCheck()`. For Generic OIDC Relying Party apps, it validates the OIDC discovery document, issuer, authorization endpoint, token endpoint, JWKS URL, and UserInfo URL. It writes `security-reports/duo-activation.json` without secret values.
+`bun run duo:activate` is the CLI activation check. For Web SDK apps, it uses the official Duo Universal Node SDK and runs Duo `healthCheck()`. For Generic OIDC Relying Party apps, it validates the OIDC discovery document, issuer, authorization endpoint, token endpoint, JWKS URL, and UserInfo URL. It writes `security-reports/duo-activation.json` without secret values.
 
 To publish Duo values to AWS Systems Manager Parameter Store, put real values in `server/.env.aws-secrets` locally and run the existing AWS CLI-backed sync:
 

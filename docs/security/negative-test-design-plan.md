@@ -35,13 +35,13 @@ A strong negative test does not stop at `403`. It proves:
 
 | Feature | Routes or actions | Allowed actor | Resource and state | Server-owned fields | Must never happen | Existing evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| Login, sessions, recovery, OTP, MFA, passkeys | `authRoutes`, `otpRoutes`, `auth.*`, `session.revoke` | Anonymous only for proof establishment; authenticated user with required freshness/MFA for changes | User, session, OTP, recovery grant, trusted device | `authUid`, `userId`, role, assurance, `auth_time`, OTP purpose, consumed flags | Password or factor change without a fresh valid proof; wrong-purpose grant; replayed recovery code; deleted/suspended user acts | `npm run security:auth`, `npm run security:tokens`, `npm run security:otp-reset`, `npm run test:auth:critical` |
-| Admin control plane | `admin*Routes`, `admin.*`, `database.maintenance`, `status.adminupdate` | Active admin/support role with required step-up for the action | Users, products, payments, fraud decisions, status incidents, maintenance jobs | `isAdmin`, `adminRoles`, admin reason, audit actor, target tenant | Normal user or inactive admin mutates data; lower admin performs super-admin action; mutation happens before permission check | `npm run security:admin`, `npm run security:access-control`, `npm run security:routes:coverage:strict` |
-| Orders, checkout, refunds, payment intents | `orderRoutes`, `paymentRoutes`, `order.cancel`, `payment.create`, `payment.refund` | Owner for customer actions; admin/support for privileged refund flows | Order, product stock, payment intent, payment method, refund request | Price, tax, stock, owner, currency, payment state, settlement values | Client-set price/payment state wins; wrong owner refunds/cancels; invalid state transition; duplicate order or refund side effect | `npm run security:business-logic`, `npm run security:idor`, `npm run payment:test` |
-| Payment webhooks | `/api/payments/webhooks/*`, `payment.webhook.receive` | Verified provider webhook only | Payment intent, order, provider event, replay store | Signature result, event id, amount, currency, provider order/payment binding | Missing/invalid signature mutates state; amount/currency/order mismatch captures; replay creates duplicate effect | `npm run security:webhooks`, `webhookDuplicateDelivery.test.js` |
-| Listings, trade-ins, saved methods, user resources | `listingRoutes`, `tradeInRoutes`, `userRoutes`, payment-method routes | Authenticated owner or seller where required | Listing, trade-in request, address, saved payment method | Owner, seller id, computed estimated value, default flag | IDOR/BOLA; user attaches another seller listing; attacker-controlled valuation accepted | `npm run security:idor` |
-| Upload and review media | `uploadRoutes`, `upload.create`, `upload.remotefetch` | Authenticated owner passing upload policy | Upload intent, object metadata, review media | MIME, magic bytes, size, owner, storage key, public/private state | Executable or oversize file stored; metadata created after validation failure; private object exposed | `npm run security:malware-runtime`, upload security tests |
-| AI, internal, data export, status operations | `aiRoutes`, `internal*Routes`, `data.export`, `ai.privilegedaction` | Authenticated owner, authorized service, or stepped-up admin depending on action | AI session, internal job, export, status incident | Service identity, tenant, export scope, action policy | Tool call mutates unauthorized resource; internal route exposed; export crosses tenant boundary | `npm run security:invisible-fabric`, `npm run security:internal-exposure`, `npm run security:logging` |
+| Login, sessions, recovery, OTP, MFA, passkeys | `authRoutes`, `otpRoutes`, `auth.*`, `session.revoke` | Anonymous only for proof establishment; authenticated user with required freshness/MFA for changes | User, session, OTP, recovery grant, trusted device | `authUid`, `userId`, role, assurance, `auth_time`, OTP purpose, consumed flags | Password or factor change without a fresh valid proof; wrong-purpose grant; replayed recovery code; deleted/suspended user acts | `bun run security:auth`, `bun run security:tokens`, `bun run security:otp-reset`, `bun run test:auth:critical` |
+| Admin control plane | `admin*Routes`, `admin.*`, `database.maintenance`, `status.adminupdate` | Active admin/support role with required step-up for the action | Users, products, payments, fraud decisions, status incidents, maintenance jobs | `isAdmin`, `adminRoles`, admin reason, audit actor, target tenant | Normal user or inactive admin mutates data; lower admin performs super-admin action; mutation happens before permission check | `bun run security:admin`, `bun run security:access-control`, `bun run security:routes:coverage:strict` |
+| Orders, checkout, refunds, payment intents | `orderRoutes`, `paymentRoutes`, `order.cancel`, `payment.create`, `payment.refund` | Owner for customer actions; admin/support for privileged refund flows | Order, product stock, payment intent, payment method, refund request | Price, tax, stock, owner, currency, payment state, settlement values | Client-set price/payment state wins; wrong owner refunds/cancels; invalid state transition; duplicate order or refund side effect | `bun run security:business-logic`, `bun run security:idor`, `bun run payment:test` |
+| Payment webhooks | `/api/payments/webhooks/*`, `payment.webhook.receive` | Verified provider webhook only | Payment intent, order, provider event, replay store | Signature result, event id, amount, currency, provider order/payment binding | Missing/invalid signature mutates state; amount/currency/order mismatch captures; replay creates duplicate effect | `bun run security:webhooks`, `webhookDuplicateDelivery.test.js` |
+| Listings, trade-ins, saved methods, user resources | `listingRoutes`, `tradeInRoutes`, `userRoutes`, payment-method routes | Authenticated owner or seller where required | Listing, trade-in request, address, saved payment method | Owner, seller id, computed estimated value, default flag | IDOR/BOLA; user attaches another seller listing; attacker-controlled valuation accepted | `bun run security:idor` |
+| Upload and review media | `uploadRoutes`, `upload.create`, `upload.remotefetch` | Authenticated owner passing upload policy | Upload intent, object metadata, review media | MIME, magic bytes, size, owner, storage key, public/private state | Executable or oversize file stored; metadata created after validation failure; private object exposed | `bun run security:malware-runtime`, upload security tests |
+| AI, internal, data export, status operations | `aiRoutes`, `internal*Routes`, `data.export`, `ai.privilegedaction` | Authenticated owner, authorized service, or stepped-up admin depending on action | AI session, internal job, export, status incident | Service identity, tenant, export scope, action policy | Tool call mutates unauthorized resource; internal route exposed; export crosses tenant boundary | `bun run security:invisible-fabric`, `bun run security:internal-exposure`, `bun run security:logging` |
 
 ## Required Negative Families
 
@@ -140,15 +140,15 @@ Before merging a new sensitive route, answer all applicable items:
 
 Use the narrowest gate for normal changes:
 
-- Auth/session/token/recovery: `npm run security:auth`, `npm run security:tokens`, `npm run security:otp-reset`, `npm run test:auth:critical`.
-- Admin and permissions: `npm run security:admin`, `npm run security:access-control`.
-- IDOR/BOLA: `npm run security:idor`.
-- Orders/payments/business logic: `npm run security:business-logic`, `npm run payment:test`.
-- Webhooks: `npm run security:webhooks`.
-- Rate limits and abuse: `npm run security:rate-limit`, traffic fortress tests when touching traffic controls.
-- Uploads: `npm run security:malware-runtime` plus touched upload tests.
-- Route control coverage: `npm run security:routes:coverage:strict`.
-- Broad local security suite: `npm run security:all` when the touched surface crosses several families.
+- Auth/session/token/recovery: `bun run security:auth`, `bun run security:tokens`, `bun run security:otp-reset`, `bun run test:auth:critical`.
+- Admin and permissions: `bun run security:admin`, `bun run security:access-control`.
+- IDOR/BOLA: `bun run security:idor`.
+- Orders/payments/business logic: `bun run security:business-logic`, `bun run payment:test`.
+- Webhooks: `bun run security:webhooks`.
+- Rate limits and abuse: `bun run security:rate-limit`, traffic fortress tests when touching traffic controls.
+- Uploads: `bun run security:malware-runtime` plus touched upload tests.
+- Route control coverage: `bun run security:routes:coverage:strict`.
+- Broad local security suite: `bun run security:all` when the touched surface crosses several families.
 
 ## Current Expansion Targets
 

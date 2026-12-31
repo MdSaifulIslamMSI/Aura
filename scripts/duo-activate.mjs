@@ -46,7 +46,7 @@ const buildReport = (overrides = {}) => ({
 if (missing.length > 0) {
   writeReport(buildReport());
   console.error(`Cisco Duo activation blocked. Missing runtime secret(s): ${missing.join(', ')}`);
-  console.error('Create a Duo Universal Prompt Web SDK/OIDC application, then store these values in local/staging secrets and rerun npm run duo:activate.');
+  console.error('Create a Duo Universal Prompt Web SDK/OIDC application, then store these values in local/staging secrets and rerun bun run duo:activate.');
   process.exit(1);
 }
 

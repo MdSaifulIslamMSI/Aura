@@ -76,6 +76,10 @@ jobs:
           test -n "${INSTANCE_ID}" && test "${INSTANCE_ID}" != "None" || { echo "No running EC2 instance matched ${AWS_INSTANCE_TAG_KEY}=${AWS_INSTANCE_TAG_VALUE}"; exit 1; }
           echo "instance_id=${INSTANCE_ID}" >> "$GITHUB_OUTPUT"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Dispatch host probe through SSM
         if: inputs.probe_only
         env:
@@ -85,7 +89,7 @@ jobs:
           export RUNNER_SCRIPT_B64
           RUNNER_SCRIPT_B64="$(base64 -w 0 scripts/production/observability-host-probe.sh)"
 
-          node <<'NODE' > "${RUNNER_TEMP}/probe-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/probe-commands.json"
           const commands = [
             'set -euo pipefail',
             `printf '%s' '${process.env.RUNNER_SCRIPT_B64}' | base64 -d > /tmp/aura_obs_probe.sh`,
@@ -160,7 +164,7 @@ jobs:
           export RUNNER_SCRIPT_B64
           RUNNER_SCRIPT_B64="$(base64 -w 0 scripts/production/activate-observability.sh)"
 
-          node <<'NODE' > "${RUNNER_TEMP}/activate-commands.json"
+          bun - <<'NODE' > "${RUNNER_TEMP}/activate-commands.json"
           const commands = [
             'set -euo pipefail',
             `printf '%s' '${process.env.RUNNER_SCRIPT_B64}' | base64 -d > /tmp/aura_obs_activate.sh`,

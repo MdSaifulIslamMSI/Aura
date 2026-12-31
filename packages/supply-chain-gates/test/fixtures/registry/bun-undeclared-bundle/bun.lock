@@ -1,0 +1,8 @@
+{
+  "lockfileVersion": 3,
+  "configVersion": 0,
+  "packages": {
+    "parent": ["parent@1.0.0", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+    "parent/child": ["child@2.0.0", "", { "bundled": true }, ""],
+  },
+}

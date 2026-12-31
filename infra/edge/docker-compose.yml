@@ -8,17 +8,17 @@
 #   WAF_BACKEND pointing at the real API (e.g. http://aura-api:5000).
 #
 # Verify locally:  docker compose --profile verify up -d --wait
-#                  node ../../scripts/security/edge-waf-verification.mjs
+#                  bun ../../scripts/security/edge-waf-verification.mjs
 name: aura-edge-waf
 
 services:
   aura-api-mock:
-    image: node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53
+    image: oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
     profiles: ["verify"]
     working_dir: /srv
     volumes:
       - ./mock-api.mjs:/srv/mock-api.mjs:ro
-    command: node /srv/mock-api.mjs
+    command: bun /srv/mock-api.mjs
     environment:
       PORT: "8000"
     networks:

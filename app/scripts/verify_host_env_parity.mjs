@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Verifies that the VITE_* build-env contract in deploy-netlify.yml matches
 // what is actually configured on each storefront host BEFORE a build is
 // produced. Byte-identity across Netlify/Vercel/AWS/Render/Railway depends on
@@ -11,7 +11,7 @@
 //   - any host-side VITE_ var the build contract does not define is drift.
 //
 // Usage (all hosts optional — a host is checked only when its creds exist):
-//   node app/scripts/verify_host_env_parity.mjs --expected-file <manifest.json>
+//   bun app/scripts/verify_host_env_parity.mjs --expected-file <manifest.json>
 //
 // Expected manifest: {"vars":[{"name":"VITE_X","empty":false}, ...]}
 // Exit 0 = parity holds; exit 1 = contract violations (listed).
@@ -258,7 +258,7 @@ async function main() {
 }
 
 // CLI entry only when executed directly (fixture tests import the pure checker).
-// pathToFileURL resolves relative invocations (node ./app/scripts/...) to the
+// pathToFileURL resolves relative invocations (bun ./app/scripts/...) to the
 // same absolute file URL as import.meta.url on every platform.
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();

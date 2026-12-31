@@ -41,7 +41,7 @@ const usage = () => [
     'Account Center V2 additive migration',
     '',
     'Dry-run audit:',
-    '  npm --prefix server run migrate:account-center-v2 -- --mode=audit --run-id=<safe-id>',
+    '  bun run --cwd server migrate:account-center-v2 -- --mode=audit --run-id=<safe-id>',
     '',
     'Apply (staging first; requires backup and immutable rollback evidence):',
     '  Set ACCOUNT_CENTER_MIGRATION_APPLY_ENABLED=true, then run with:',

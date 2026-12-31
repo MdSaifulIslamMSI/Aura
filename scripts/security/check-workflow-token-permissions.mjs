@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Fails when the repository's GitHub Actions workflows would score below 10 on
  * the OpenSSF Scorecard `Token-Permissions` check.
@@ -132,7 +132,7 @@ const isPackagingWorkflow = (workflow) => anyJobMatches(workflow, [
     { steps: [{ run: 'cargo.*publish' }] },
     { steps: [{ uses: 'imjasonh/setup-ko' }] },
     { steps: [{ uses: 'ko-build/setup-ko' }] },
-    { steps: [{ run: 'npx.*semantic-release' }] },
+    { steps: [{ run: '(npx|bunx).*semantic-release' }] },
     { steps: [{ uses: 'erlef/setup-elixir' }, { run: '.*hex.publish.*' }] },
 ]);
 
@@ -140,7 +140,7 @@ const isPackagingWorkflow = (workflow) => anyJobMatches(workflow, [
 // workflows legitimately need `contents: write`.
 const isReleasingWorkflow = (workflow) => anyJobMatches(workflow, [
     { steps: [{ uses: 'relekang/python-semantic-release' }] },
-    { steps: [{ run: '(npx|pnpm|yarn).*semantic-release' }] },
+    { steps: [{ run: '(npx|bunx|pnpm|yarn).*semantic-release' }] },
     { steps: [{ uses: 'actions/setup-go' }, { uses: 'goreleaser/goreleaser-action' }] },
     { steps: [{ uses: 'slsa-framework/slsa-github-generator/.github/workflows/builder_go_slsa3.yml' }] },
     { steps: [{ uses: 'slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml' }] },

@@ -28,8 +28,8 @@
 
 ## Verification
 
-- Tracer: `npm run gateway:release-contract` before and after the change.
-- Static/live contract: `npm run gateway:release-contract -- --live` when GitHub is reachable.
+- Tracer: `bun run gateway:release-contract` before and after the change.
+- Static/live contract: `bun run gateway:release-contract -- --live` when GitHub is reachable.
 - Repository checks: relevant lint/typecheck/build commands discovered from `package.json` and CI path filters.
 - Browser QA: desktop, tablet, and mobile layouts; keyboard flow; reduced motion; live release hydration; forced release-API fallback; console errors; and link integrity.
 - Release gate: preview deployment and required PR checks must be green before merge; production verification must use the public gateway URL after the deployment workflow completes.

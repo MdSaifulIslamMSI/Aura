@@ -8,7 +8,7 @@ The complete pre-migration inventory is committed under `artifacts/i18n/` and
 generated with:
 
 ```sh
-npm run i18n:inventory
+bun run i18n:inventory
 ```
 
 Latest inventory:
@@ -34,7 +34,7 @@ entries like ordinary stable UI copy.
 Run:
 
 ```sh
-npm run i18n:legacy-report
+bun run i18n:legacy-report
 ```
 
 Latest local report:

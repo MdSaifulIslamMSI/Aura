@@ -138,15 +138,15 @@ rather than on the environment.
 Render and inspect staging IAM policy documents before applying:
 
 ```sh
-STAGING_IAM_DRY_RUN=true npm run staging:iam:bootstrap
+STAGING_IAM_DRY_RUN=true bun run staging:iam:bootstrap
 ```
 
 After explicit approval to update staging IAM, apply the bootstrap without the dry-run flag, then verify:
 
 ```sh
-npm run aws:cost-guard
-npm run aws:observability:guard
-npm run smoke:env-contract
+bun run aws:cost-guard
+bun run aws:observability:guard
+bun run smoke:env-contract
 ```
 
 These commands must fail closed when role assumption, staging variables, cost guardrails, observability guardrails, smoke gates, rollback gates, or traffic gates are not satisfied.

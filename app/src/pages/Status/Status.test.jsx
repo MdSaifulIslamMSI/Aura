@@ -124,14 +124,14 @@ describe('status page components', () => {
             status: 'partial',
             readinessPercent: 50,
             providerIds: ['sentry', 'datadog'],
-            command: 'npm run student-pack:auth:live',
+            command: 'bun run student-pack:auth:live',
           }],
           nextActions: [{
             id: 'unlock-sentry',
             title: 'Unlock Sentry',
             status: 'partial',
             missingEnv: ['SENTRY_AUTH_TOKEN'],
-            command: 'npm run student-pack:sentry:release',
+            command: 'bun run student-pack:sentry:release',
           }],
           providers: [{
             id: 'sentry',
@@ -142,7 +142,7 @@ describe('status page components', () => {
             readinessPercent: 50,
             configuredEnv: ['SENTRY_DSN'],
             missingEnv: ['SENTRY_AUTH_TOKEN', 'SENTRY_ORG', 'SENTRY_PROJECT'],
-            commands: ['npm run student-pack:sentry:release'],
+            commands: ['bun run student-pack:sentry:release'],
             liveAuth: {
               status: 'partial',
               detail: 'runtime DSN present, CLI auth missing',

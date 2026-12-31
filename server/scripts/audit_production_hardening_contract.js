@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
@@ -150,7 +150,7 @@ for (const [name, content] of productionRoutingSurfaces) {
 requireIncludes(routingContract, 'assertDeployableHostedBackendOrigin', 'Routing contract must expose deployable-origin validation.');
 requireIncludes(routingContract, "hostname.endsWith('.sslip.io')", 'Routing contract must reject temporary sslip.io origins.');
 requireIncludes(deployFrontendS3, 'durable production edge hostname', 'AWS frontend deploy must reject temporary backend origins.');
-requireIncludes(backendDeployWorkflow, 'node ./app/scripts/print_hosted_backend_origin.mjs', 'Backend deploy workflow must use the shared backend origin contract.');
+requireIncludes(backendDeployWorkflow, 'bun ./app/scripts/print_hosted_backend_origin.mjs', 'Backend deploy workflow must use the shared backend origin contract.');
 for (const [name, content] of [
     ['deploy-backend-aws.yml', backendDeployWorkflow],
     ['deploy-netlify.yml', deployNetlifyWorkflow],
@@ -161,7 +161,7 @@ for (const [name, content] of [
     }
 }
 
-requireRegex(serverDockerfile, /^USER\s+node$/m, 'Backend container must drop root privileges.');
+requireRegex(serverDockerfile, /^USER\s+bun$/m, 'Backend container must drop root privileges.');
 requireIncludes(serverIndex, 'buildStartupReadinessFailure', 'Readiness route must delegate startup readiness decisions to a focused service.');
 requireIncludes(healthReadinessService, "runtimeNodeEnv === 'production'", 'Production readiness must have explicit production behavior.');
 requireIncludes(healthReadinessService, '? 0', 'Production readiness must default to no boot grace period.');

@@ -14,7 +14,7 @@ used in production).
 
 ## Tools
 
-- **Cutover probe**: `npm --prefix server run auth:verify-firebase-admin`
+- **Cutover probe**: `bun run --cwd server auth:verify-firebase-admin`
   (`server/scripts/verify_firebase_admin_credentials.js`). Signs a JWT with
   the configured key and exchanges it at Google's token endpoint — proves the
   private key is active and matches the service-account email without

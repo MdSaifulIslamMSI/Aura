@@ -13,5 +13,5 @@ Rules:
 Smoke command:
 
 ```sh
-node scripts/security/pqc-lab-smoke.mjs --json --markdown
+bun scripts/security/pqc-lab-smoke.mjs --json --markdown
 ```

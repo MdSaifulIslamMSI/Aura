@@ -7,14 +7,7 @@ const mode = process.argv.includes('--ci') ? 'ci' : 'local';
 const requiredInCi = mode === 'ci';
 
 const run = (command, args) => {
-  const executable = process.platform === 'win32' && ['npm', 'npx'].includes(command)
-    ? 'cmd.exe'
-    : command;
-  const executableArgs = process.platform === 'win32' && ['npm', 'npx'].includes(command)
-    ? ['/c', command, ...args]
-    : args;
-
-  return spawnSync(executable, executableArgs, {
+  return spawnSync(command, args, {
     cwd: process.cwd(),
     encoding: 'utf8',
     shell: false,
@@ -103,13 +96,13 @@ const tools = [
         cleanup: scan.cleanup,
       };
     },
-    install: 'Install Gitleaks from https://github.com/gitleaks/gitleaks/releases or use the existing npm run security:gitleaks Docker wrapper.',
+    install: 'Install Gitleaks from https://github.com/gitleaks/gitleaks/releases or use the existing bun run security:gitleaks Docker wrapper.',
   },
   {
     name: 'trivy',
     command: 'trivy',
     args: ['fs', '.'],
-    install: 'Install Trivy from https://github.com/aquasecurity/trivy or use the existing npm run security:trivy Docker wrapper.',
+    install: 'Install Trivy from https://github.com/aquasecurity/trivy or use the existing bun run security:trivy Docker wrapper.',
   },
   {
     name: 'osv-scanner',
@@ -133,7 +126,8 @@ const tools = [
 
 const results = [];
 
-const pqc = run('npm', ['run', 'security:pqc']);
+const bunCommand = process.versions.bun ? process.execPath : (process.platform === 'win32' ? 'bun.exe' : 'bun');
+const pqc = run(bunCommand, ['run', 'security:pqc']);
 results.push({ name: 'security:pqc', status: pqc.status === 0 ? 'passed' : 'failed', exitCode: pqc.status });
 
 for (const tool of tools) {

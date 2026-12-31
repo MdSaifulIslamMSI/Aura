@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Desktop boot smoke test — launches the real Electron shell and asserts that it
@@ -9,7 +9,7 @@
  * runtime module loads. That is a packaging assertion, not a boot assertion.
  * Nothing in CI previously launched Electron, so a regression that broke window
  * creation, the IPC bridge, or the local runtime server would only have been
- * found by a human running `npm run desktop:start` on a desktop OS.
+ * found by a human running `bun run desktop:start` on a desktop OS.
  *
  * What it asserts:
  *   1. The main process starts and reaches a BrowserWindow.
@@ -27,9 +27,9 @@
  * pre-existing regression into a red build on every desktop/** PR and bury the
  * real signal. Set AURA_DESKTOP_STARTUP_STRICT=1 to enforce once met.
  *
- * Usage: npm run test:desktop:boot
- * Requires `npm run desktop:frontend:build` to have produced app/dist.
- * On a headless Linux runner, wrap it: xvfb-run -a npm run test:desktop:boot
+ * Usage: bun run test:desktop:boot
+ * Requires `bun run desktop:frontend:build` to have produced app/dist.
+ * On a headless Linux runner, wrap it: xvfb-run -a bun run test:desktop:boot
  */
 
 import { spawn } from 'node:child_process';
@@ -63,7 +63,7 @@ const fail = (message) => {
 
 const distIndex = path.join(repoRoot, 'app', 'dist', 'index.html');
 if (!fs.existsSync(distIndex)) {
-    fail(`Frontend build missing at ${distIndex}. Run "npm run desktop:frontend:build" first.`);
+    fail(`Frontend build missing at ${distIndex}. Run "bun run desktop:frontend:build" first.`);
 }
 
 const isFreePort = (port) => new Promise((resolve) => {
@@ -108,7 +108,7 @@ const electronBinary = (() => {
         // The `electron` package's main export is the absolute path to the binary.
         return require('electron');
     } catch {
-        fail('Could not resolve the electron binary. Run "npm install" at the repo root.');
+        fail('Could not resolve the electron binary. Run "bun install" at the repo root.');
         return null;
     }
 })();

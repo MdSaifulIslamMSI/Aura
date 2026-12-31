@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 const { classifyFiles, getChangedFilesFromGit } = require('../tests/auth/helpers/risk-classifier');

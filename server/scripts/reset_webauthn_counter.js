@@ -12,7 +12,7 @@
 // value.
 //
 // Usage:
-//   node scripts/reset_webauthn_counter.js --email <user email> [--device-id <id>] [--confirm RESET]
+//   bun scripts/reset_webauthn_counter.js --email <user email> [--device-id <id>] [--confirm RESET]
 //
 // Without --device-id every active webauthn device record for the user is
 // reset (browser_key and revoked records are never touched). Non-interactive

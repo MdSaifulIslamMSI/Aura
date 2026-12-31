@@ -5,7 +5,7 @@ This matrix tracks high-risk route coverage for the sensitive-action control pla
 Run the checker with:
 
 ```sh
-npm run security:routes:coverage:strict
+bun run security:routes:coverage:strict
 ```
 
 ## Coverage Matrix

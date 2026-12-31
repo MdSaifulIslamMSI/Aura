@@ -19,7 +19,7 @@
 ## Local Commands
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/aiRoutes.test.js tests/aiControllerMediaValidation.test.js tests/assistantToolRegistry.test.js tests/aiRateLimitPolicy.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/aiRoutes.test.js tests/aiControllerMediaValidation.test.js tests/assistantToolRegistry.test.js tests/aiRateLimitPolicy.test.js --forceExit
 ```
 
 ## Remaining Work

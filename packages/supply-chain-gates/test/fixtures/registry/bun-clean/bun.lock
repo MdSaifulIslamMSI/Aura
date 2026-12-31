@@ -1,0 +1,18 @@
+{
+  // Bun text lockfile: JSONC comments and trailing commas are valid.
+  "lockfileVersion": 3,
+  "configVersion": 0,
+  "workspaces": {
+    "": {
+      "name": "fixture-registry-bun-clean",
+      "dependencies": {
+        "lodash": "4.18.0",
+        "@scope/pkg": "1.2.3",
+      },
+    },
+  },
+  "packages": {
+    "lodash": ["lodash@4.18.0", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+    "@scope/pkg": ["@scope/pkg@1.2.3", "", {}, "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="],
+  },
+}

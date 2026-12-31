@@ -6,7 +6,7 @@
 2. Decide whether the finding is exploitable, configuration debt, legacy debt, or false positive.
 3. Fix the root cause for real findings.
 4. Rerun the narrow scanner.
-5. Rerun `npm run quality:all` and the affected build or test suite.
+5. Rerun `bun run quality:all` and the affected build or test suite.
 6. Add a narrow documented suppression only when a fix is not appropriate.
 
 ## Tool notes

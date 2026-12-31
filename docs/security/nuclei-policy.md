@@ -22,10 +22,10 @@ container / IaC), CodeQL, Gitleaks, and the Jest security suites.
 
 ```sh
 # Baseline mode: reports every finding, exits zero (infra failures still fail).
-npm run security:nuclei -- http://127.0.0.1:5000
+bun run security:nuclei -- http://127.0.0.1:5000
 
 # Strict mode: exits non-zero on unsuppressed high/critical findings.
-npm run security:nuclei:strict -- http://127.0.0.1:5000
+bun run security:nuclei:strict -- http://127.0.0.1:5000
 ```
 
 Requires Docker with engine running. Targets are constrained to
@@ -131,7 +131,7 @@ Rules:
 | Nuclei (this policy) | Does the running app match a known exposure, misconfiguration, or CVE signature? |
 | ZAP baseline (per PR) | Does the app have passive hygiene problems on the pages it crawls? |
 | Semgrep / CodeQL | Does the code contain vulnerable patterns? |
-| Trivy / OSV / npm audit | Do the dependencies and images contain known vulnerabilities? |
+| Trivy / OSV / bun audit | Do the dependencies and images contain known vulnerabilities? |
 
 ## Runtime characteristics (verified 2026-10-11 against nuclei v3.11.1)
 
@@ -141,7 +141,7 @@ Rules:
 - `HOME` is pinned to `/root` inside the container so a Windows developer's `HOME` cannot redirect the template directory.
 - A scan of the real backend takes ~2 minutes at ~25 RPS (verified: 1129 templates, 3516 requests, 99% complete). The workflow allows 60 minutes for cold cache runs, stack bring-up, and the Docker image build.
 - The pinned image tag is verified by digest on first pull (`sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb` for `v3.11.1`); bump via `NUCLEI_IMAGE` with the digest checked, matching the scanner-pin policy.
-- The target/flag split tolerates `--strict` on either side of the URL, so `npm run security:nuclei:strict -- http://127.0.0.1:5000` works.
+- The target/flag split tolerates `--strict` on either side of the URL, so `bun run security:nuclei:strict -- http://127.0.0.1:5000` works.
 
 ## Open follow-up (not in this gate's scope)
 
@@ -164,13 +164,13 @@ verification.
 ```sh
 # Bring up the same stack the workflow uses, then scan it.
 docker compose up -d --build mongo redis aura-api
-npm run security:nuclei -- http://127.0.0.1:5000
-npm run security:nuclei:strict -- http://127.0.0.1:5000
+bun run security:nuclei -- http://127.0.0.1:5000
+bun run security:nuclei:strict -- http://127.0.0.1:5000
 docker compose down -v
 
-npm run test:nuclei-baseline  # exception/expiry + SARIF host-matching rules
-npm run security:sarif-contract   # contract now covers the Nuclei SARIF wiring
-npm run quality:actions           # actionlint on nuclei-scan.yml
+bun run test:nuclei-baseline  # exception/expiry + SARIF host-matching rules
+bun run security:sarif-contract   # contract now covers the Nuclei SARIF wiring
+bun run quality:actions           # actionlint on nuclei-scan.yml
 ```
 
 A missing Docker engine fails the step with a clear message, matching the

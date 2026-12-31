@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Fails when a CodeQL SARIF report contains a security finding that the
  * repository has not explicitly accepted.
@@ -37,8 +37,8 @@
  * only operative mechanism for an accepted finding.
  *
  * Usage:
- *   node scripts/security/check-codeql-sarif.mjs --sarif <file-or-directory> [...]
- *   node scripts/security/check-codeql-sarif.mjs --sarif <dir> --baseline <file>
+ *   bun scripts/security/check-codeql-sarif.mjs --sarif <file-or-directory> [...]
+ *   bun scripts/security/check-codeql-sarif.mjs --sarif <dir> --baseline <file>
  *
  * Exit code 0 = pass, 1 = fail.
  */

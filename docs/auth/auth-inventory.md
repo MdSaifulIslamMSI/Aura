@@ -2,7 +2,7 @@
 
 ## Stack
 
-- Repository: Node/npm workspace.
+- Repository: Bun workspace.
 - Frontend: React + Vite in `app/`, Firebase client auth, Vitest, Playwright, Capacitor shell.
 - Backend: Express 5 in `server/`, CommonJS, MongoDB/Mongoose, Redis session and rate-limit paths, Jest.
 - Desktop: Electron wrapper in `desktop/`.

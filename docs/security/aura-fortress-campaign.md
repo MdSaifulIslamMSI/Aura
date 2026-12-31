@@ -10,7 +10,7 @@ Every code change is scanned, every sensitive action is authorized, every incide
 
 | Order | Track | Mission | Evidence |
 | ---: | --- | --- | --- |
-| 1 | PQC readiness | Inventory crypto, block unsafe crypto drift, document rollback-safe PQC posture. | `npm run security:pqc`, Post-Quantum Security CI, PQC runbooks |
+| 1 | PQC readiness | Inventory crypto, block unsafe crypto drift, document rollback-safe PQC posture. | `bun run security:pqc`, Post-Quantum Security CI, PQC runbooks |
 | 2 | Identity fortress | Require phishing-resistant admin proof, fresh step-up for sensitive actions, session/device trust, and auth audit logs. | Auth middleware tests, admin WebAuthn policy, auth security events |
 | 3 | Supply-chain shield | Block dependency, credential-leakage, GitHub Actions, Docker image, and lockfile compromise. | OSV, Trivy, Gitleaks, Semgrep, dependency review, pinning checks |
 | 4 | Runtime hardening | Harden TLS, runtime config, MongoDB, Redis, proxy headers, backups, and log hygiene. | Runtime audits, deployment contracts, restore tests |
@@ -49,18 +49,18 @@ This branch advances Track 6 and Track 8:
 Run the focused identity fortress gate:
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/authMiddleware.webauthnStepUp.test.js tests/authMiddleware.continuousAccess.test.js tests/loginRuntimeEnforcementPolicy.test.js tests/authSecurityTelemetryService.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/authMiddleware.webauthnStepUp.test.js tests/authMiddleware.continuousAccess.test.js tests/loginRuntimeEnforcementPolicy.test.js tests/authSecurityTelemetryService.test.js --forceExit
 ```
 
 Run broader auth/security checks before merging:
 
 ```sh
-npm test
-npm run security:free-stack
+bun run test
+bun run security:free-stack
 ```
 
 Run this branch's focused policy and DR checks:
 
 ```sh
-npm --prefix server test -- --runTestsByPath tests/sensitiveActionPolicy.test.js tests/sensitiveActionMiddleware.test.js tests/authorizationPolicy.test.js tests/securityAuditService.test.js tests/disasterRecoveryRunbook.test.js tests/authMiddleware.webauthnStepUp.test.js tests/authSecurityTelemetryService.test.js --forceExit
+bun run --cwd server test -- --runTestsByPath tests/sensitiveActionPolicy.test.js tests/sensitiveActionMiddleware.test.js tests/authorizationPolicy.test.js tests/securityAuditService.test.js tests/disasterRecoveryRunbook.test.js tests/authMiddleware.webauthnStepUp.test.js tests/authSecurityTelemetryService.test.js --forceExit
 ```

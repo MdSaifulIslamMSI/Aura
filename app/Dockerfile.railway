@@ -6,16 +6,13 @@
 # two repo-root inputs outside app/: ../../config/desktopAuthLoopback.cjs and
 # ../../../shared/assistantCapabilities.json. Every other storefront lane builds
 # from the repo root for the same reason.
-FROM node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS build
-
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
-    NPM_CONFIG_FUND=false
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS build
 
 WORKDIR /app
 
-COPY app/package.json app/package-lock.json ./
+COPY app/package.json app/bun.lock app/bunfig.toml ./
 
-RUN npm ci
+RUN bun install --frozen-lockfile
 
 COPY app/ ./
 
@@ -25,7 +22,7 @@ COPY app/ ./
 COPY config/desktopAuthLoopback.cjs /config/desktopAuthLoopback.cjs
 COPY shared/assistantCapabilities.json /shared/assistantCapabilities.json
 
-# Cache-buster: Railway's remote layer cache has reused `RUN npm run build`
+# Cache-buster: Railway's remote layer cache has reused `RUN bun run build`
 # even across releases with changed sources, baking a stale dist/ (built
 # without the release VITE_* vars) into new images. This per-release id is
 # written by deploy-railway.sh / rollback-railway.sh staging, so the layer
@@ -39,7 +36,7 @@ COPY app/.railway-build-id ./.railway-build-id
 # and would never reach the builder) and sourced here. Sourcing overwrites
 # same-named variables, but the file carries the exact contract pushed to the
 # host by the same builder, so either source yields equal bytes.
-RUN if [ -f ./.railway-build-env ]; then set -a; . ./.railway-build-env; set +a; fi; npm run build
+RUN if [ -f ./.railway-build-env ]; then set -a; . ./.railway-build-env; set +a; fi; bun run build
 
 FROM caddy:2-alpine@sha256:881bbc60f9986d5ab8e7cfd6cf7e4ef3c9c0439fef2429d035d065577882f028
 

@@ -1,16 +1,15 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS deps
 
 WORKDIR /app/server
 
-COPY server/package*.json ./
+COPY server/package.json server/bun.lock server/bunfig.toml ./
 COPY server/vendor ./vendor
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --omit=dev --no-audit --no-fund \
-    && npm cache clean --force
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --production
 
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runtime
 
 WORKDIR /app/server
 
@@ -22,23 +21,22 @@ ENV NODE_ENV=production \
 
 # hadolint ignore=DL3017,DL3018
 RUN apk upgrade --no-cache \
-    && apk add --no-cache tini yara \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+    && apk add --no-cache tini yara
 
-COPY --from=deps --chown=node:node /app/server/node_modules ./node_modules
-COPY --chown=node:node server ./
-COPY --chown=node:node shared/assistantCapabilities.json /app/shared/assistantCapabilities.json
-COPY --chown=node:node config/desktopAuthLoopback.cjs /app/config/desktopAuthLoopback.cjs
-COPY --chown=node:node config/backend-origin.json /app/config/backend-origin.json
-COPY --chown=node:node config/security /app/config/security
+COPY --from=deps --chown=bun:bun /app/server/node_modules ./node_modules
+COPY --chown=bun:bun server ./
+COPY --chown=bun:bun shared/assistantCapabilities.json /app/shared/assistantCapabilities.json
+COPY --chown=bun:bun config/desktopAuthLoopback.cjs /app/config/desktopAuthLoopback.cjs
+COPY --chown=bun:bun config/backend-origin.json /app/config/backend-origin.json
+COPY --chown=bun:bun config/security /app/config/security
 RUN mkdir -p uploads /tmp/aura \
-    && chown -R node:node uploads /tmp/aura
+    && chown -R bun:bun uploads /tmp/aura
 
-USER node
+USER bun
 
 EXPOSE 5000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD node -e "const path=process.env.HEALTHCHECK_PATH||'/health/live'; fetch('http://127.0.0.1:'+(process.env.PORT||5000)+path).then((response)=>{ if(!response.ok) process.exit(1); }).catch(()=>process.exit(1));"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD bun -e "const path=process.env.HEALTHCHECK_PATH||'/health/live'; fetch('http://127.0.0.1:'+(process.env.PORT||5000)+path).then((response)=>{ if(!response.ok) process.exit(1); }).catch(()=>process.exit(1));"
 
 ENTRYPOINT ["tini", "--"]
-CMD ["node", "scripts/start_api_runtime.js"]
+CMD ["bun", "scripts/start_api_runtime.js"]

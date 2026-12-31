@@ -3,7 +3,7 @@
 # promptGuardService and every test asserts its verdict against the
 # OWASP LLM Top 10 attack corpus. Run with:
 #
-#   npx --yes promptfoo@0.122.2 eval -c security/ai/promptfooconfig.yaml --no-cache
+#   bunx --bun promptfoo@0.122.2 eval -c security/ai/promptfooconfig.yaml --no-cache
 description: Aura assistant prompt guard — OWASP LLM Top 10 red-team corpus
 
 prompts:

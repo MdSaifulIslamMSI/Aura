@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 'use strict';
 
 // Envelope encryption for production Mongo backup archives. Runs on the backend
-// EC2 host (host node, or node:22-alpine via docker) with ZERO npm dependencies.
+// EC2 host (host Bun, or the pinned Bun container image) with ZERO package dependencies.
 //
 // Key material is provided by the CALLER via env:
 //   DEK_B64   - base64 data-encryption key (from `aws kms generate-data-key`
@@ -231,7 +231,7 @@ const commandDecrypt = (inputPath, outputPath) => {
 
 const [command, inputPath, outputPath] = process.argv.slice(2);
 if (!inputPath || !outputPath || !['encrypt', 'decrypt'].includes(command)) {
-    process.stderr.write('usage: node backup-archive-crypto.js <encrypt|decrypt> <input> <output>\n');
+    process.stderr.write('usage: bun backup-archive-crypto.js <encrypt|decrypt> <input> <output>\n');
     process.exit(1);
 }
 

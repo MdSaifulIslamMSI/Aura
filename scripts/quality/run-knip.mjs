@@ -13,7 +13,7 @@ const knipPath = path.join(repoRoot, 'node_modules', 'knip', 'bin', 'knip.js');
 mkdirSync(reportDir, { recursive: true });
 
 if (!existsSync(knipPath)) {
-  console.error('[quality:deadcode] Knip is missing. Run npm install.');
+  console.error('[quality:deadcode] Knip is missing. Run bun install.');
   process.exit(1);
 }
 

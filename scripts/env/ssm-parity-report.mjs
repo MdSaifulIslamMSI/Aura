@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Read-only parity report: live /aura/prod SSM parameters vs the runtime
 // contract (server/config/ssm-parameter-keys.cjs) and the full-path render
 // path (infra/aws/docker-compose.ec2.yml env_file -> runtime-secrets.env).

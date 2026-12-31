@@ -71,7 +71,10 @@ const hasRole = (user = null, requiredRole = '') => getUserRoles(user)
     .some((role) => roleMatches(role, requiredRole));
 
 const getUserPermissions = (user = null) => {
-    const permissions = new Set(Array.isArray(user?.permissions) ? user.permissions.map(normalize) : []);
+    // Permissions are derived exclusively from server-owned role mappings.
+    // Never trust an explicit user.permissions field supplied by a caller or
+    // token payload; it would let untrusted data grant arbitrary access.
+    const permissions = new Set();
     for (const role of getUserRoles(user)) {
         const rolePermissions = ROLE_PERMISSIONS[normalize(role)] || [];
         rolePermissions.forEach((permission) => permissions.add(normalize(permission)));
@@ -247,15 +250,11 @@ const evaluateAuthorization = ({
 } = {}) => {
     const matchedPolicy = policy || resolveAuthorizationPolicy({ method, path, policies });
     if (!matchedPolicy) {
-        // Admin routes fail closed. Every route mounted under /api/admin/ has
-        // a policy entry, so an unmatched admin route means a NEW route was
-        // added without one — that must be refused, never allowed.
-        //
-        // Other surfaces keep the historical fail-open behaviour: several
-        // admin-gated routes live OUTSIDE /api/admin/ (order admin commands,
-        // product administration, support administration, observability) and
-        // have no policy entry, so flipping them all to deny would break the
-        // app. Their own middleware still authenticates and authorises them.
+        // Fail closed on every unmatched route. The admin middleware consults
+        // this PDP for every admin-gated route, including admin-gated routes
+        // mounted outside /api/admin/ (orders, products, support,
+        // observability). A new route without a policy entry must be refused,
+        // never allowed by default.
         if (isAdminRequestPath(path)) {
             return buildDecision({
                 allowed: false,
@@ -267,10 +266,10 @@ const evaluateAuthorization = ({
         }
 
         return buildDecision({
-            allowed: true,
+            allowed: false,
             reason: 'no_policy_match',
-            code: 'NO_POLICY_MATCH',
-            statusCode: 200,
+            code: 'AUTHZ_NO_POLICY_MATCH',
+            statusCode: 403,
             message: 'No authorization policy matched this route.',
         });
     }

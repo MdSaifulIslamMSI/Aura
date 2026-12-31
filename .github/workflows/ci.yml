@@ -75,7 +75,7 @@ on:
       - "infra/aws/render-runtime-secrets.sh"
       - ".github/workflows/**"
       - "package.json"
-      - "package-lock.json"
+      - "bun.lock"
       - "vercel.json"
       - "app/vercel.json"
       - "gateway/vercel.json"
@@ -93,7 +93,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
 
 jobs:
   changes:
@@ -221,7 +220,7 @@ jobs:
             esac
 
             case "${file}" in
-              app/*|desktop/*|shared/*|docs/desktop-app.md|package.json|package-lock.json)
+              app/*|desktop/*|shared/*|docs/desktop-app.md|package.json|bun.lock)
                 desktop=true
                 ;;
             esac
@@ -239,7 +238,7 @@ jobs:
             esac
 
             case "${file}" in
-              app/capacitor.config.ts|app/android/*|app/ios/*|app/package.json|app/package-lock.json|Gemfile|Gemfile.lock|fastlane/*)
+              app/capacitor.config.ts|app/android/*|app/ios/*|app/package.json|app/bun.lock|Gemfile|Gemfile.lock|fastlane/*)
                 android=true
                 ;;
               app/src/config/firebase.js|app/src/context/AuthContext.jsx|app/src/context/NotificationContext.jsx|app/src/context/SocketContext.jsx|app/src/context/VideoCallContext.jsx|app/src/services/deviceTrustClient.js|app/src/services/mobileReleaseChannel.js|app/src/services/nativeAppExperience.js|app/src/services/nativeSocialAuth.js|app/src/components/shared/MobileUpdateBanner.jsx|app/src/utils/nativeRuntime.js)
@@ -274,28 +273,27 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Guard working directory hygiene
-        run: node scripts/check-repo-hygiene.mjs --strict
+        run: bun scripts/check-repo-hygiene.mjs --strict
 
       - name: Guard committed runtime/test artifacts
-        run: node server/scripts/ci-guard-artifacts.js
+        run: bun server/scripts/ci-guard-artifacts.js
 
       - name: Guard production hardening contract
-        run: node server/scripts/audit_production_hardening_contract.js
+        run: bun server/scripts/audit_production_hardening_contract.js
 
       - name: Validate environment contract
-        run: npm run env:validate
+        run: bun run env:validate
 
       - name: Run smoke preflight without live target
-        run: npm run smoke:preflight
+        run: bun run smoke:preflight
 
       - name: Scan for unsafe production fallbacks
-        run: npm run scan:prod-fallbacks
+        run: bun run scan:prod-fallbacks
 
   backend-regression:
     needs: changes
@@ -325,13 +323,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Start MongoDB
         uses: supercharge/mongodb-github-action@315db7fe45ac2880b7758f1933e6e5d59afd5e94 # 1.12.1
         with:
@@ -343,22 +338,22 @@ jobs:
         id: server-nm
         with:
           path: server/node_modules
-          key: nm-server-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+          key: nm-server-${{ runner.os }}-${{ hashFiles('server/bun.lock') }}
 
       - name: Install dependencies
         if: steps.server-nm.outputs.cache-hit != 'true'
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run assistant query-quality eval
-        run: npm run assistant:eval:query-quality
+        run: bun run assistant:eval:query-quality
         env:
           NODE_ENV: test
 
       - name: Check test tier manifest
-        run: node ../scripts/check-test-tiers.cjs
+        run: bun ../scripts/check-test-tiers.cjs
 
       - name: Run backend regression suite
-        run: node ../scripts/run-test-tier.cjs server regression --runInBand --shard=${{ matrix.shard }}/3 --reporters=default --reporters=jest-junit
+        run: bun ../scripts/run-test-tier.cjs server regression --runInBand --shard=${{ matrix.shard }}/3 --reporters=default --reporters=jest-junit
         env:
           TEST_MONGO_URI: mongodb://127.0.0.1:27017/aura_ci
           TEST_USE_IN_MEMORY_MONGO: "false"
@@ -382,12 +377,12 @@ jobs:
             echo "DATADOG_API_KEY not configured; skipping Datadog upload."
             exit 0
           fi
-          npx --yes @datadog/datadog-ci@5.17.0 junit upload test-results --service aura-marketplace
+          bunx --bun @datadog/datadog-ci@5.17.0 junit upload test-results --service aura-marketplace
 
       - name: Run money minor-unit audit command
         run: |
-          npm run mongo:money:audit -- --limit=1
-          if npm run mongo:money:audit -- --apply; then
+          bun run mongo:money:audit -- --limit=1
+          if bun run mongo:money:audit -- --apply; then
             echo "Expected mongo:money:audit --apply to require MONEY_MINOR_BACKFILL_APPROVED=true."
             exit 1
           fi
@@ -407,13 +402,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
+          bun-version-file: .bun-version
       - name: Audit AWS runtime + secret contract
-        run: node server/scripts/audit_parameter_store_secret_contract.js
+        run: bun server/scripts/audit_parameter_store_secret_contract.js
 
   login-security-gates:
     needs: changes
@@ -436,16 +430,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-            server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Start MongoDB
         uses: supercharge/mongodb-github-action@315db7fe45ac2880b7758f1933e6e5d59afd5e94 # 1.12.1
         with:
@@ -453,10 +441,10 @@ jobs:
           mongodb-version: "6.0"
 
       - name: Install backend dependencies
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Run login security gates
-        run: npm run security:login-gates
+        run: bun run security:login-gates
         env:
           NODE_ENV: test
           TEST_MONGO_URI: mongodb://127.0.0.1:27017/aura_login_security_ci
@@ -486,16 +474,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-            server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Start MongoDB
         uses: supercharge/mongodb-github-action@315db7fe45ac2880b7758f1933e6e5d59afd5e94 # 1.12.1
         with:
@@ -507,11 +489,11 @@ jobs:
         id: server-nm
         with:
           path: server/node_modules
-          key: nm-server-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+          key: nm-server-${{ runner.os }}-${{ hashFiles('server/bun.lock') }}
 
       - name: Install backend dependencies
         if: steps.server-nm.outputs.cache-hit != 'true'
-        run: npm --prefix server ci
+        run: bun install --frozen-lockfile --cwd server
 
       - name: Install Gitleaks
         run: |
@@ -525,12 +507,12 @@ jobs:
           gitleaks version
 
       - name: Run Cloudflare security readiness gate
-        run: npm run security:cloudflare
+        run: bun run security:cloudflare
         env:
           NODE_ENV: test
 
       - name: Run production-grade security verification suite
-        run: npm run security:all
+        run: bun run security:all
         env:
           NODE_ENV: test
           TEST_MONGO_URI: mongodb://127.0.0.1:27017/aura_security_ci
@@ -566,23 +548,20 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install backend dependencies
         working-directory: ./server
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Build backend container image
         run: docker build --file server/Dockerfile --tag aura-backend-ci .
 
       - name: Verify assistant shared assets in backend image
         run: >-
-          docker run --rm --entrypoint node aura-backend-ci
+          docker run --rm --entrypoint bun aura-backend-ci
           -e "require('./services/ai/assistantToolRegistry'); require('./services/ai/commerceKnowledgeRagService')"
 
   frontend-quality:
@@ -603,21 +582,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Lint code
-        run: npm run lint
+        run: bun run lint
 
       - name: Run component tests
-        run: npm test -- --shard=${{ matrix.shard }}/2 --reporter=default --reporter=junit --outputFile=test-results/junit-frontend-shard-${{ matrix.shard }}.xml
+        run: bun run test -- --shard=${{ matrix.shard }}/2 --reporter=default --reporter=junit --outputFile=test-results/junit-frontend-shard-${{ matrix.shard }}.xml
 
       - name: Upload JUnit to Datadog CI Visibility
         if: always()
@@ -632,29 +608,29 @@ jobs:
             echo "DATADOG_API_KEY not configured; skipping Datadog upload."
             exit 0
           fi
-          npx --yes @datadog/datadog-ci@5.17.0 junit upload test-results --service aura-marketplace
+          bunx --bun @datadog/datadog-ci@5.17.0 junit upload test-results --service aura-marketplace
 
       - name: Audit locale coverage
         if: matrix.shard == 1
-        run: npm run audit:locale
+        run: bun run audit:locale
 
       - name: Audit locale quality
         if: matrix.shard == 1
-        run: npm run audit:locale:quality
+        run: bun run audit:locale:quality
 
       - name: Verify build
         if: matrix.shard == 1
-        run: npm run build
+        run: bun run build
 
       - name: Enforce bundle budgets
         if: matrix.shard == 1
-        run: npm run bundle:budget
+        run: bun run bundle:budget
 
       - name: Verify storefront routing contract is in sync
         if: matrix.shard == 1
         # The job defaults to ./app; the routing contract lives at repo root.
         working-directory: ${{ github.workspace }}
-        run: npm run vercel:routing:check
+        run: bun run vercel:routing:check
 
   frontend-e2e:
     needs:
@@ -686,19 +662,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install backend dependencies for E2E server
         working-directory: ./server
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Start MongoDB
         uses: supercharge/mongodb-github-action@315db7fe45ac2880b7758f1933e6e5d59afd5e94 # 1.12.1
@@ -709,10 +682,10 @@ jobs:
       - name: Verify hosted Chrome for Playwright
         run: |
           google-chrome --version
-          npx playwright --version
+          bunx --bun playwright --version
 
       - name: Run E2E tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+        run: bun run test:e2e -- --shard=${{ matrix.shard }}/2
         env:
           CI: "true"
           CI_DISABLE_PLAYWRIGHT_VIDEO: "true"
@@ -752,8 +725,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Validate gateway download links
-        run: npm run gateway:release-contract
+        run: bun run gateway:release-contract
 
   desktop-package-smoke:
     needs: changes
@@ -766,46 +743,41 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install desktop dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       # desktop/*.test.cjs had no runner: these 62 tests passed locally but no
       # command in the repo or CI ever executed them. `node --test desktop/`
       # does not work (Node 24 reads it as a module path), so the quoted glob is
       # required — cmd.exe does not expand it either.
       - name: Lint desktop sources
-        run: npm run lint:desktop
+        run: bun run lint:desktop
 
       # A gate never observed failing is not a gate. lint:desktop silently
       # skipped whole file extensions until its meta-test existed — it stayed
       # green while desktop/ coverage quietly reached zero. This asserts it
       # REJECTS the inputs it is supposed to reject.
       - name: Assert the desktop gate rejects what it should
-        run: npm run test:gate-contract
+        run: bun run test:gate-contract
 
       # Real lint for desktop/ and scripts/. This is the gate that caught the
       # dropped preflight origin check in #653's runtime decomposition, which
       # every other check missed because the dead handler still parsed cleanly.
       - name: Lint Node sources with ESLint
-        run: npm run lint:node
+        run: bun run lint:node
 
       - name: Run desktop unit tests
-        run: npm run test:desktop
+        run: bun run test:desktop
 
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Build frontend for desktop packaging
-        run: npm run desktop:frontend:build
+        run: bun run desktop:frontend:build
 
       # Packaging succeeding only proves electron-builder did not error, and the
       # packaged-artifact check below only proves config/backend-origin.json
@@ -820,17 +792,17 @@ jobs:
       - name: Boot the desktop shell
         env:
           AURA_DESKTOP_STARTUP_STRICT: '1'
-        run: xvfb-run -a npm run test:desktop:boot
+        run: xvfb-run -a bun run test:desktop:boot
 
       - name: Package Linux desktop directory smoke test
-        run: npx electron-builder --linux dir --publish never
+        run: bunx electron-builder --linux dir --publish never
 
       # Packaging succeeding only proves electron-builder did not error. Desktop
       # 1.0.195 shipped an app that crashed on launch because
       # config/backend-origin.json was never packaged, so assert the built
       # artifact actually carries it and that the runtime module loads.
       - name: Assert packaged app carries the backend-origin artifact
-        run: node scripts/desktop/verify-packaged-runtime.mjs
+        run: bun scripts/desktop/verify-packaged-runtime.mjs
 
       # Source-level checks cannot see what electron-builder actually packed. A
       # build produced from another branch or a stale cache can ship a
@@ -841,7 +813,7 @@ jobs:
       # Strict mode because this job just packaged: a missing artifact means the
       # packaging above regressed, not that there was nothing to check.
       - name: Assert packaged Electron artifact keeps its security posture
-        run: npm run security:artifact-posture:strict
+        run: bun run security:artifact-posture:strict
 
   android-shell:
     name: Android shell compile
@@ -864,11 +836,15 @@ jobs:
       - name: Use Gradle cache
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Sync Capacitor Android shell
-        run: npm --prefix app run mobile:sync:android
+        run: bun run --cwd app mobile:sync:android
 
       - name: Compile Android debug shell
         working-directory: app/android
@@ -894,27 +870,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-            server/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install root dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Validate environment examples
         run: |
-          npm run env:validate
-          npm run env:validate:staging
-          npm run env:validate:production
+          bun run env:validate
+          bun run env:validate:staging
+          bun run env:validate:production
 
       - name: Validate observability assets
-        run: npm run observability:validate
+        run: bun run observability:validate
 
       - name: Set up kubectl
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5
@@ -927,9 +897,9 @@ jobs:
 
       - name: Lint and render Helm chart
         run: |
-          npm run helm:lint
-          npm --silent run helm:template:staging > /tmp/helm-staging.yaml
-          npm --silent run helm:template:production > /tmp/helm-production.yaml
+          bun run helm:lint
+          bun run --silent helm:template:staging > /tmp/helm-staging.yaml
+          bun run --silent helm:template:production > /tmp/helm-production.yaml
 
       - name: Validate Kubernetes schemas with kubeconform
         run: |
@@ -950,6 +920,6 @@ jobs:
 
       - name: Validate OpenTofu
         run: |
-          npm run tofu:fmt
+          bun run tofu:fmt
           tofu -chdir=infra/opentofu init -backend=false
           tofu -chdir=infra/opentofu validate

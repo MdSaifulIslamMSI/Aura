@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Lists retained Vercel deployments and optionally prunes previews.
 //
 // The team sits on the free tier, where Deployment Storage is a hard 10 GB
@@ -6,8 +6,8 @@
 // own. Without pruning, every PR preview accumulates until the account locks.
 //
 // Usage:
-//   node scripts/vercel/prune-deployments.mjs --dry-run
-//   node scripts/vercel/prune-deployments.mjs --apply --keep=5 --confirm=prune
+//   bun scripts/vercel/prune-deployments.mjs --dry-run
+//   bun scripts/vercel/prune-deployments.mjs --apply --keep=5 --confirm=prune
 //
 // Safety properties, in order:
 //   1. Dry run unless --apply is passed explicitly.

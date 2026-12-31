@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Lockfile registry lint.
 //
 // Every registry-sourced entry in the three lockfiles must resolve to the
@@ -6,7 +6,7 @@
 // entry, and must carry an integrity hash. Anything else (arbitrary hosts,
 // git+ URLs, tarball URLs, missing integrity) is exactly how a hand-edited or
 // poisoned lockfile smuggles attacker-controlled tarballs past a frozen
-// `npm ci`.
+// `bun install --frozen-lockfile`.
 //
 // Exceptions: `link:` entries (workspace/file links whose targets live
 // outside node_modules, no tarball involved) — the repo has exactly one,
@@ -14,7 +14,7 @@
 //
 // Implementation lives in the open-source package @aurasec/supply-chain-gates
 // (packages/supply-chain-gates) — this wrapper pins this repo's three-workspace
-// layout onto it, so CI and the npm package execute the same code.
+// layout onto it, so CI and the published package execute the same code.
 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ import { checkRegistry } from '../../packages/supply-chain-gates/lib/registry-ga
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-const LOCKFILES = ['package-lock.json', 'app/package-lock.json', 'server/package-lock.json'];
+const LOCKFILES = ['bun.lock', 'app/bun.lock', 'server/bun.lock'];
 
 const result = checkRegistry({
     lockfiles: LOCKFILES.map((lockfile) => join(repoRoot, lockfile)),

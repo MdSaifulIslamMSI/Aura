@@ -28,20 +28,20 @@ Set `TRUSTED_DEVICE_V2_MIGRATION_PSEUDONYM_KEY` through the runtime secret manag
 Audit first:
 
 ```powershell
-npm --prefix server run migrate:trusted-device-v2 -- --mode=audit --run-id=<audit-id> --audience=all --requested-by=<operator>
+bun run --cwd server migrate:trusted-device-v2 -- --mode=audit --run-id=<audit-id> --audience=all --requested-by=<operator>
 ```
 
 Do not approve unless evidence reports `completed`, zero failed records, zero skipped records, a source digest, and an approval hash. Apply uses a distinct run ID and both mutation gates:
 
 ```powershell
 $env:TRUSTED_DEVICE_V2_MIGRATION_APPLY_ENABLED='true'
-npm --prefix server run migrate:trusted-device-v2 -- --mode=apply --execute --run-id=<apply-id> --audit-run-id=<audit-id> --approval-hash=<hash> --approved-by=<approver> --requested-by=<operator> --audience=all
+bun run --cwd server migrate:trusted-device-v2 -- --mode=apply --execute --run-id=<apply-id> --audit-run-id=<audit-id> --approval-hash=<hash> --approved-by=<approver> --requested-by=<operator> --audience=all
 ```
 
 Apply performs a full fingerprint comparison before the first V2 credential write. It checks again at completion to detect a source change during the run. Any source drift fails the run and requires a new audit. Read evidence without mutation:
 
 ```powershell
-npm --prefix server run migrate:trusted-device-v2 -- --evidence-run-id=<run-id>
+bun run --cwd server migrate:trusted-device-v2 -- --evidence-run-id=<run-id>
 ```
 
 ## Staging sequence

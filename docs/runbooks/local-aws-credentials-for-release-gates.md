@@ -26,8 +26,8 @@ The profile must be unique for release-gate operation. Prefer AWS SSO/IAM Identi
 1. In AWS IAM Identity Center, create or reuse a permission set for Aura staging release gates.
 2. Assign only the required user or group to the staging AWS account.
 3. Grant least privilege for the local checks:
-   - read staging inventory needed by `npm run aws:cost-guard`
-   - read observability inventory needed by `npm run aws:observability:guard`
+   - read staging inventory needed by `bun run aws:cost-guard`
+   - read observability inventory needed by `bun run aws:observability:guard`
    - read staging EC2/S3/SSM metadata needed by staging state refresh
    - optional read access to rollback artifact metadata when running rollback readiness
 4. Do not grant production mutation permissions to this local profile.
@@ -45,7 +45,7 @@ $env:AURA_AWS_SSO_REGION = "us-east-1"
 $env:AURA_AWS_SSO_ACCOUNT_ID = "123456789012"
 $env:AURA_AWS_SSO_ROLE_NAME = "AuraStagingReleaseGateOperator"
 $env:AWS_REGION = "ap-south-1"
-npm run credentials:setup:local-release-sso
+bun run credentials:setup:local-release-sso
 ```
 
    `AURA_AWS_SSO_START_URL` is a non-secret URL. The SSO account ID, SSO region, role name, and AWS region are non-secret configuration identifiers, but they still must not be replaced with production administrator values.
@@ -83,14 +83,14 @@ These commands verify the active caller without reading SSM values, printing sec
 
 ```sh
 aws sts get-caller-identity --profile aura-staging-operator --query "Arn" --output text
-npm run credentials:check:local-release
+bun run credentials:check:local-release
 ```
 
 PowerShell:
 
 ```powershell
 aws sts get-caller-identity --profile aura-staging-operator --query "Arn" --output text
-npm run credentials:check:local-release
+bun run credentials:check:local-release
 ```
 
 Do not run `aws ssm get-parameter --with-decryption` as a credential check. Release-gate credential checks prove access shape; they do not print Parameter Store values.
@@ -116,7 +116,7 @@ Set these variables before local staging smoke or release-gate checks. URL value
 | `PROD_API_BASE_URL` | production backend URL | No | Non-secret comparison value only. Do not use as a staging target. |
 | `PROD_SSM_PREFIX` | `/aura/prod` | No | Comparison value only. |
 
-For rollback readiness, also set the non-secret rollback artifact references expected by `npm run release:rollback-ready`, such as `AWS_DEPLOY_BUCKET`, `ROLLBACK_ARTIFACT_URI`, and `ROLLBACK_TARGET_SHA`, when that check needs live artifact proof. `ROLLBACK_TARGET_SHA` must point to a last-known artifact-backed release commit, not merely the latest PR or main commit. These values must refer to the expected staging or release artifact scope for the check being run.
+For rollback readiness, also set the non-secret rollback artifact references expected by `bun run release:rollback-ready`, such as `AWS_DEPLOY_BUCKET`, `ROLLBACK_ARTIFACT_URI`, and `ROLLBACK_TARGET_SHA`, when that check needs live artifact proof. `ROLLBACK_TARGET_SHA` must point to a last-known artifact-backed release commit, not merely the latest PR or main commit. These values must refer to the expected staging or release artifact scope for the check being run.
 
 ## Example
 
@@ -125,12 +125,12 @@ Copy `.env.staging.local.example` to a local, untracked shell/session source if 
 ```sh
 export AWS_PROFILE=aura-staging-operator
 export AWS_REGION=ap-south-1
-npm run credentials:check:local-release
-npm run smoke:staging
-npm run smoke:staging:frontend
-npm run aws:cost-guard
-npm run aws:observability:guard
-npm run release:rollback-ready
+bun run credentials:check:local-release
+bun run smoke:staging
+bun run smoke:staging:frontend
+bun run aws:cost-guard
+bun run aws:observability:guard
+bun run release:rollback-ready
 ```
 
 ## Never Store Locally In This Repo

@@ -22,6 +22,7 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { extractLockedPackages, parseLockfileText } from './lockfile.mjs';
 
 export const DEFAULT_MIN_AGE_DAYS = 7;
 export const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
@@ -45,23 +46,35 @@ export const resolveBase = ({ base, env = process.env, git = defaultGit, cwd = p
     return git(['rev-parse', '--verify', 'HEAD~1'], cwd);
 };
 
-const loadLockfile = (git, cwd, ref, path) => {
-    try {
-        return JSON.parse(git(['show', `${ref}:${path}`], cwd));
-    } catch {
-        return null;
+const loadLockfile = (git, cwd, ref, lockfilePath) => {
+    const candidates = [lockfilePath];
+    if (lockfilePath.endsWith('/bun.lock') || lockfilePath === 'bun.lock') {
+        candidates.push(lockfilePath.replace(/bun\.lock$/, 'package-lock.json'));
+    } else if (lockfilePath.endsWith('package-lock.json')) {
+        candidates.push(lockfilePath.replace(/package-lock\.json$/, 'bun.lock'));
     }
+    for (const candidate of candidates) {
+        try {
+            const text = git(['show', `${ref}:${candidate}`], cwd);
+            if (!text) continue;
+            return parseLockfileText(text, `${ref}:${candidate}`);
+        } catch {
+            // Try the migration fallback path (npm lockfile for a bun.lock
+            // base revision, or bun.lock for an npm base).
+        }
+    }
+    return null;
 };
 
 const extractVersions = (lock) => {
     const versions = new Map();
-    for (const [entryPath, entry] of Object.entries(lock?.packages || {})) {
-        if (!entryPath || !entry?.version) continue;
-        if (entry.link === true || String(entry.resolved || '').startsWith('file:')) continue;
-        const name = typeof entry.name === 'string' && entry.name
-            ? entry.name
-            : entryPath.split('node_modules/').pop();
-        versions.set(`${name}@${entry.version}`, name);
+    const entries = extractLockedPackages(lock);
+    for (const entry of entries) {
+        if (!entry.name || !entry.version) continue;
+        if (entry.format === 'npm' && entry.meta?.link === true) continue;
+        if (entry.format === 'bun' && !entry.spec) continue;
+        if (String(entry.spec || '').startsWith('file:')) continue;
+        versions.set(`${entry.name}@${entry.version}`, entry.name);
     }
     return versions;
 };
@@ -96,7 +109,7 @@ const isAllowlisted = (allowed, name, now, version = '') => allowed.some((entry)
     return true;
 });
 
-export const fetchPublishTime = async (registryUrl, name, version, fetchImpl = fetch) => {
+export const fetchPublishTime = async (registryUrl, name, version, fetchImpl = fetch, retryDelayMs = 2000) => {
     const url = `${registryUrl}/${encodeURIComponent(name).replace(/^%40/, '@')}`;
     let lastError = null;
     for (let attempt = 1; attempt <= FETCH_RETRIES; attempt += 1) {
@@ -114,7 +127,7 @@ export const fetchPublishTime = async (registryUrl, name, version, fetchImpl = f
             return new Date(publishedAt);
         } catch (error) {
             lastError = error;
-            await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+            if (retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, attempt * retryDelayMs));
         }
     }
     throw new Error(`registry lookup failed for ${name}@${version}: ${lastError?.message}`);
@@ -131,6 +144,7 @@ export const fetchPublishTime = async (registryUrl, name, version, fetchImpl = f
  * @param {(args: string[], cwd: string) => string} [options.git] injectable for tests
  * @param {string} [options.cwd] working directory for git (default process.cwd())
  * @param {typeof fetch} [options.fetchImpl] injectable for tests
+ * @param {number} [options.retryDelayMs] base retry backoff delay override for tests
  * @param {number} [options.now] epoch ms override for tests
  * @returns {Promise<{ ok: boolean, logs: string[], errors: string[] }>}
  */
@@ -144,6 +158,7 @@ export const checkFreshness = async ({
     git = defaultGit,
     cwd = process.cwd(),
     fetchImpl = fetch,
+    retryDelayMs = 2000,
     now = Date.now(),
 }) => {
     const logs = [];
@@ -180,7 +195,7 @@ export const checkFreshness = async ({
             const item = queue.shift();
             try {
                 const version = item.key.slice(item.name.length + 1);
-                const publishedAt = await fetchPublishTime(registryUrl, item.name, version, fetchImpl);
+                const publishedAt = await fetchPublishTime(registryUrl, item.name, version, fetchImpl, retryDelayMs);
                 const ageDays = (now - publishedAt.getTime()) / (24 * 60 * 60 * 1000);
                 if (ageDays < minAgeDays && !isAllowlisted(allowed, item.name, now, version)) {
                     failures.push(

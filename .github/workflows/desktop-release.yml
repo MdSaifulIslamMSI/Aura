@@ -120,7 +120,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   CSC_IDENTITY_AUTO_DISCOVERY: false
   AURA_BACKEND_ORIGIN: ${{ vars.AURA_BACKEND_ORIGIN || vars.AWS_BACKEND_BASE_URL || '' }}
   VITE_API_URL: /api
@@ -164,6 +163,10 @@ jobs:
         run: |
           test -n "${DISPATCH_RELEASE_MODE}" || { echo "workflow_dispatch requires -f release_mode=fast|full — gh CLI ignores YAML input defaults, and the empty value silently degrades the release matrix." >&2; exit 1; }
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Resolve desktop version
         id: version
         env:
@@ -193,7 +196,7 @@ jobs:
 
           EXISTING_DESKTOP_TAGS="$(git ls-remote --tags origin 'refs/tags/desktop-v*' | awk '{print $2}')"
           printf '%s\n' "${EXISTING_DESKTOP_TAGS}" \
-            | node scripts/release/assert-desktop-version-floor.mjs --requested "${VERSION}"
+            | bun scripts/release/assert-desktop-version-floor.mjs --requested "${VERSION}"
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag_name=desktop-v${VERSION}" >> "$GITHUB_OUTPUT"
@@ -208,8 +211,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Validate desktop Firebase auth configuration
-        run: node scripts/release/validate-desktop-firebase-config.mjs
+        run: bun scripts/release/validate-desktop-firebase-config.mjs
 
       - name: Check release signing and store policy
         env:
@@ -304,33 +311,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.release_mode == 'full' && '[{"platform":"windows","os":"windows-2025","command":"npm run desktop:dist:win:all -- --publish never"},{"platform":"macos","os":"macos-latest","command":"npm run desktop:dist:mac -- --publish never"},{"platform":"linux","os":"ubuntu-latest","command":"npm run desktop:dist:linux -- --publish never"}]' || '[{"platform":"windows","os":"windows-2025","command":"npm run desktop:dist:win -- --publish never"}]') }}
+        include: ${{ fromJSON(inputs.release_mode == 'full' && '[{"platform":"windows","os":"windows-2025","command":"bun run desktop:dist:win:all -- --publish never"},{"platform":"macos","os":"macos-latest","command":"bun run desktop:dist:mac -- --publish never"},{"platform":"linux","os":"ubuntu-latest","command":"bun run desktop:dist:linux -- --publish never"}]' || '[{"platform":"windows","os":"windows-2025","command":"bun run desktop:dist:win -- --publish never"}]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            app/package-lock.json
-
+          bun-version-file: .bun-version
       - name: Install desktop dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Install frontend dependencies
-        run: npm --prefix app ci
+        run: bun install --frozen-lockfile --cwd app
 
       - name: Stamp desktop version
         shell: bash
         env:
           DESKTOP_VERSION: ${{ needs.prepare.outputs.version }}
-        run: npm version "${DESKTOP_VERSION}" --no-git-tag-version --allow-same-version
+        run: |
+          bun -e 'const fs = require("node:fs"); const pkgPath = "package.json"; const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")); pkg.version = process.env.DESKTOP_VERSION; fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);'
 
       - name: Configure Windows code signing
         if: matrix.platform == 'windows'
@@ -452,7 +455,7 @@ jobs:
             # workflow edit.
             $builderArgs += @('--config.win.signAndEditExecutable=false', '--config.win.verifyUpdateCodeSignature=false')
           }
-          npm run $env:WINDOWS_BUILD_SCRIPT -- @builderArgs
+          bun run $env:WINDOWS_BUILD_SCRIPT -- @builderArgs
 
       - name: Build non-Windows desktop artifacts
         if: matrix.platform != 'windows'
@@ -526,6 +529,10 @@ jobs:
         with:
           subject-path: release-artifacts/aura-desktop.spdx.json
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Build release context
         shell: bash
         env:
@@ -550,7 +557,7 @@ jobs:
 
           export RANGE_LABEL
           git log --no-merges --pretty='- `%h` %s' -n 18 "${COMMIT_RANGE}" > release-changes.md || true
-          node scripts/release/write-desktop-release-notes.mjs \
+          bun scripts/release/write-desktop-release-notes.mjs \
             --artifacts-dir release-artifacts \
             --notes-out release-notes.md \
             --checksums-out "release-artifacts/Aura-Desktop-SHA256SUMS-${VERSION}.txt" \

@@ -5,7 +5,7 @@
 # The adm-zip exception was retired on 2026-10-19: adm-zip 0.6.1 was
 # published and fixes the affected range, and the app workspace override was
 # converted from an exact 0.6.0 pin to ^0.6.1 so the fixed release is
-# actually installable. `npm run security:override-pins` now fails the build
+# actually installable. `bun run security:override-pins` now fails the build
 # if a pinned override would revert a security fix.
 
 [[IgnoredVulns]]

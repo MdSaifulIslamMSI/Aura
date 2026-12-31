@@ -15,8 +15,8 @@
 // regular indexes still apply.
 //
 // Usage:
-//   npm run indexes:search -- --execute          # apply to MONGO_URI target
-//   npm run indexes:search                       # dry-run plan only
+//   bun run --cwd server indexes:search -- --execute          # apply to MONGO_URI target
+//   bun run --cwd server indexes:search                       # dry-run plan only
 //   CATALOG_SEARCH_INDEX_NAME overrides the search index name (same env the
 //   runtime reads via config/catalogFlags).
 require('dotenv').config();

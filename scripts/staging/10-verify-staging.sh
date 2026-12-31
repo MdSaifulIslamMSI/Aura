@@ -28,8 +28,8 @@ if [ -n "$staging_frontend_url" ]; then
   export STAGING_FRONTEND_URL="$staging_frontend_url"
 fi
 
-node "$(node_path "$REPO_ROOT/scripts/smoke/assert-staging-contract.mjs")"
-if ! node "$(node_path "$REPO_ROOT/scripts/smoke/staging-route-smoke.mjs")"; then
+bun "$(node_path "$REPO_ROOT/scripts/smoke/assert-staging-contract.mjs")"
+if ! bun "$(node_path "$REPO_ROOT/scripts/smoke/staging-route-smoke.mjs")"; then
   if [ "${SMOKE_REQUIRE_SCANNER_READY:-false}" = "true" ] \
     && [ "${SMOKE_ACCEPT_SCANNER_DISABLED_FAIL_CLOSED:-false}" != "true" ]; then
     bash "$SCRIPT_DIR/17-diagnose-scanner.sh" || true
@@ -40,7 +40,7 @@ fi
 frontend_smoke="not_configured"
 frontend_mode="not_configured"
 if [ -n "$staging_frontend_url" ]; then
-  node "$(node_path "$REPO_ROOT/scripts/smoke/assert-frontend-staging-target.mjs")"
+  bun "$(node_path "$REPO_ROOT/scripts/smoke/assert-frontend-staging-target.mjs")"
   frontend_smoke="PASS"
   if [ "$staging_frontend_url" = "$STAGING_API_BASE_URL" ]; then
     frontend_mode="Docker static frontend on AWS staging"

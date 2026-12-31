@@ -55,10 +55,10 @@ describe('override pin gate', () => {
             path.join(repoRoot, '.github', 'workflows', 'security-gates.yml'),
             'utf8'
         );
-        expect(workflow).toContain('npm run security:override-pins');
+        expect(workflow).toContain('bun run security:override-pins');
     });
 
-    test('the gate has an npm script entry', () => {
+    test('the gate has a Bun script entry', () => {
         const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
         expect(pkg.scripts['security:override-pins']).toContain('check-override-pins.mjs');
     });

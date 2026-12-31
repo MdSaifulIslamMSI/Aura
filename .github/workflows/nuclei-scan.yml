@@ -42,7 +42,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.x
   NUCLEI_IMAGE: projectdiscovery/nuclei:v3.11.1
   STAGING_URL: ${{ vars.STAGING_URL || '' }}
 
@@ -63,14 +62,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
+          bun-version-file: .bun-version
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       # The nuclei image ships without templates; the runner syncs them into
       # .nucleicache (see scripts/security/run-docker-tool.mjs). CI runners start
@@ -95,7 +92,7 @@ jobs:
             echo "target=$OVERRIDE_TARGET" >> "$GITHUB_OUTPUT"
             echo "mode=operator-override" >> "$GITHUB_OUTPUT"
           elif [ -n "$STAGING_URL" ]; then
-            npm run smoke:preflight
+            bun run smoke:preflight
             echo "target=$STAGING_URL" >> "$GITHUB_OUTPUT"
             echo "mode=external-staging" >> "$GITHUB_OUTPUT"
           else
@@ -141,9 +138,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$ENFORCE" = "true" ] || [ "$ENFORCE" = "True" ]; then
-            npm run security:nuclei:strict -- "$NUCLEI_TARGET"
+            bun run security:nuclei:strict -- "$NUCLEI_TARGET"
           else
-            npm run security:nuclei -- "$NUCLEI_TARGET"
+            bun run security:nuclei -- "$NUCLEI_TARGET"
           fi
 
       - name: Upload Nuclei reports

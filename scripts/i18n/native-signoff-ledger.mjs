@@ -77,11 +77,11 @@ const loadCatalogContext = () => {
 const printHelp = () => {
     console.log([
         'Usage:',
-        '  npm run i18n:signoff                                  Show native signoff ledger status',
-        '  npm run i18n:signoff:check                            Fail if ledger contains stale or invalid signoffs',
-        '  node scripts/i18n/native-signoff-ledger.mjs --approve --locale=es --reviewer="Name" --ids=id1,id2 [--dry-run]',
-        '  node scripts/i18n/native-signoff-ledger.mjs --approve --locale=es --reviewer="Name" --ids-file=reviewed.txt',
-        '  node scripts/i18n/native-signoff-ledger.mjs --prune   Remove stale or invalid ledger entries',
+        '  bun run i18n:signoff                                  Show native signoff ledger status',
+        '  bun run i18n:signoff:check                            Fail if ledger contains stale or invalid signoffs',
+        '  bun scripts/i18n/native-signoff-ledger.mjs --approve --locale=es --reviewer="Name" --ids=id1,id2 [--dry-run]',
+        '  bun scripts/i18n/native-signoff-ledger.mjs --approve --locale=es --reviewer="Name" --ids-file=reviewed.txt',
+        '  bun scripts/i18n/native-signoff-ledger.mjs --prune   Remove stale or invalid ledger entries',
     ].join('\n'));
 };
 

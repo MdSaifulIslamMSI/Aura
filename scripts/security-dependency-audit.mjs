@@ -13,7 +13,7 @@ const auditLevel = String(auditLevelArg).slice('--audit-level='.length).trim().t
 const omitArg = process.argv.find((entry) => entry.startsWith('--omit='));
 
 if (!severityOrder.includes(auditLevel)) {
-  throw new Error(`Unsupported npm audit level: ${auditLevel || '(missing)'}`);
+  throw new Error(`Unsupported bun audit level: ${auditLevel || '(missing)'}`);
 }
 
 if (String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production') {
@@ -30,7 +30,7 @@ const workspaces = availableWorkspaces.filter(
 );
 
 if (workspaces.length === 0) {
-  throw new Error(`Unknown or unavailable npm workspace: ${onlyWorkspace || '(none)'}`);
+  throw new Error(`Unknown or unavailable Bun workspace: ${onlyWorkspace || '(none)'}`);
 }
 
 const exceptionPath = path.join(repoRoot, 'security-audit-exceptions.json');
@@ -42,22 +42,14 @@ const extractAdvisoryIds = (value) => [
   ...new Set(String(JSON.stringify(value) || '').match(/GHSA-[a-z0-9-]+/gi) || []),
 ].map((id) => id.toUpperCase());
 
-const resolveAdvisoryIds = (advisory, vulnerabilities, visited = new Set()) => {
-  if (!advisory || visited.has(advisory.name)) return [];
-  visited.add(advisory.name);
+const resolveAdvisoryIds = (advisory) => extractAdvisoryIds([
+  advisory?.advisoryId,
+  advisory?.advisoryIds,
+  advisory?.url,
+  advisory?.references,
+]);
 
-  const directIds = extractAdvisoryIds(advisory.via);
-  const transitiveIds = advisory.via
-    .filter((entry) => typeof entry === 'string')
-    .flatMap((dependencyName) => resolveAdvisoryIds(
-      vulnerabilities.find((candidate) => candidate.name === dependencyName),
-      vulnerabilities,
-      visited
-    ));
-  return [...new Set([...directIds, ...transitiveIds])];
-};
-
-const isExcepted = ({ workspace, name, severity, ...advisory }, vulnerabilities) => exceptions.some((exception) => {
+const isExcepted = ({ workspace, name, severity, ...advisory }) => exceptions.some((exception) => {
   if (exception.workspace && exception.workspace !== workspace) return false;
   if (exception.name && exception.name !== name) return false;
   if (exception.severity && String(exception.severity).toLowerCase() !== String(severity).toLowerCase()) return false;
@@ -68,55 +60,39 @@ const isExcepted = ({ workspace, name, severity, ...advisory }, vulnerabilities)
   if (!Array.isArray(exception.advisoryIds) || exception.advisoryIds.length === 0) return false;
 
   const allowedIds = exception.advisoryIds.map((id) => String(id).toUpperCase());
-  const observedIds = resolveAdvisoryIds({ workspace, name, severity, ...advisory }, vulnerabilities);
+  const observedIds = resolveAdvisoryIds({ workspace, name, severity, ...advisory });
   if (observedIds.length === 0 || observedIds.some((id) => !allowedIds.includes(id))) return false;
   return true;
 });
 
-const resolveNpmInvocation = () => {
-  if (process.platform !== 'win32') {
-    return { command: 'npm', argsPrefix: [] };
+const resolveBunInvocation = () => {
+  if (process.versions?.bun) {
+    return { command: process.execPath, argsPrefix: [] };
   }
-
-  const bundledNpmCli = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-  const npmCli = [process.env.npm_execpath, bundledNpmCli]
-    .filter(Boolean)
-    .find((candidate) => existsSync(candidate));
-
-  if (!npmCli) {
-    throw new Error('Unable to locate npm-cli.js for shell-free npm audit execution on Windows');
-  }
-
-  return { command: process.execPath, argsPrefix: [npmCli] };
+  return {
+    command: process.platform === 'win32' ? 'bun.exe' : 'bun',
+    argsPrefix: [],
+  };
 };
 
-const npmInvocation = resolveNpmInvocation();
-// The registry bulk-advisories endpoint intermittently answers slowly for
-// large trees; widen the fetch window so transient slowness does not fail the
-// gate. Real findings and persistent network errors still fail closed.
-const npmAuditFetchArgs = [
-  '--fetch-timeout=600000',
-  '--fetch-retries=5',
-  '--fetch-retry-mintimeout=20000',
-  '--fetch-retry-maxtimeout=120000',
-];
-const npmAuditArgs = [
-  ...npmInvocation.argsPrefix,
+const bunInvocation = resolveBunInvocation();
+const bunAuditArgs = [
+  ...bunInvocation.argsPrefix,
   'audit',
+  '--json',
   auditLevelArg,
   ...(omitArg ? [omitArg] : []),
-  ...npmAuditFetchArgs,
-  '--json',
 ];
 
 const runAudit = ({ name, cwd }) => {
-  const result = spawnSync(npmInvocation.command, npmAuditArgs, {
+  const result = spawnSync(bunInvocation.command, bunAuditArgs, {
     cwd,
     encoding: 'utf8',
     shell: false,
   });
 
   let parsed = {};
+  let parseError = false;
   try {
     parsed = JSON.parse(result.stdout || '{}');
   } catch {
@@ -125,27 +101,66 @@ const runAudit = ({ name, cwd }) => {
       stdout: result.stdout,
       stderr: result.stderr,
     };
+    parseError = true;
   }
 
-  const vulnerabilities = Object.entries(parsed.vulnerabilities || {})
-    .map(([packageName, advisory]) => ({
-      workspace: name,
-      name: packageName,
-      severity: advisory.severity || 'unknown',
-      via: advisory.via || [],
-      fixAvailable: advisory.fixAvailable || false,
-      range: advisory.range || '',
-      nodes: advisory.nodes || [],
-    }))
-    .filter((advisory) => severityOrder.indexOf(String(advisory.severity).toLowerCase())
-      >= severityOrder.indexOf(auditLevel));
+  const vulnerabilities = [];
+  if (!parseError && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    for (const [packageName, advisories] of Object.entries(parsed)) {
+      if (!Array.isArray(advisories)) {
+        parseError = true;
+        break;
+      }
+      for (const advisory of advisories) {
+        const severity = String(advisory?.severity || 'unknown').toLowerCase();
+        if (severityOrder.indexOf(severity) < severityOrder.indexOf(auditLevel)) continue;
+        const advisoryIds = resolveAdvisoryIds(advisory);
+        vulnerabilities.push({
+          workspace: name,
+          name: packageName,
+          severity,
+          advisoryId: advisoryIds[0] || (advisory?.id ? String(advisory.id) : ''),
+          advisoryIds,
+          title: advisory?.title || '',
+          url: advisory?.url || '',
+          vulnerableVersions: advisory?.vulnerable_versions || '',
+          via: advisory?.title ? [advisory.title] : [],
+          fixAvailable: false,
+          range: advisory?.vulnerable_versions || '',
+          nodes: [],
+        });
+      }
+    }
+  } else if (!parseError) {
+    parseError = true;
+  }
+
+  if (parseError) {
+    parsed = {
+      ...(typeof parsed === 'object' && parsed ? parsed : {}),
+      parseError: true,
+      stdout: result.stdout,
+      stderr: result.stderr,
+    };
+  }
+
+  const counts = Object.fromEntries(severityOrder.map((severity) => [severity, 0]));
+  if (!parseError) {
+    for (const advisories of Object.values(parsed)) {
+      if (!Array.isArray(advisories)) continue;
+      for (const advisory of advisories) {
+        const severity = String(advisory?.severity || 'unknown').toLowerCase();
+        if (severity in counts) counts[severity] += 1;
+      }
+    }
+  }
 
   return {
     workspace: name,
     cwd,
     exitCode: result.status,
     error: result.error?.message || '',
-    metadata: parsed.metadata || {},
+    metadata: parseError ? {} : { vulnerabilities: counts },
     vulnerabilities,
     raw: parsed,
   };
@@ -153,12 +168,16 @@ const runAudit = ({ name, cwd }) => {
 
 const audits = workspaces.map(runAudit);
 const unexcepted = audits.flatMap((audit) => audit.vulnerabilities
-  .filter((advisory) => !isExcepted(advisory, audit.vulnerabilities)));
-const failedAudits = audits.filter((audit) => audit.error || (audit.exitCode !== 0 && audit.vulnerabilities.length === 0));
+  .filter((advisory) => !isExcepted(advisory)));
+const failedAudits = audits.filter((audit) => (
+  audit.error
+  || audit.raw.parseError
+  || (audit.exitCode !== 0 && audit.vulnerabilities.length === 0)
+));
 
 const report = {
   generatedAt: new Date().toISOString(),
-  command: `npm audit ${omitArg ? `${omitArg} ` : ''}${auditLevelArg} ${npmAuditFetchArgs.join(' ')} --json`,
+  command: `bun audit ${omitArg ? `${omitArg} ` : ''}${auditLevelArg} --json`,
   exceptionFile: existsSync(exceptionPath) ? 'security-audit-exceptions.json' : null,
   audits,
   auditLevel,
