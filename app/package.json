@@ -49,7 +49,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/push-notifications": "^9.0.2",
     "@radix-ui/react-slot": "^1.5.4",
-    "@sentry/react": "^10.74.0",
+    "@sentry/react": "^11.29.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "firebase": "^13.5.1",
