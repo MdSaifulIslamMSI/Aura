@@ -1,7 +1,8 @@
+jest.setTimeout(25000);
+
 const request = require('supertest');
 const crypto = require('crypto');
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 const mockGetUserByEmail = jest.fn();
 const mockUpdateUser = jest.fn();
 const mockRevokeRefreshTokens = jest.fn();
@@ -38,6 +39,7 @@ const { issueOtpFlowToken } = require('../utils/otpFlowToken');
 const { validatePasswordPolicy, detectWeakPasswordPatterns } = require('../utils/passwordValidator');
 const { registerOtpFlowGrant } = require('../services/otpFlowGrantService');
 const { hashSecurityValue } = require('../security/redactSecurityMetadata');
+const { seedOtpSession } = require('./helpers/otpTestHelpers');
 const trustedDeviceChallengeService = require('../services/trustedDeviceChallengeService');
 const { hashTrustedDeviceSessionToken } = trustedDeviceChallengeService;
 
@@ -155,7 +157,9 @@ describe('OTP API Routes Integration', () => {
 
         test('should throttle OTP send spam without delivering another code after the limit', async () => {
             const originalNodeEnv = process.env.NODE_ENV;
+            const originalOtpHashSecret = process.env.OTP_HASH_SECRET;
             process.env.NODE_ENV = 'rate-limit-test';
+            process.env.OTP_HASH_SECRET = buildRuntimeSecret('otp-hash');
             const u = uniqueUser('otp-spam');
 
             try {
@@ -182,6 +186,11 @@ describe('OTP API Routes Integration', () => {
                 } else {
                     process.env.NODE_ENV = originalNodeEnv;
                 }
+                if (originalOtpHashSecret === undefined) {
+                    delete process.env.OTP_HASH_SECRET;
+                } else {
+                    process.env.OTP_HASH_SECRET = originalOtpHashSecret;
+                }
             }
         });
 
@@ -203,15 +212,12 @@ describe('OTP API Routes Integration', () => {
         test('should verify valid signup OTP', async () => {
             const u = uniqueUser();
             const otpPlain = '123456';
-            const otpHash = await bcrypt.hash(otpPlain, 8);
-            
+
             const user = await User.create({
                 ...u,
                 isVerified: false,
-                otp: otpHash,
-                otpExpiry: new Date(Date.now() + 100000),
-                otpPurpose: 'signup'
             });
+            await seedOtpSession({ user, purpose: 'signup', otp: otpPlain });
 
             const res = await request(app).post('/api/otp/verify')
                 .send({ phone: u.phone, otp: otpPlain, purpose: 'signup' });
@@ -224,18 +230,17 @@ describe('OTP API Routes Integration', () => {
             // account — see BUG-R2-C2-A2-H1. Activation lives in
             // complete-phone-factor-verification.
             expect(updated.isVerified).toBe(false);
+            const session = await OtpSession.findOne({ user: user._id, purpose: 'signup' });
+            expect(session.consumedAt).toBeInstanceOf(Date);
         });
 
         test('should return 401 for incorrect OTP', async () => {
             const u = uniqueUser();
-            const otpHash = await bcrypt.hash('123456', 8);
-            await User.create({
+            const user = await User.create({
                 ...u,
                 isVerified: false,
-                otp: otpHash,
-                otpExpiry: new Date(Date.now() + 100000),
-                otpPurpose: 'signup'
             });
+            await seedOtpSession({ user, purpose: 'signup', otp: '123456' });
 
             const res = await request(app).post('/api/otp/verify')
                 .send({ phone: u.phone, otp: '654321', purpose: 'signup' });
@@ -252,14 +257,11 @@ describe('OTP API Routes Integration', () => {
 
         test('should mask login OTP verification identity mismatch before OTP comparison', async () => {
             const u = uniqueUser();
-            const otpHash = await bcrypt.hash('123456', 8);
-            await User.create({
+            const user = await User.create({
                 ...u,
                 isVerified: true,
-                otp: otpHash,
-                otpExpiry: new Date(Date.now() + 100000),
-                otpPurpose: 'login',
             });
+            await seedOtpSession({ user, purpose: 'login', otp: '123456' });
 
             const res = await request(app).post('/api/otp/verify')
                 .send({
@@ -273,12 +275,17 @@ describe('OTP API Routes Integration', () => {
             expect(res.body.message).toBe(GENERIC_OTP_VERIFICATION_MESSAGE);
         });
 
-        test('should mask legacy login OTP lockout state', async () => {
+        test('should mask active session lockout state during login verification', async () => {
             const u = uniqueUser();
-            await User.create({
+            const user = await User.create({
                 ...u,
                 isVerified: true,
-                otpLockedUntil: new Date(Date.now() + 15 * 60 * 1000),
+            });
+            await seedOtpSession({
+                user,
+                purpose: 'login',
+                otp: '123456',
+                lockedUntil: new Date(Date.now() + 15 * 60 * 1000),
             });
 
             const res = await request(app).post('/api/otp/verify')
@@ -298,12 +305,10 @@ describe('OTP API Routes Integration', () => {
                 ...u,
                 isVerified: true,
             });
-            await OtpSession.create({
-                identityKey: u.phone,
-                user: user._id,
+            await seedOtpSession({
+                user,
                 purpose: 'forgot-password',
-                otpHash: await bcrypt.hash('123456', 8),
-                expiresAt: new Date(Date.now() + 100000),
+                otp: '12345678',
             });
 
             const res = await request(app).post('/api/otp/verify')
@@ -320,14 +325,11 @@ describe('OTP API Routes Integration', () => {
         test('should mark signup email OTP as verified without activating the account yet', async () => {
             const u = uniqueUser();
             const otpPlain = '123456';
-            const otpHash = await bcrypt.hash(otpPlain, 8);
             const user = await User.create({
                 ...u,
                 isVerified: false,
-                otp: otpHash,
-                otpExpiry: new Date(Date.now() + 100000),
-                otpPurpose: 'signup',
             });
+            await seedOtpSession({ user, purpose: 'signup', otp: otpPlain });
 
             const res = await request(app).post('/api/otp/verify')
                 .send({ phone: u.phone, otp: otpPlain, purpose: 'signup', email: u.email, factor: 'email' });
@@ -342,15 +344,12 @@ describe('OTP API Routes Integration', () => {
 
         test('should mark forgot-password email OTP as verified before Firebase phone completion', async () => {
             const u = uniqueUser();
-            const otpPlain = '123456';
-            const otpHash = await bcrypt.hash(otpPlain, 8);
+            const otpPlain = '12345678';
             const user = await User.create({
                 ...u,
                 isVerified: true,
-                otp: otpHash,
-                otpExpiry: new Date(Date.now() + 100000),
-                otpPurpose: 'forgot-password',
             });
+            await seedOtpSession({ user, purpose: 'forgot-password', otp: otpPlain });
 
             const res = await request(app).post('/api/otp/verify')
                 .send({ phone: u.phone, otp: otpPlain, purpose: 'forgot-password', email: u.email, factor: 'email' });

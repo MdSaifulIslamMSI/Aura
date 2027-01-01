@@ -25,6 +25,7 @@ const paths = {
     browserSessionService: path.join(serverRoot, 'services', 'browserSessionService.js'),
     authRiskSignalService: path.join(serverRoot, 'services', 'authRiskSignalService.js'),
     authRiskSignalProducerMiddleware: path.join(serverRoot, 'middleware', 'authRiskSignalProducerMiddleware.js'),
+    otpCryptoService: path.join(serverRoot, 'services', 'otpCryptoService.js'),
     rootVercelConfig: path.join(repoRoot, 'vercel.json'),
     appVercelConfig: path.join(repoRoot, 'app', 'vercel.json'),
     netlifyConfig: path.join(repoRoot, 'netlify.toml'),
@@ -188,6 +189,7 @@ const redisConfig = fs.existsSync(paths.redisConfig) ? readText(paths.redisConfi
 const browserSessionService = fs.existsSync(paths.browserSessionService) ? readText(paths.browserSessionService) : '';
 const authRiskSignalService = fs.existsSync(paths.authRiskSignalService) ? readText(paths.authRiskSignalService) : '';
 const authRiskSignalProducerMiddleware = fs.existsSync(paths.authRiskSignalProducerMiddleware) ? readText(paths.authRiskSignalProducerMiddleware) : '';
+const otpCryptoService = fs.existsSync(paths.otpCryptoService) ? readText(paths.otpCryptoService) : '';
 const rootVercelConfig = fs.existsSync(paths.rootVercelConfig) ? readText(paths.rootVercelConfig) : '';
 const appVercelConfig = fs.existsSync(paths.appVercelConfig) ? readText(paths.appVercelConfig) : '';
 const netlifyConfig = fs.existsSync(paths.netlifyConfig) ? readText(paths.netlifyConfig) : '';
@@ -413,6 +415,10 @@ const requiredSecretKeys = [
     'AUTH_RISK_SIGNAL_SECRET',
     'AUTH_RISK_SIGNAL_PREVIOUS_SECRETS',
     'OTP_FLOW_SECRET',
+    'OTP_HASH_SECRET',
+    'OTP_HASH_SECRET_VERSION',
+    'OTP_HASH_PREVIOUS_SECRETS',
+    'OTP_HASH_KMS_KEY_ID',
     'OTP_CHALLENGE_SECRET',
     'CRON_SECRET',
     'METRICS_SECRET',
@@ -435,6 +441,13 @@ requireIncludes(serverIndex, 'assertProductionCorsConfig();', 'Production startu
 requireIncludes(serverIndex, 'assertProductionRedisConfig();', 'Production startup must assert Redis configuration.');
 requireIncludes(serverIndex, 'assertTrustedDeviceConfig();', 'Production startup must assert trusted-device configuration.');
 requireIncludes(serverIndex, 'assertAuthRiskSignalConfig();', 'Production startup must assert login risk signal configuration.');
+requireIncludes(serverIndex, 'assertOtpHashSecretIsolation();', 'Production startup must assert dedicated OTP hash secret/KMS configuration.');
+requireIncludes(otpCryptoService, 'assertOtpHashSecretIsolation', 'OTP hashing must enforce dedicated secret/KMS isolation.');
+requireIncludes(otpCryptoService, 'hmac-sha256-v2', 'OTP hashing must use the context-bound v2 HMAC format.');
+requireIncludes(otpCryptoService, 'GenerateMacCommand', 'OTP hashing KMS mode must use KMS GenerateMac.');
+requireIncludes(otpCryptoService, 'VerifyMacCommand', 'OTP hashing KMS mode must use KMS VerifyMac.');
+requireNotIncludes(otpCryptoService, 'OTP_FLOW_SECRET', 'OTP hashing must not fall back to the shared OTP flow secret.');
+requireNotIncludes(otpCryptoService, 'JWT_SECRET', 'OTP hashing must not fall back to the JWT secret.');
 requireIncludes(serverIndex, 'authRiskSignalProducerMiddleware', 'Express app must install the login risk signal producer/stripper middleware.');
 requireIncludes(corsFlags, 'CORS_ORIGIN cannot contain wildcard (*) in production', 'CORS config must reject wildcard production origins.');
 requireIncludes(redisConfig, 'distributedSecurityControlsEnabled', 'Redis config must expose distributed security control requirement.');

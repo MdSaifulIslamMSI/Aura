@@ -25,9 +25,23 @@ const otpSessionSchema = new mongoose.Schema({
         required: true,
         select: false,
     },
+    // Random per-issue nonce bound into the v2 OTP HMAC. Any hash copied to a
+    // different session no longer verifies.
+    contextId: {
+        type: String,
+        required: true,
+        trim: true,
+        maxlength: 128,
+    },
     expiresAt: {
         type: Date,
         required: true,
+    },
+    // Set atomically by the single-use consume update. A consumed session is
+    // never re-usable even if a concurrent verify request still holds a read.
+    consumedAt: {
+        type: Date,
+        default: null,
     },
     attempts: {
         type: Number,

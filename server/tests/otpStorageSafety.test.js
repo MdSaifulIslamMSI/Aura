@@ -39,7 +39,8 @@ describe('OTP Storage Safety', () => {
                 identityKey: '+14155550123',
                 user: new mongoose.Types.ObjectId(),
                 purpose: 'signup',
-                otpHash: 'hash',
+                otpHash: `hmac-sha256-v2:test-v1:${'a'.repeat(64)}`,
+                contextId: 'test-context-id',
                 expiresAt: new Date(Date.now() + 60_000),
             });
             await OtpSession.createIndexes();

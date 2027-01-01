@@ -6,17 +6,20 @@
  */
 
 const request = require('supertest');
-const bcrypt = require('bcryptjs');
 const app = require('../index');
 const User = require('../models/User');
 const OtpSession = require('../models/OtpSession');
+const {
+    seedOtpSession,
+    replaceOtpSessionHash,
+} = require('./helpers/otpTestHelpers');
 
 jest.setTimeout(25000);
 
 // ── Helpers ──────────────────────────────────────────────────────
 let testCounter = 0;
 const TS = Date.now();
-const SALT = 8; // must match controller
+const OTP_HASH_V2_REGEX = /^hmac-sha256-v2:test-v1:[0-9a-f]{64}$/;
 
 const uniqueUser = () => {
     testCounter++;
@@ -27,43 +30,66 @@ const uniqueUser = () => {
     };
 };
 
-/**
- * Create a verified user with pre-hashed OTP
- */
-const seedVerified = async (overrides = {}) => {
-    const u = uniqueUser();
+const seedSessionIfRequested = async (user, overrides = {}) => {
     const otpPlain = overrides.otp || null;
-    return User.create({
-        name: overrides.name || u.name,
-        email: overrides.email || u.email,
-        phone: overrides.phone || u.phone,
-        isVerified: overrides.isVerified !== undefined ? overrides.isVerified : true,
-        otp: otpPlain ? await bcrypt.hash(otpPlain, SALT) : null,
-        otpExpiry: overrides.otpExpiry || (otpPlain ? new Date(Date.now() + 5 * 60 * 1000) : null),
-        otpPurpose: overrides.otpPurpose || null,
-        otpAttempts: overrides.otpAttempts || 0,
-        otpLockedUntil: overrides.otpLockedUntil || null
+    const shouldSeedSession = Boolean(
+        otpPlain
+        || overrides.otpPurpose
+        || overrides.otpExpiry
+        || overrides.otpAttempts !== undefined
+        || overrides.otpLockedUntil
+    );
+    if (!shouldSeedSession) return null;
+    const purpose = overrides.otpPurpose || 'signup';
+    const code = otpPlain || (purpose === 'forgot-password' || purpose === 'payment-challenge' ? '12345678' : '123456');
+    return seedOtpSession({
+        user,
+        purpose,
+        otp: code,
+        expiresAt: overrides.otpExpiry || new Date(Date.now() + (purpose === 'forgot-password' ? 180000 : purpose === 'payment-challenge' ? 120000 : 300000)),
+        attempts: overrides.otpAttempts || 0,
+        lockedUntil: overrides.otpLockedUntil || null,
     });
 };
 
 /**
- * Create an unverified (pending signup) user with pre-hashed OTP
+ * Create a verified user, optionally with a v2 OTP session.
+ */
+const seedVerified = async (overrides = {}) => {
+    const u = uniqueUser();
+    const user = await User.create({
+        name: overrides.name || u.name,
+        email: overrides.email || u.email,
+        phone: overrides.phone || u.phone,
+        isVerified: overrides.isVerified !== undefined ? overrides.isVerified : true,
+    });
+    await seedSessionIfRequested(user, overrides);
+    return user;
+};
+
+/**
+ * Create an unverified (pending signup) user with a v2 OTP session.
  */
 const seedPending = async (overrides = {}) => {
     const u = uniqueUser();
-    const otpPlain = overrides.otp || '123456';
+    const purpose = overrides.otpPurpose || 'signup';
+    const otpPlain = overrides.otp || (purpose === 'forgot-password' || purpose === 'payment-challenge' ? '12345678' : '123456');
+    const user = await User.create({
+        name: 'Pending',
+        email: overrides.email || u.email,
+        phone: overrides.phone || u.phone,
+        isVerified: overrides.isVerified === true,
+    });
+    await seedOtpSession({
+        user,
+        purpose,
+        otp: otpPlain,
+        expiresAt: overrides.otpExpiry || new Date(Date.now() + (purpose === 'forgot-password' ? 180000 : purpose === 'payment-challenge' ? 120000 : 300000)),
+        attempts: overrides.otpAttempts || 0,
+        lockedUntil: overrides.otpLockedUntil || null,
+    });
     return {
-        user: await User.create({
-            name: 'Pending',
-            email: overrides.email || u.email,
-            phone: overrides.phone || u.phone,
-            isVerified: overrides.isVerified === true,
-            otp: await bcrypt.hash(otpPlain, SALT),
-            otpExpiry: overrides.otpExpiry || new Date(Date.now() + 5 * 60 * 1000),
-            otpPurpose: overrides.otpPurpose || 'signup',
-            otpAttempts: overrides.otpAttempts || 0,
-            otpLockedUntil: overrides.otpLockedUntil || null
-        }),
+        user,
         otpPlain // return plaintext for verification tests
     };
 };
@@ -216,46 +242,51 @@ describe('POST /api/otp/send — Signup Flow', () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-        const dbUser = await User.findOne({ email: u.email }).select('+otp +otpPurpose');
+        const dbUser = await User.findOne({ email: u.email });
         expect(dbUser).not.toBeNull();
         expect(dbUser.isVerified).toBe(false);
     });
 
-    test('22. stores a KEYED HASH (not plaintext) in DB', async () => {
+    test('22. stores a v2 KEYED HASH (not plaintext) in OtpSession', async () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-        const dbUser = await User.findOne({ email: u.email }).select('+otp');
-        // HMAC-SHA256 hashes are stored with an explicit algorithm prefix
-        expect(dbUser.otp).toMatch(/^hmac-sha256:[0-9a-f]{64}$/);
-        // Must NOT be 6 digits (plaintext)
-        expect(dbUser.otp).not.toMatch(/^\d{6}$/);
+        const dbUser = await User.findOne({ email: u.email });
+        const session = await OtpSession.findOne({ user: dbUser._id, purpose: 'signup' }).select('+otpHash');
+        expect(session).not.toBeNull();
+        expect(session.otpHash).toMatch(OTP_HASH_V2_REGEX);
+        expect(session.otpHash).not.toMatch(/^\d{6}$/);
+        expect(session.contextId).toMatch(/^[0-9a-f]{32}$/);
+        expect(session.consumedAt).toBeNull();
     });
 
-    test('23. sets otpExpiry ~5 minutes in future', async () => {
+    test('23. sets OTP expiry ~5 minutes in future', async () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-        const dbUser = await User.findOne({ email: u.email }).select('+otpExpiry');
-        const diff = dbUser.otpExpiry.getTime() - Date.now();
+        const dbUser = await User.findOne({ email: u.email });
+        const session = await OtpSession.findOne({ user: dbUser._id, purpose: 'signup' });
+        const diff = session.expiresAt.getTime() - Date.now();
         expect(diff).toBeGreaterThan(4 * 60 * 1000 - 5000);
-        expect(diff).toBeLessThan(6 * 60 * 1000);
+        expect(diff).toBeLessThanOrEqual(5 * 60 * 1000 + 1000);
     });
 
-    test('24. sets otpPurpose to "signup"', async () => {
+    test('24. sets session purpose to "signup"', async () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-        const dbUser = await User.findOne({ email: u.email }).select('+otpPurpose');
-        expect(dbUser.otpPurpose).toBe('signup');
+        const dbUser = await User.findOne({ email: u.email });
+        const session = await OtpSession.findOne({ user: dbUser._id });
+        expect(session.purpose).toBe('signup');
     });
 
-    test('25. initializes otpAttempts to 0', async () => {
+    test('25. initializes session attempts to 0', async () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-        const dbUser = await User.findOne({ email: u.email }).select('+otpAttempts');
-        expect(dbUser.otpAttempts).toBe(0);
+        const dbUser = await User.findOne({ email: u.email });
+        const session = await OtpSession.findOne({ user: dbUser._id });
+        expect(session.attempts).toBe(0);
     });
 
     test('26. generic 200 when email already verified', async () => {
@@ -351,10 +382,11 @@ describe('POST /api/otp/send — Signup Flow', () => {
             const u = uniqueUser();
             await request(app).post('/api/otp/send')
                 .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-            const db = await User.findOne({ email: u.email }).select('+otp');
-            hashes.push(db.otp);
+            const db = await User.findOne({ email: u.email });
+            const session = await OtpSession.findOne({ user: db._id }).select('+otpHash');
+            hashes.push(session.otpHash);
         }
-        // All hashes should be different (different OTPs + salt)
+        // Distinct contextIds bind the hash to each issued session.
         expect(new Set(hashes).size).toBe(3);
     });
 
@@ -421,36 +453,45 @@ describe('POST /api/otp/send — Login & Forgot Password', () => {
         });
     });
 
-    test('38. stores keyed hash for login OTP', async () => {
+    test('38. stores v2 keyed hash for login OTP', async () => {
         const user = await seedVerified();
         await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'login' });
-        const u = await User.findById(user._id).select('+otp');
-        expect(u.otp).toMatch(/^hmac-sha256:[0-9a-f]{64}$/);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'login' }).select('+otpHash');
+        expect(session.otpHash).toMatch(OTP_HASH_V2_REGEX);
     });
 
-    test('39. sets purpose to "forgot-password"', async () => {
+    test('39. sets session purpose to "forgot-password" with 8-digit policy', async () => {
         const user = await seedVerified();
         await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'forgot-password' });
-        const u = await User.findById(user._id).select('+otpPurpose');
-        expect(u.otpPurpose).toBe('forgot-password');
+        const session = await OtpSession.findOne({ user: user._id });
+        expect(session.purpose).toBe('forgot-password');
+        const diff = session.expiresAt.getTime() - Date.now();
+        expect(diff).toBeGreaterThan(2 * 60 * 1000);
+        expect(diff).toBeLessThanOrEqual(3 * 60 * 1000 + 1000);
     });
 
-    test('40. resets otpAttempts to 0 on new OTP send', async () => {
-        const user = await seedVerified({ otpAttempts: 3 });
+    test('40. resets session attempts to 0 on new OTP send', async () => {
+        const user = await seedVerified({ otpAttempts: 3, otpPurpose: 'login' });
         await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'login' });
-        const u = await User.findById(user._id).select('+otpAttempts');
-        expect(u.otpAttempts).toBe(0);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'login' });
+        expect(session.attempts).toBe(0);
     });
 
-    test('41. clears lockout on new OTP send', async () => {
-        const user = await seedVerified({ otpLockedUntil: new Date(Date.now() + 900000) });
-        await request(app).post('/api/otp/send')
+    test('41. allows a new OTP send after a lockout expires', async () => {
+        const user = await seedVerified({
+            otpAttempts: 5,
+            otpPurpose: 'login',
+            otpLockedUntil: new Date(Date.now() - 1000),
+        });
+        const res = await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'login' });
-        const u = await User.findById(user._id).select('+otpLockedUntil');
-        expect(u.otpLockedUntil).toBeNull();
+        expect(res.statusCode).toBe(200);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'login' });
+        expect(session.attempts).toBe(0);
+        expect(session.lockedUntil).toBeNull();
     });
 
     test('42. login send does not create new user', async () => {
@@ -499,12 +540,12 @@ describe('POST /api/otp/send — Login & Forgot Password', () => {
         expect(res.body.otp).toBeUndefined();
     });
 
-    test('48. sets fresh otpExpiry for login', async () => {
+    test('48. sets fresh expiry for login session', async () => {
         const user = await seedVerified();
         await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'login' });
-        const u = await User.findById(user._id).select('+otpExpiry');
-        expect(u.otpExpiry.getTime()).toBeGreaterThan(Date.now());
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'login' });
+        expect(session.expiresAt.getTime()).toBeGreaterThan(Date.now());
     });
 
     test('49. response has {success, message}', async () => {
@@ -515,12 +556,13 @@ describe('POST /api/otp/send — Login & Forgot Password', () => {
         expect(res.body).toHaveProperty('message');
     });
 
-    test('50. purpose updates atomically', async () => {
+    test('50. purpose updates atomically and retires the old purpose session', async () => {
         const user = await seedVerified({ otpPurpose: 'login' });
         await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'forgot-password' });
-        const u = await User.findById(user._id).select('+otpPurpose');
-        expect(u.otpPurpose).toBe('forgot-password');
+        const session = await OtpSession.findOne({ user: user._id });
+        expect(session.purpose).toBe('forgot-password');
+        expect(await OtpSession.countDocuments({ user: user._id, purpose: 'login' })).toBe(0);
     });
 
     test('50a. login mismatch returns generic response', async () => {
@@ -607,7 +649,7 @@ describe('POST /api/otp/verify', () => {
         expect(res.body.message).not.toMatch(/no account|not found|phone/i);
     });
 
-    test('56. 401 for wrong OTP (bcrypt comparison)', async () => {
+    test('56. 401 for wrong OTP (v2 HMAC comparison)', async () => {
         const { user } = await seedPending({ otp: '123456' });
         const res = await request(app).post('/api/otp/verify')
             .send({ phone: user.phone, otp: '654321', purpose: 'signup' });
@@ -633,7 +675,7 @@ describe('POST /api/otp/verify', () => {
 
     test('58a. forgot-password verification does not reveal non-existent phone', async () => {
         const res = await request(app).post('/api/otp/verify')
-            .send({ phone: '0000000000', otp: '123456', purpose: 'forgot-password' });
+            .send({ phone: '0000000000', otp: '12345678', purpose: 'forgot-password' });
 
         expect(res.statusCode).toBe(401);
         expect(res.body.message).toBe('If account details are valid, verification will proceed.');
@@ -641,12 +683,12 @@ describe('POST /api/otp/verify', () => {
     });
 
     test('58b. forgot-password verification does not reveal email mismatch', async () => {
-        const user = await seedVerified({ otp: '222222', otpPurpose: 'forgot-password' });
+        const user = await seedVerified({ otp: '22222222', otpPurpose: 'forgot-password' });
         const res = await request(app).post('/api/otp/verify')
             .send({
                 phone: user.phone,
                 email: 'wrong-email@example.com',
-                otp: '222222',
+                otp: '22222222',
                 purpose: 'forgot-password',
             });
 
@@ -655,7 +697,7 @@ describe('POST /api/otp/verify', () => {
         expect(res.body.message).not.toMatch(/mismatch|email|not found|phone/i);
     });
 
-    test('59. 200 with bcrypt-verified OTP', async () => {
+    test('59. 200 with v2 HMAC-verified OTP', async () => {
         const { user, otpPlain } = await seedPending({ otp: '999999', otpPurpose: 'signup' });
         const res = await request(app).post('/api/otp/verify')
             .send({ phone: user.phone, otp: otpPlain, purpose: 'signup' });
@@ -674,11 +716,9 @@ describe('POST /api/otp/verify', () => {
         expect(res.statusCode).toBe(200);
         expect(res.body.verified).toBe(true);
 
-        const updated = await User.findById(user._id).select('+otp +otpExpiry +otpPurpose +otpAttempts');
-        expect(updated.otp).toBeNull();
-        expect(updated.otpExpiry).toBeNull();
-        expect(updated.otpPurpose).toBeNull();
-        expect(updated.otpAttempts).toBe(0);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'signup' });
+        expect(session.consumedAt).toBeInstanceOf(Date);
+        expect(session.attempts).toBe(0);
     });
 
     test('59b. signup verification masks identity mismatch (masked)', async () => {
@@ -692,9 +732,9 @@ describe('POST /api/otp/verify', () => {
         expect(res.statusCode).toBe(401);
         expect(res.body.message).toBe('If account details are valid, verification will proceed.');
 
-        const unchanged = await User.findById(user._id).select('+otp +otpPurpose');
-        expect(unchanged.otp).toBeTruthy();
-        expect(unchanged.otpPurpose).toBe('signup');
+        const unchanged = await OtpSession.findOne({ user: user._id, purpose: 'signup' }).select('+otpHash');
+        expect(unchanged.otpHash).toMatch(OTP_HASH_V2_REGEX);
+        expect(unchanged.consumedAt).toBeNull();
     });
 
     test('60. public signup verify does NOT activate the account', async () => {
@@ -723,25 +763,13 @@ describe('POST /api/otp/verify', () => {
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
         expect(planted.statusCode).toBe(200);
 
-        // The same code went to the attacker's SMS; stand in for that delivery.
+        // The same code went to the attacker's SMS; stand in for that delivery by
+        // replacing the hash while preserving the session's binding context.
         const attackerCode = '445566';
-        const attackerHash = await bcrypt.hash(attackerCode, SALT);
-        await User.updateOne(
-            { email: u.email },
-            {
-                $set: {
-                    otp: attackerHash,
-                    otpExpiry: new Date(Date.now() + 5 * 60 * 1000),
-                    otpPurpose: 'signup',
-                },
-            }
-        );
-        await OtpSession.updateOne(
-            { purpose: 'signup' },
-            { $set: { otpHash: attackerHash } }
-        );
-        const plantedSession = await OtpSession.findOne({ purpose: 'signup' });
+        const plantedUser = await User.findOne({ email: u.email });
+        const plantedSession = await OtpSession.findOne({ user: plantedUser._id, purpose: 'signup' }).select('+otpHash');
         expect(plantedSession).toBeTruthy();
+        await replaceOtpSessionHash({ session: plantedSession, otp: attackerCode });
 
         // Phone-factor verify (no `factor` supplied => isEmailFactorOtp false).
         const res = await request(app).post('/api/otp/verify')
@@ -755,13 +783,16 @@ describe('POST /api/otp/verify', () => {
         expect(withProof.signupEmailOtpVerifiedAt).toBeFalsy();
     });
 
-    test('61. clears OTP fields after verification', async () => {
+    test('61. consumes the OTP session atomically after verification', async () => {
         const { user, otpPlain } = await seedPending({ otp: '777777', otpPurpose: 'signup' });
         await request(app).post('/api/otp/verify')
             .send({ phone: user.phone, otp: otpPlain, purpose: 'signup' });
-        const u = await User.findById(user._id).select('+otp +otpExpiry +otpPurpose +otpAttempts');
-        expect(u.otp).toBeNull();
-        expect(u.otpAttempts).toBe(0);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'signup' }).select('+otpHash');
+        expect(session.consumedAt).toBeInstanceOf(Date);
+        expect(session.attempts).toBe(0);
+        // The consumed row keeps enough identity to prevent replay until TTL cleanup.
+        expect(session.contextId).toBeTruthy();
+        expect(session.otpHash).toMatch(OTP_HASH_V2_REGEX);
     });
 
     test('62. returns only continuation metadata in response', async () => {
@@ -798,12 +829,13 @@ describe('POST /api/otp/verify', () => {
         expect(res.statusCode).not.toBe(200);
     });
 
-    test('66. increments otpAttempts on wrong OTP', async () => {
+    test('66. increments session attempts on wrong OTP', async () => {
         const { user } = await seedPending({ otp: '111111' });
         await request(app).post('/api/otp/verify')
             .send({ phone: user.phone, otp: '000000', purpose: 'signup' });
-        const u = await User.findById(user._id).select('+otpAttempts');
-        expect(u.otpAttempts).toBe(1);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'signup' });
+        expect(session.attempts).toBe(1);
+        expect(session.lockedUntil).toBeNull();
     });
 
     test('67. signup wrong-OTP response is masked (no attempt count leak)', async () => {
@@ -835,18 +867,21 @@ describe('POST /api/otp/verify', () => {
         expect(session.lockedUntil).toBeTruthy();
         expect(new Date(session.lockedUntil).getTime()).toBeGreaterThan(Date.now());
 
-        const u = await User.findById(user._id).select('+otpLockedUntil');
-        expect(u.otpLockedUntil).toBeNull();
+        const u = await User.findById(user._id);
+        expect(u.otpLockedUntil).toBeUndefined();
     });
 
-    test('70. brute-forced lockout does not touch the account OTP state', async () => {
+    test('70. brute-forced lockout does not touch the account document', async () => {
         const { user } = await seedPending({ otp: '999999', otpAttempts: 4 });
         await request(app).post('/api/otp/verify')
             .send({ phone: user.phone, otp: '000000', purpose: 'signup' });
-        const u = await User.findById(user._id).select('+otp +otpLockedUntil +otpAttempts');
-        // The account is left exactly as a stranger's failed guess found it.
-        expect(u.otpLockedUntil).toBeNull();
-        expect(u.otpAttempts).toBe(4);
+        const u = await User.findById(user._id);
+        // The account is left untouched; lockout state lives on the session.
+        expect(u.otpLockedUntil).toBeUndefined();
+        expect(u.otpAttempts).toBeUndefined();
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'signup' });
+        expect(session.attempts).toBe(5);
+        expect(session.lockedUntil).toBeTruthy();
     });
 
     test('70b. an active lockout blocks re-issuing a code for the same identity', async () => {
@@ -957,11 +992,11 @@ describe('POST /api/otp/verify', () => {
     });
 
     test('75b. forgot-password verification sets only reset marker', async () => {
-        const user = await seedVerified({ otp: '414141', otpPurpose: 'forgot-password', isVerified: false });
+        const user = await seedVerified({ otp: '41414141', otpPurpose: 'forgot-password', isVerified: false });
         await User.updateOne({ _id: user._id }, { $set: { isVerified: false } });
 
         const res = await request(app).post('/api/otp/verify')
-            .send({ phone: user.phone, otp: '414141', purpose: 'forgot-password' });
+            .send({ phone: user.phone, otp: '41414141', purpose: 'forgot-password' });
 
         expect(res.statusCode).toBe(200);
         const updated = await User.findById(user._id)
@@ -973,10 +1008,10 @@ describe('POST /api/otp/verify', () => {
     });
 
     test('75c. payment-challenge verification issues token without account escalation', async () => {
-        const user = await seedVerified({ otp: '515151', otpPurpose: 'payment-challenge' });
+        const user = await seedVerified({ otp: '51515151', otpPurpose: 'payment-challenge' });
 
         const res = await request(app).post('/api/otp/verify')
-            .send({ phone: user.phone, otp: '515151', purpose: 'payment-challenge', intentId: 'intent_abc123' });
+            .send({ phone: user.phone, otp: '51515151', purpose: 'payment-challenge', intentId: 'intent_abc123' });
 
         expect(res.statusCode).toBe(200);
         expect(res.body.challengeToken).toBeTruthy();
@@ -990,7 +1025,7 @@ describe('POST /api/otp/verify', () => {
 
     test('75c2. payment-challenge verification does not reveal non-existent phone (masked)', async () => {
         const res = await request(app).post('/api/otp/verify')
-            .send({ phone: '0000000000', otp: '123456', purpose: 'payment-challenge', intentId: 'intent_abc123' });
+            .send({ phone: '0000000000', otp: '12345678', purpose: 'payment-challenge', intentId: 'intent_abc123' });
 
         expect(res.statusCode).toBe(401);
         expect(res.body.message).toBe('If account details are valid, verification will proceed.');
@@ -1008,11 +1043,11 @@ describe('POST /api/otp/verify', () => {
     });
 
     test('75e. verification masks userId identity mismatch linkage during recovery', async () => {
-        const one = await seedVerified({ otp: '717171', otpPurpose: 'forgot-password' });
+        const one = await seedVerified({ otp: '71717171', otpPurpose: 'forgot-password' });
         const two = await seedVerified();
 
         const res = await request(app).post('/api/otp/verify')
-            .send({ phone: one.phone, userId: String(two._id), otp: '717171', purpose: 'forgot-password' });
+            .send({ phone: one.phone, userId: String(two._id), otp: '71717171', purpose: 'forgot-password' });
 
         expect(res.statusCode).toBe(401);
     });
@@ -1154,7 +1189,7 @@ describe('POST /api/otp/check-user', () => {
 // ═══════════════════════════════════════════════════════════════════
 describe('Full OTP Flow — E2E & Hardened Security', () => {
 
-    test('91. E2E signup via API: send → verify (bcrypt verified)', async () => {
+    test('91. E2E signup via API: send → verify (v2 HMAC verified)', async () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
@@ -1182,9 +1217,9 @@ describe('Full OTP Flow — E2E & Hardened Security', () => {
         await request(app).post('/api/otp/send')
             .send({ email: verUser.email, phone: verUser.phone, purpose: 'login' });
 
-        // DB has hashed OTP — we can't extract plaintext. Tested via unit tests above.
-        const u = await User.findById(verUser._id).select('+otp');
-        expect(u.otp).toMatch(/^hmac-sha256:[0-9a-f]{64}$/); // Confirm it's hashed
+        // DB has a v2 hashed OTP — we can't extract plaintext.
+        const session = await OtpSession.findOne({ user: verUser._id, purpose: 'login' }).select('+otpHash');
+        expect(session.otpHash).toMatch(OTP_HASH_V2_REGEX);
     });
 
     test('93. progressive signup failures stay masked through lockout', async () => {
@@ -1216,17 +1251,18 @@ describe('Full OTP Flow — E2E & Hardened Security', () => {
         expect(res.body.verified).not.toBe(true);
     });
 
-    test('95. new OTP send clears lockout (user can retry)', async () => {
+    test('95. active lockout blocks a fresh OTP send and keeps the lockout', async () => {
         const user = await seedVerified({
             otpAttempts: 5,
+            otpPurpose: 'login',
             otpLockedUntil: new Date(Date.now() + 900000)
         });
-        // Send new OTP — should reset lockout
-        await request(app).post('/api/otp/send')
+        const res = await request(app).post('/api/otp/send')
             .send({ email: user.email, phone: user.phone, purpose: 'login' });
-        const u = await User.findById(user._id).select('+otpAttempts +otpLockedUntil');
-        expect(u.otpAttempts).toBe(0);
-        expect(u.otpLockedUntil).toBeNull();
+        expect(res.statusCode).toBe(423);
+        const session = await OtpSession.findOne({ user: user._id, purpose: 'login' });
+        expect(session.attempts).toBe(5);
+        expect(session.lockedUntil).toBeTruthy();
     });
 
     test('96. OTP hash is never exposed in any response', async () => {
@@ -1236,13 +1272,14 @@ describe('Full OTP Flow — E2E & Hardened Security', () => {
         expect(JSON.stringify(sendRes.body)).not.toMatch(/\$2[ab]\$/);
     });
 
-    test('97. OTP in DB is ALWAYS a keyed hash (never plaintext)', async () => {
+    test('97. OTP in DB is ALWAYS a v2 keyed hash (never plaintext)', async () => {
         const u = uniqueUser();
         await request(app).post('/api/otp/send')
             .send({ email: u.email, phone: u.phone, purpose: 'signup' });
-        const db = await User.findOne({ phone: u.phone }).select('+otp');
-        // HMAC-SHA256 hash format
-        expect(db.otp).toMatch(/^hmac-sha256:[0-9a-f]{64}$/);
+        const db = await User.findOne({ email: u.email });
+        const session = await OtpSession.findOne({ user: db._id, purpose: 'signup' }).select('+otpHash');
+        expect(session.otpHash).toMatch(OTP_HASH_V2_REGEX);
+        expect(session.otpHash).not.toContain('123456');
     });
 
     test('98. re-signup after abandoned attempt works', async () => {

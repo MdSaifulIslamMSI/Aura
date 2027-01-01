@@ -1,3 +1,5 @@
+const { MAX_OTP_TTL_MINUTES } = require('../services/otpPolicyService');
+
 const parseBoolean = (value, fallback = false) => {
     if (value === undefined || value === null || value === '') return fallback;
     const normalized = String(value).trim().toLowerCase();
@@ -25,7 +27,7 @@ const flags = {
     otpSmsFailClosed: parseBoolean(process.env.OTP_SMS_FAIL_CLOSED, true),
     otpSmsSendInTest: parseBoolean(process.env.OTP_SMS_SEND_IN_TEST, false),
     otpWhatsappEnabled: parseBoolean(process.env.OTP_WHATSAPP_ENABLED, false),
-    otpSmsTtlMinutes: parseInteger(process.env.OTP_SMS_TTL_MINUTES, 5, { min: 1, max: 30 }),
+    otpSmsTtlMinutes: parseInteger(process.env.OTP_SMS_TTL_MINUTES, 5, { min: 1, max: MAX_OTP_TTL_MINUTES }),
     otpSmsDefaultCountryCode: trim(process.env.OTP_SMS_DEFAULT_COUNTRY_CODE, '+91'),
     otpSmsBrand: trim(process.env.OTP_SMS_BRAND, 'AURA'),
 

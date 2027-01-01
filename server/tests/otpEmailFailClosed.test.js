@@ -17,6 +17,7 @@ jest.mock('../services/emailService', () => ({
 const request = require('supertest');
 const app = require('../index');
 const User = require('../models/User');
+const OtpSession = require('../models/OtpSession');
 const { sendOtpEmail } = require('../services/emailService');
 
 let counter = 0;
@@ -59,11 +60,14 @@ describe('OTP Email Fail-Closed', () => {
         expect(res.statusCode).toBe(200);
         expect(sendOtpEmail).toHaveBeenCalledTimes(1);
 
-        const saved = await User.findOne({ email: identity.email }).select('+otp +otpPurpose +otpExpiry');
+        const saved = await User.findOne({ email: identity.email });
         expect(saved).not.toBeNull();
-        expect(saved.otp).toMatch(/^hmac-sha256:[0-9a-f]{64}$/);
-        expect(saved.otpPurpose).toBe('signup');
-        expect(saved.otpExpiry).toBeTruthy();
+        const session = await OtpSession.findOne({ user: saved._id, purpose: 'signup' }).select('+otpHash');
+        expect(session).not.toBeNull();
+        expect(session.otpHash).toMatch(/^hmac-sha256-v2:test-v1:[0-9a-f]{64}$/);
+        expect(session.contextId).toMatch(/^[0-9a-f]{32}$/);
+        expect(session.expiresAt).toBeTruthy();
+        expect(session.consumedAt).toBeNull();
     });
 
     test('returns 503 and cleans pending signup record when email send fails', async () => {
@@ -83,6 +87,7 @@ describe('OTP Email Fail-Closed', () => {
 
         const pending = await User.findOne({ email: identity.email });
         expect(pending).toBeNull();
+        expect(await OtpSession.countDocuments({})).toBe(0);
     });
 
     test('returns 503 and clears OTP fields for verified user when login email send fails', async () => {
@@ -107,12 +112,8 @@ describe('OTP Email Fail-Closed', () => {
         expect(res.statusCode).toBe(503);
         expect(sendOtpEmail).toHaveBeenCalledTimes(1);
 
-        const user = await User.findOne({ email: identity.email }).select('+otp +otpExpiry +otpPurpose +otpAttempts +otpLockedUntil');
+        const user = await User.findOne({ email: identity.email });
         expect(user).not.toBeNull();
-        expect(user.otp).toBeNull();
-        expect(user.otpExpiry).toBeNull();
-        expect(user.otpPurpose).toBeNull();
-        expect(user.otpAttempts).toBe(0);
-        expect(user.otpLockedUntil).toBeNull();
+        expect(await OtpSession.countDocuments({ user: user._id })).toBe(0);
     });
 });

@@ -8,6 +8,7 @@ const {
     toIstUtcTimestamp,
 } = require('./email/templateUtils');
 const { flags } = require('../config/otpEmailFlags');
+const { clampTtlMinutes } = require('./otpPolicyService');
 
 const PURPOSE_LABELS = {
     signup: 'Account Signup',
@@ -47,6 +48,7 @@ const sendOtpEmail = async ({
     purpose,
     context = {},
     requestId = '',
+    ttlMinutes = undefined,
 }) => {
     if (!to || !otp || !purpose) {
         throw new AppError('OTP email payload is incomplete', 400);
@@ -73,7 +75,7 @@ const sendOtpEmail = async ({
         otp,
         purpose: resolvedPurpose,
         context: renderedContext,
-        ttlMinutes: flags.otpEmailTtlMinutes,
+        ttlMinutes: clampTtlMinutes(ttlMinutes ?? flags.otpEmailTtlMinutes),
         brand: 'AURA',
     });
 

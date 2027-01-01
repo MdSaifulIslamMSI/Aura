@@ -1473,13 +1473,13 @@ describe('useLoginController', () => {
         expect(screen.getByTestId('reset-step')).toHaveTextContent('otp');
       });
 
-      '123456'.split('').forEach((digit, index) => {
+      '12345678'.split('').forEach((digit, index) => {
         fireEvent.change(screen.getByLabelText(`OTP digit ${index + 1}`), { target: { value: digit } });
       });
       fireEvent.click(screen.getByRole('button', { name: 'submit' }));
 
       await waitFor(() => {
-        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '123456', 'forgot-password', {});
+        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '12345678', 'forgot-password', {});
         expect(screen.getByTestId('reset-step')).toHaveTextContent('reset-password');
       });
 
@@ -1552,13 +1552,13 @@ describe('useLoginController', () => {
         expect(screen.getByTestId('reset-step')).toHaveTextContent('otp');
       });
 
-      '123456'.split('').forEach((digit, index) => {
+      '12345678'.split('').forEach((digit, index) => {
         fireEvent.change(screen.getByLabelText(`OTP digit ${index + 1}`), { target: { value: digit } });
       });
       fireEvent.click(screen.getByRole('button', { name: 'submit' }));
 
       await waitFor(() => {
-        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '123456', 'forgot-password', {});
+        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '12345678', 'forgot-password', {});
         expect(screen.getByTestId('reset-step')).toHaveTextContent('reset-password');
       });
 
@@ -1631,13 +1631,13 @@ describe('useLoginController', () => {
         expect(screen.getByTestId('reset-step')).toHaveTextContent('otp');
       });
 
-      '123456'.split('').forEach((digit, index) => {
+      '12345678'.split('').forEach((digit, index) => {
         fireEvent.change(screen.getByLabelText(`OTP digit ${index + 1}`), { target: { value: digit } });
       });
       fireEvent.click(screen.getByRole('button', { name: 'submit' }));
 
       await waitFor(() => {
-        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '123456', 'forgot-password', {});
+        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '12345678', 'forgot-password', {});
         expect(screen.getByTestId('reset-step')).toHaveTextContent('reset-password');
       });
 
@@ -1707,13 +1707,13 @@ describe('useLoginController', () => {
         expect(screen.getByTestId('reset-step')).toHaveTextContent('otp');
       });
 
-      '123456'.split('').forEach((digit, index) => {
+      '12345678'.split('').forEach((digit, index) => {
         fireEvent.change(screen.getByLabelText(`OTP digit ${index + 1}`), { target: { value: digit } });
       });
       fireEvent.click(screen.getByRole('button', { name: 'submit' }));
 
       await waitFor(() => {
-        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '123456', 'forgot-password', {});
+        expect(verifyOtp).toHaveBeenCalledWith('+919999999999', '12345678', 'forgot-password', {});
         expect(screen.getByTestId('reset-step')).toHaveTextContent('reset-password');
       });
 

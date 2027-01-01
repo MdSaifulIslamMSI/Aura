@@ -357,7 +357,7 @@ export const AUTH_ERRORS = {
     'auth/invalid-verification-code': {
         title: 'Incorrect Code',
         detail: 'That phone verification code is not valid.',
-        hint: 'Re-enter the latest 6-digit code, or request a fresh one.',
+        hint: 'Re-enter the latest code, or request a fresh one.',
         action: null,
         actionLabel: null
     },
@@ -575,14 +575,14 @@ export const AUTH_ERRORS = {
     },
     'invalid otp': {
         title: 'Incorrect Code',
-        detail: 'The 6-digit code you entered doesn\'t match what we sent.',
-        hint: 'Check the email we sent — the code is exactly 6 digits. No spaces.',
+        detail: 'The code you entered doesn\'t match what we sent.',
+        hint: 'Check the email we sent — enter the complete code with no spaces.',
         action: null,
         actionLabel: null
     },
     'otp has expired': {
         title: 'Code Expired',
-        detail: 'Your verification code has expired (codes are valid for 5 minutes).',
+        detail: 'Your verification code has expired.',
         hint: 'Click "Resend OTP" below to get a fresh code.',
         action: 'resend',
         actionLabel: 'Send a new code'
@@ -603,7 +603,7 @@ export const AUTH_ERRORS = {
     },
     'enter complete 6-digit otp': {
         title: 'Incomplete Code',
-        detail: 'Please fill in all 6 digits of your verification code.',
+        detail: 'Please fill in all digits of your verification code.',
         hint: 'Check your email inbox for the code. Look in your Spam folder too!',
         action: null,
         actionLabel: null
@@ -1068,7 +1068,7 @@ const authFeedbackMessages = defineMessages({
     },
     "auth.error.enterComplete6DigitOtp.detail": {
         id: "auth.error.enterComplete6DigitOtp.detail",
-        defaultMessage: "Please fill in all 6 digits of your verification code.",
+        defaultMessage: "Please fill in all digits of your verification code.",
         description: 'Stable auth feedback message surfaced in login and desktop auth flows.',
     },
     "auth.error.enterComplete6DigitOtp.hint": {
@@ -1228,12 +1228,12 @@ const authFeedbackMessages = defineMessages({
     },
     "auth.error.invalidOtp.detail": {
         id: "auth.error.invalidOtp.detail",
-        defaultMessage: "The 6-digit code you entered doesn't match what we sent.",
+        defaultMessage: "The code you entered doesn't match what we sent.",
         description: 'Stable auth feedback message surfaced in login and desktop auth flows.',
     },
     "auth.error.invalidOtp.hint": {
         id: "auth.error.invalidOtp.hint",
-        defaultMessage: "Check the email we sent — the code is exactly 6 digits. No spaces.",
+        defaultMessage: "Check the email we sent — enter the complete code with no spaces.",
         description: 'Stable auth feedback message surfaced in login and desktop auth flows.',
     },
     "auth.error.invalidOtp.title": {
@@ -1248,7 +1248,7 @@ const authFeedbackMessages = defineMessages({
     },
     "auth.error.invalidVerificationCode.hint": {
         id: "auth.error.invalidVerificationCode.hint",
-        defaultMessage: "Re-enter the latest 6-digit code, or request a fresh one.",
+        defaultMessage: "Re-enter the latest code, or request a fresh one.",
         description: 'Stable auth feedback message surfaced in login and desktop auth flows.',
     },
     "auth.error.invalidVerificationCode.title": {
@@ -1408,7 +1408,7 @@ const authFeedbackMessages = defineMessages({
     },
     "auth.error.otpHasExpired.detail": {
         id: "auth.error.otpHasExpired.detail",
-        defaultMessage: "Your verification code has expired (codes are valid for 5 minutes).",
+        defaultMessage: "Your verification code has expired.",
         description: 'Stable auth feedback message surfaced in login and desktop auth flows.',
     },
     "auth.error.otpHasExpired.hint": {
@@ -2148,7 +2148,7 @@ const authFeedbackMessages = defineMessages({
     },
     "auth.success.otpSent.detail": {
         id: "auth.success.otpSent.detail",
-        defaultMessage: "If the account details are valid, a 6-digit verification code has been sent.",
+        defaultMessage: "If the account details are valid, a verification code has been sent.",
         description: 'Stable auth feedback message surfaced in login and desktop auth flows.',
     },
     "auth.success.otpSent.title": {
@@ -2414,7 +2414,7 @@ const localizeStaticAuthErrorText = (key, fallback, t) => {
                 ...fallback,
                 title: formatAuthMessage(t, "auth.error.invalidVerificationCode.title", {}, "Incorrect Code"),
                 detail: formatAuthMessage(t, "auth.error.invalidVerificationCode.detail", {}, "That phone verification code is not valid."),
-                hint: formatAuthMessage(t, "auth.error.invalidVerificationCode.hint", {}, "Re-enter the latest 6-digit code, or request a fresh one."),
+                hint: formatAuthMessage(t, "auth.error.invalidVerificationCode.hint", {}, "Re-enter the latest code, or request a fresh one."),
             };
         case "auth/code-expired":
             return {
@@ -2636,14 +2636,14 @@ const localizeStaticAuthErrorText = (key, fallback, t) => {
             return {
                 ...fallback,
                 title: formatAuthMessage(t, "auth.error.invalidOtp.title", {}, "Incorrect Code"),
-                detail: formatAuthMessage(t, "auth.error.invalidOtp.detail", {}, "The 6-digit code you entered doesn't match what we sent."),
-                hint: formatAuthMessage(t, "auth.error.invalidOtp.hint", {}, "Check the email we sent — the code is exactly 6 digits. No spaces."),
+                detail: formatAuthMessage(t, "auth.error.invalidOtp.detail", {}, "The code you entered doesn't match what we sent."),
+                hint: formatAuthMessage(t, "auth.error.invalidOtp.hint", {}, "Check the email we sent — enter the complete code with no spaces."),
             };
         case "otp has expired":
             return {
                 ...fallback,
                 title: formatAuthMessage(t, "auth.error.otpHasExpired.title", {}, "Code Expired"),
-                detail: formatAuthMessage(t, "auth.error.otpHasExpired.detail", {}, "Your verification code has expired (codes are valid for 5 minutes)."),
+                detail: formatAuthMessage(t, "auth.error.otpHasExpired.detail", {}, "Your verification code has expired."),
                 hint: formatAuthMessage(t, "auth.error.otpHasExpired.hint", {}, "Click \"Resend OTP\" below to get a fresh code."),
                 actionLabel: formatAuthMessage(t, "auth.error.otpHasExpired.actionLabel", {}, "Send a new code"),
             };
@@ -2666,7 +2666,7 @@ const localizeStaticAuthErrorText = (key, fallback, t) => {
             return {
                 ...fallback,
                 title: formatAuthMessage(t, "auth.error.enterComplete6DigitOtp.title", {}, "Incomplete Code"),
-                detail: formatAuthMessage(t, "auth.error.enterComplete6DigitOtp.detail", {}, "Please fill in all 6 digits of your verification code."),
+                detail: formatAuthMessage(t, "auth.error.enterComplete6DigitOtp.detail", {}, "Please fill in all digits of your verification code."),
                 hint: formatAuthMessage(t, "auth.error.enterComplete6DigitOtp.hint", {}, "Check your email inbox for the code. Look in your Spam folder too!"),
             };
         case "too many failed attempts":
@@ -2822,7 +2822,7 @@ const localizeStaticAuthSuccess = (key, fallback, t) => {
             return {
                 ...fallback,
                 title: formatAuthMessage(t, "auth.success.otpSent.title", {}, "Code Sent!"),
-                detail: formatAuthMessage(t, "auth.success.otpSent.detail", {}, "If the account details are valid, a 6-digit verification code has been sent."),
+                detail: formatAuthMessage(t, "auth.success.otpSent.detail", {}, "If the account details are valid, a verification code has been sent."),
             };
         case "otp_resent":
             return {
@@ -2923,6 +2923,17 @@ export const resolveAuthError = (rawError, t) => {
     );
     const errorStr = String(primaryErrorValue).toLowerCase();
 
+    if (
+        rawError?.code === 'auth/otp-incomplete'
+        || /^\s*enter complete \d+-digit otp\s*$/i.test(errorStr)
+    ) {
+        return localizeStaticAuthError(
+            'enter complete 6-digit otp',
+            AUTH_ERRORS['enter complete 6-digit otp'],
+            t
+        );
+    }
+
     if (rawError?.code === 'auth/error-code:-26') {
         return localizeStaticAuthError(
             'dpop verification failed',
@@ -3020,7 +3031,7 @@ export const resolveAuthError = (rawError, t) => {
 export const AUTH_SUCCESS = {
     otp_sent: {
         title: 'Code Sent!',
-        detail: 'If the account details are valid, a 6-digit verification code has been sent.'
+        detail: 'If the account details are valid, a verification code has been sent.'
     },
     otp_resent: {
         title: 'New Code Sent!',

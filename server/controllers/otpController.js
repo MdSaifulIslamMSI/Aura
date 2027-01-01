@@ -1,6 +1,5 @@
 const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
 const firebaseAdmin = require('../config/firebase');
 const User = require('../models/User');
 const OtpSession = require('../models/OtpSession');
@@ -11,7 +10,6 @@ const { computePhoneBlindIndexV2 } = require('../services/blindIndexService');
 const { decryptValue } = require('../models/utils/encryptedField');
 const { saveAuthProfileSnapshot, getAuthProfileSnapshotByEmail } = require('../services/authProfileVault');
 const AppError = require('../utils/AppError');
-const cryptoKdf = require('../utils/cryptoKdf');
 const logger = require('../utils/logger');
 const { issuePaymentChallengeToken } = require('../utils/paymentChallengeToken');
 const { inspectOtpFlowToken, issueOtpFlowToken, verifyOtpFlowToken } = require('../utils/otpFlowToken');
@@ -49,11 +47,13 @@ const {
     hashSecurityValue,
     redactSecurityMetadata,
 } = require('../security/redactSecurityMetadata');
+const {
+    getOtpPolicy,
+    MAX_OTP_ATTEMPTS,
+    LOCKOUT_DURATION_MS,
+} = require('../services/otpPolicyService');
+const otpCrypto = require('../services/otpCryptoService');
 
-const OTP_LENGTH = 6;
-const OTP_EXPIRY_MS = otpEmailFlags.otpEmailTtlMinutes * 60 * 1000;
-const MAX_OTP_ATTEMPTS = 5;
-const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 const LOGIN_PROOF_MAX_AGE_SECONDS = 10 * 60;
 const RESET_PASSWORD_SESSION_TTL_MS = 10 * 60 * 1000;
 const SIGNUP_IDENTIFIER_WINDOW_MS = 10 * 60 * 1000;
@@ -66,12 +66,11 @@ const ALLOWED_GENDERS = new Set(['male', 'female', 'other', 'prefer-not-to-say',
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\+?\d{10,15}$/;
 const PHONE_E164_INPUT_REGEX = /^\+[1-9]\d{7,14}$/;
-const OTP_REGEX = new RegExp(`^\\d{${OTP_LENGTH}}$`);
 const GENERIC_ACCOUNT_DISCOVERY_MESSAGE = 'If an account exists, verification instructions have been sent.';
 const GENERIC_ACCOUNT_RESPONSE_MESSAGE = 'If the account details are valid, we will continue with verification steps.';
 const GENERIC_ACCOUNT_RESPONSE_MIN_MS = process.env.NODE_ENV === 'test' ? 0 : 350;
 
-const OTP_FIELDS = 'name email phone isAdmin isVerified authAssurance authAssuranceAt trustedDevices +otp +otpExpiry +otpPurpose +otpAttempts +otpLockedUntil';
+const OTP_FIELDS = 'name email phone isAdmin isVerified authAssurance authAssuranceAt trustedDevices';
 const signupIdentifierRateStore = new Map();
 const EMAIL_FACTOR_PURPOSES = new Set(['signup', 'login', 'forgot-password']);
 const BOOTSTRAP_CHALLENGE_SCOPE_BY_PURPOSE = {
@@ -489,82 +488,14 @@ const AUTH_ASSURANCE_BY_PURPOSE = {
 
 const getAssuranceForPurpose = (purpose) => AUTH_ASSURANCE_BY_PURPOSE[purpose] || 'otp';
 
-const generateOtp = () => crypto.randomInt(100000, 999999).toString();
-
-// OTPs are 6-digit low-entropy codes: a fast unkeyed hash or a salt-stored HMAC is
-// offline-brute-forceable, so the hash must be keyed by a server-side secret (pepper).
-const getOtpHashSecret = () => {
-    const secret = String(
-        process.env.OTP_HASH_SECRET
-        || process.env.OTP_FLOW_SECRET
-        || process.env.JWT_SECRET
-        || ''
-    ).trim();
-    if (secret) return secret;
-    if (process.env.NODE_ENV === 'test') return 'aura-test-otp-hash-secret';
-    throw new AppError('OTP hash secret is not configured', 500);
-};
-
-// The OTP pepper must be its own secret. Sharing it with the OTP *flow* secret
-// means an attacker who ever recovers one learns the other, and sharing it with
-// JWT_SECRET would let a single token-signing leak turn into offline brute force
-// of every stored OTP hash. The derivation of stored hashes is unchanged, so
-// this only tightens which env var is acceptable in production.
-const assertOtpHashSecretIsolation = () => {
-    if (!cryptoKdf.isProduction()) return;
-
-    const dedicated = String(process.env.OTP_HASH_SECRET || '').trim();
-    if (dedicated) return;
-
-    throw new AppError(
-        'OTP_HASH_SECRET must be configured in production instead of reusing the shared OTP-flow/JWT secret',
-        500
-    );
-};
-
-const OTP_HASH_PREFIX = 'hmac-sha256:';
-
-const hashOtp = (otp) => (
-    `${OTP_HASH_PREFIX}${crypto
-        .createHmac('sha256', getOtpHashSecret())
-        .update(String(otp ?? '').trim())
-        .digest('hex')}`
-);
-
-const compareOtp = (otp, storedHash) => {
-    if (!storedHash) return Promise.resolve(false);
-    const normalizedOtp = String(otp ?? '').trim();
-    if (storedHash.startsWith(OTP_HASH_PREFIX)) {
-        const stored = Buffer.from(storedHash.slice(OTP_HASH_PREFIX.length), 'hex');
-        const computed = Buffer.from(
-            crypto.createHmac('sha256', getOtpHashSecret()).update(normalizedOtp).digest('hex'),
-            'hex'
-        );
-        let isMatch = false;
-        try {
-            isMatch = stored.length === computed.length && crypto.timingSafeEqual(stored, computed);
-        } catch (err) {
-            isMatch = false;
-        }
-        return Promise.resolve(isMatch);
-    }
-    if (storedHash.startsWith('sha256:')) {
-        const parts = storedHash.split(':');
-        if (parts.length !== 3) return Promise.resolve(false);
-        const [, salt, hash] = parts;
-        const computedHash = crypto.createHmac('sha256', salt).update(normalizedOtp).digest('hex');
-        try {
-            return Promise.resolve(
-                crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(computedHash, 'hex'))
-            );
-        } catch (err) {
-            return Promise.resolve(false);
-        }
-    }
-    // Legacy bcrypt hashes (pre-pepper era) only live for the OTP TTL, so no
-    // re-hash-on-verify upgrade is needed — they age out within minutes.
-    return bcrypt.compare(normalizedOtp, storedHash);
-};
+// OTP hashing is delegated to otpCryptoService: v2 context-bound HMAC with a
+// versioned pepper (or KMS HMAC), rejecting legacy hash formats. The old
+// OTP_FLOW_SECRET/JWT_SECRET fallback was removed; tests use an explicit
+// test-only fallback inside the crypto service.
+const generateOtp = (digits) => otpCrypto.generateOtpCode(digits);
+const hashOtp = otpCrypto.hashOtp;
+const compareOtp = otpCrypto.verifyOtpHash;
+const assertOtpHashSecretIsolation = otpCrypto.assertOtpHashSecretIsolation;
 
 const verifyLoginCredentialProof = async ({ credentialProofToken, expectedEmail }) => {
     const token = String(credentialProofToken || '').trim();
@@ -640,60 +571,12 @@ const buildVaultRecoveredUserPayload = ({
     };
 };
 
-const clearUserOtpStateByUserId = async (userId) => {
-    if (!userId) return;
-    await User.updateOne(
-        { _id: userId },
-        { $set: { otp: null, otpExpiry: null, otpPurpose: null, otpAttempts: 0, otpLockedUntil: null } }
-    );
-};
-
-const mirrorUserOtpState = async ({ userId, otpHash, otpExpiry, purpose, attempts = 0, lockedUntil = null }) => {
-    await User.updateOne(
-        { _id: userId },
-        {
-            $set: {
-                otp: otpHash,
-                otpExpiry,
-                otpPurpose: purpose,
-                otpAttempts: attempts,
-                otpLockedUntil: lockedUntil,
-            },
-        }
-    );
-};
-
-const buildLegacyOtpSession = ({ user, purpose }) => {
-    if (!user?.otp || !user?.otpExpiry) {
-        return null;
-    }
-    if (user.otpPurpose && user.otpPurpose !== purpose) {
-        return null;
-    }
-    return {
-        otpHash: user.otp,
-        expiresAt: user.otpExpiry,
-        attempts: Number(user.otpAttempts || 0),
-        lockedUntil: user.otpLockedUntil || null,
-        __legacyFallback: true,
-        async save() {
-            await mirrorUserOtpState({
-                userId: user._id,
-                otpHash: this.otpHash,
-                otpExpiry: this.expiresAt,
-                purpose,
-                attempts: Number(this.attempts || 0),
-                lockedUntil: this.lockedUntil || null,
-            });
-        },
-    };
-};
-
 const upsertOtpSession = async ({
     identityKey,
     userId,
     purpose,
     otpHash,
+    contextId,
     otpExpiry,
     requestMeta,
     attempts = 0,
@@ -713,6 +596,8 @@ const upsertOtpSession = async ({
                     identityKey,
                     user: userId,
                     otpHash,
+                    contextId,
+                    consumedAt: null,
                     expiresAt: otpExpiry,
                     attempts,
                     lockedUntil,
@@ -751,44 +636,28 @@ const upsertOtpSession = async ({
     }
 };
 
-
+// OTP sessions are addressed strictly by canonical identity + purpose. The
+// legacy User.otp fallback and keyless-row migration paths were removed; a
+// session that is not present here is simply not valid.
 const findOtpSessionByIdentity = async ({
     identityKey,
-    userId,
     purpose,
     includeHash = false,
-    ownerCanonicalIdentity = '',
 }) => {
     const projection = includeHash ? '+otpHash' : '';
-    const session = await OtpSession.findOne({ identityKey, purpose }).select(projection);
-    if (session) {
-        // Never silently re-own an OTP session that was issued for another
-        // account: return it untouched so the caller's session-owner check
-        // rejects the cross-account verification instead of laundering
-        // attempt counters, lockouts and verification markers onto the
-        // selected account.
-        return session;
-    }
-
-    const legacySession = await OtpSession.findOne({ user: userId, purpose }).select(projection);
-    if (!legacySession) return null;
-    if (legacySession.identityKey) return legacySession;
-
-    // SECURITY: a keyless legacy row may only be migrated into the identityKey
-    // that already belongs to its owner. Re-keying into any caller-chosen
-    // namespace would relocate one user's OTP state under another identity.
-    if (!identityKey || canonicalizePhoneIdentity(ownerCanonicalIdentity) !== identityKey) {
-        return null;
-    }
-
-    legacySession.identityKey = identityKey;
-    await legacySession.save();
-    return legacySession;
+    const query = OtpSession.findOne({ identityKey, purpose });
+    return includeHash ? query.select(projection) : query;
 };
 
-const clearOtpSession = async ({ identityKey, purpose }) => {
+// Rollback deletes only the exact session this request created. A concurrent
+// send that replaced the slot (new hash/contextId) must never be destroyed by
+// an older request's delivery failure.
+const deleteIssuedOtpSession = async ({ sessionId, contextId, otpHash }) => {
+    if (!sessionId || !contextId) return;
+    const filter = { _id: sessionId, contextId };
+    if (otpHash) filter.otpHash = otpHash;
     try {
-        await OtpSession.deleteMany({ identityKey, purpose });
+        await OtpSession.deleteOne(filter);
     } catch (error) {
         if (!isOtpSessionStorageUnavailableError(error)) {
             throw error;
@@ -821,32 +690,56 @@ const isOtpSmsFailClosed = () => parseBooleanEnv(
     otpSmsFlags.otpSmsFailClosed
 );
 
+const hasOtherActiveOtpSessionForUser = async (userId, issuedSession) => {
+    if (!userId) return false;
+    const filter = {
+        user: userId,
+        consumedAt: null,
+        expiresAt: { $gt: new Date() },
+    };
+    if (issuedSession?._id) {
+        filter.$or = [
+            { _id: { $ne: issuedSession._id } },
+            { _id: issuedSession._id, contextId: { $ne: issuedSession.contextId } },
+        ];
+    }
+    try {
+        return Boolean(await OtpSession.exists(filter));
+    } catch (error) {
+        if (isOtpSessionStorageUnavailableError(error)) {
+            // Fail safe: if the session store cannot be checked, never delete
+            // the pending account out from under a potentially newer flow.
+            return true;
+        }
+        throw error;
+    }
+};
+
 const rollbackOtpStateAfterDeliveryFailure = async ({
-    targetUser,
     purpose,
     createdPendingUser,
-    email,
-    canonicalPhone,
+    issuedSession,
 }) => {
-    await clearOtpSession({ identityKey: canonicalPhone, purpose });
+    // Conditional, scoped rollback: remove only the session this request wrote.
+    await deleteIssuedOtpSession({
+        sessionId: issuedSession?._id,
+        contextId: issuedSession?.contextId,
+        otpHash: issuedSession?.otpHash,
+    });
 
     if (purpose === 'signup') {
         if (createdPendingUser?._id) {
-            await User.deleteOne({ _id: createdPendingUser._id, isVerified: false });
-        } else if (email && canonicalPhone) {
-            await User.deleteMany({
-                email,
-                phone: canonicalPhone,
-                isVerified: false,
-            });
-        } else if (targetUser?._id) {
-            await clearUserOtpStateByUserId(targetUser._id);
+            // A concurrent/subsequent send may have replaced the session in
+            // place. Only delete the pending record when no active session
+            // still references it.
+            const hasReplacementSession = await hasOtherActiveOtpSessionForUser(
+                createdPendingUser._id,
+                issuedSession
+            );
+            if (!hasReplacementSession) {
+                await User.deleteOne({ _id: createdPendingUser._id, isVerified: false });
+            }
         }
-        return;
-    }
-
-    if (targetUser?._id) {
-        await clearUserOtpStateByUserId(targetUser._id);
     }
 };
 
@@ -973,9 +866,9 @@ const sendOtp = asyncHandler(async (req, res, next) => {
         return next(new AppError('Invalid OTP purpose. Must be: signup, login, forgot-password, or payment-challenge', 400));
     }
 
-    const otpPlain = generateOtp();
-    const otpExpiry = new Date(Date.now() + OTP_EXPIRY_MS);
-    const otpHash = await hashOtp(otpPlain);
+    const otpPolicy = getOtpPolicy(purpose);
+    const otpPlain = generateOtp(otpPolicy.digits);
+    const otpExpiry = new Date(Date.now() + otpPolicy.ttlMs);
 
     let targetUser = null;
     let credentialProof = null;
@@ -1311,7 +1204,6 @@ const sendOtp = asyncHandler(async (req, res, next) => {
     // account, so a stranger cannot close the victim's other OTP flows.
     const activeLockout = await findOtpSessionByIdentity({
         identityKey: canonicalPhone,
-        userId: targetUser._id,
         purpose,
     });
     if (activeLockout?.lockedUntil && new Date(activeLockout.lockedUntil) > new Date()) {
@@ -1351,23 +1243,27 @@ const sendOtp = asyncHandler(async (req, res, next) => {
         }
     }
 
-    await upsertOtpSession({
+    const contextId = crypto.randomBytes(16).toString('hex');
+    const otpHash = await hashOtp(otpPlain, {
+        userId: targetUser._id,
+        identityKey: canonicalPhone,
+        purpose,
+        expiresAt: otpExpiry,
+        contextId,
+    });
+
+    const issuedSession = await upsertOtpSession({
         identityKey: canonicalPhone,
         userId: targetUser._id,
         purpose,
         otpHash,
+        contextId,
         otpExpiry,
         requestMeta,
     });
-
-    await mirrorUserOtpState({
-        userId: targetUser._id,
-        otpHash,
-        otpExpiry,
-        purpose,
-        attempts: 0,
-        lockedUntil: null,
-    });
+    if (!issuedSession) {
+        return next(new AppError('Unable to start verification right now. Please try again shortly.', 503));
+    }
 
     const smsTarget = canonicalPhone;
     let emailDelivered = false;
@@ -1381,6 +1277,7 @@ const sendOtp = asyncHandler(async (req, res, next) => {
                 otp: otpPlain,
                 purpose,
                 requestId,
+                ttlMinutes: otpPolicy.ttlMinutes,
                 context: {
                     ip: clientIp,
                     userAgent: req.headers['user-agent'] || '',
@@ -1395,11 +1292,9 @@ const sendOtp = asyncHandler(async (req, res, next) => {
 
             if (otpEmailFailClosed) {
                 await rollbackOtpStateAfterDeliveryFailure({
-                    targetUser,
                     purpose,
                     createdPendingUser: targetUser,
-                    email,
-                    canonicalPhone,
+                    issuedSession,
                 });
                 return next(new AppError('Unable to deliver verification code. Please try again later.', 503));
             }
@@ -1423,6 +1318,7 @@ const sendOtp = asyncHandler(async (req, res, next) => {
                 otp: otpPlain,
                 purpose,
                 requestId,
+                ttlMinutes: otpPolicy.ttlMinutes,
                 context: {
                     ip: clientIp,
                     userAgent: req.headers['user-agent'] || '',
@@ -1437,11 +1333,9 @@ const sendOtp = asyncHandler(async (req, res, next) => {
 
             if (otpSmsFailClosed) {
                 await rollbackOtpStateAfterDeliveryFailure({
-                    targetUser,
                     purpose,
                     createdPendingUser: targetUser,
-                    email,
-                    canonicalPhone,
+                    issuedSession,
                 });
                 return next(new AppError('Unable to deliver verification code. Please try again later.', 503));
             }
@@ -1463,11 +1357,9 @@ const sendOtp = asyncHandler(async (req, res, next) => {
 
         if (!allowFailOpenNoDelivery) {
             await rollbackOtpStateAfterDeliveryFailure({
-                targetUser,
                 purpose,
                 createdPendingUser: targetUser,
-                email,
-                canonicalPhone,
+                issuedSession,
             });
 
             audit('SEND_FAIL', {
@@ -1555,8 +1447,14 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
     if (!canonicalPhone) {
         return next(new AppError('Valid phone number is required', 400));
     }
-    if (!OTP_REGEX.test(otp)) {
-        return next(new AppError(`Invalid OTP. Please enter a valid ${OTP_LENGTH}-digit code.`, 400));
+
+    const purposeIsFormatted = rawPurpose === purpose;
+    if (!purposeIsFormatted || !ALLOWED_PURPOSES.includes(purpose)) {
+        return next(new AppError('Invalid OTP purpose. Must be: signup, login, forgot-password, or payment-challenge', 400));
+    }
+    const otpPolicy = getOtpPolicy(purpose);
+    if (!otpPolicy.regex.test(otp)) {
+        return next(new AppError(`Invalid OTP. Please enter a valid ${otpPolicy.digits}-digit code.`, 400));
     }
     if (email && !EMAIL_REGEX.test(email)) {
         return next(new AppError('Valid email address is required', 400));
@@ -1565,10 +1463,6 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
         return next(new AppError('userId format is invalid', 400));
     }
 
-    const purposeIsFormatted = rawPurpose === purpose;
-    if (!purposeIsFormatted || !ALLOWED_PURPOSES.includes(purpose)) {
-        return next(new AppError('Invalid OTP purpose. Must be: signup, login, forgot-password, or payment-challenge', 400));
-    }
     if ((factor && factor !== 'email') || (factor && !EMAIL_FACTOR_PURPOSES.has(purpose))) {
         return next(new AppError('Invalid OTP factor. Email OTP verification is supported for signup, login, and forgot-password only.', 400));
     }
@@ -1623,10 +1517,8 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
     try {
         session = await findOtpSessionByIdentity({
             identityKey: canonicalPhone,
-            userId: user._id,
             purpose,
             includeHash: true,
-            ownerCanonicalIdentity: user.phone || '',
         });
     } catch (error) {
         if (!isOtpSessionStorageUnavailableError(error)) {
@@ -1636,70 +1528,10 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
     }
 
     if (!session) {
-        if (user.otpPurpose && user.otpPurpose !== purpose) {
-            audit('VERIFY_MISMATCH', {
-                phone: canonicalPhone,
-                purpose,
-                ip: clientIp,
-                requestId,
-                success: false,
-                reason: `expected ${user.otpPurpose}`,
-            });
-            return next(otpVerificationError(purpose, 'OTP purpose mismatch. Please request a new OTP.', 400));
-        }
-
-        if (user.otpLockedUntil && new Date() < user.otpLockedUntil) {
-            const minutesLeft = Math.ceil((new Date(user.otpLockedUntil).getTime() - Date.now()) / 60000);
-            audit('VERIFY_LOCKED', {
-                phone: canonicalPhone,
-                purpose,
-                ip: clientIp,
-                requestId,
-                success: false,
-                reason: `legacy lock ${minutesLeft}min`,
-            });
-            return next(otpVerificationError(
-                purpose,
-                `Too many failed attempts. Account locked for ${minutesLeft} more minute(s). Please try again later.`,
-                423
-            ));
-        }
-
-        const legacySession = buildLegacyOtpSession({ user, purpose });
-
-        if (legacySession) {
-            if (otpSessionStorageUnavailable) {
-                session = legacySession;
-            } else {
-                session = await upsertOtpSession({
-                    identityKey: canonicalPhone,
-                    userId: user._id,
-                    purpose,
-                    otpHash: user.otp,
-                    otpExpiry: user.otpExpiry,
-                    requestMeta: {
-                        ip: clientIp,
-                        userAgent: req.headers['user-agent'] || '',
-                        location: String(req.headers['x-client-location'] || '').trim(),
-                        requestId,
-                    },
-                    attempts: Number(user.otpAttempts || 0),
-                    lockedUntil: user.otpLockedUntil || null,
-                });
-                if (!session) {
-                    session = legacySession;
-                }
-            }
-        }
-    }
-    if (!session) {
         let anySession = null;
         if (!otpSessionStorageUnavailable) {
             try {
-                anySession = await OtpSession.findOne({ identityKey: canonicalPhone }).lean();
-                if (!anySession) {
-                    anySession = await OtpSession.findOne({ user: user._id }).lean();
-                }
+                anySession = await OtpSession.findOne({ user: user._id }).lean();
             } catch (error) {
                 if (!isOtpSessionStorageUnavailableError(error)) {
                     throw error;
@@ -1719,7 +1551,6 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
         }
 
         audit('VERIFY_EXPIRED', { phone, purpose, ip: clientIp, requestId, success: false, reason: 'OTP expired/missing' });
-        await clearUserOtpStateByUserId(user._id);
         return next(otpVerificationError(purpose, 'OTP has expired. Please request a new one.', 410));
     }
 
@@ -1745,41 +1576,95 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
         ));
     }
 
-    if (!session.expiresAt || new Date() > session.expiresAt) {
-        await clearOtpSession({ identityKey: canonicalPhone, purpose });
-        await clearUserOtpStateByUserId(user._id);
-        audit('VERIFY_EXPIRED', { phone, purpose, ip: clientIp, requestId, success: false, reason: 'OTP expired' });
+    // A lockout that has elapsed starts a fresh attempt budget. Without this,
+    // the exhausted attempt counter keeps failing the attempts < MAX filter and
+    // a still-unexpired code could never be verified after the lockout window.
+    if (
+        session.lockedUntil
+        && new Date() >= new Date(session.lockedUntil)
+        && Number(session.attempts || 0) >= MAX_OTP_ATTEMPTS
+    ) {
+        const resetAt = new Date();
+        const resetSession = await OtpSession.findOneAndUpdate(
+            {
+                _id: session._id,
+                contextId: session.contextId,
+                consumedAt: null,
+                lockedUntil: { $lte: resetAt },
+                attempts: { $gte: MAX_OTP_ATTEMPTS },
+            },
+            { $set: { attempts: 0, lockedUntil: null } },
+            { returnDocument: 'after' }
+        ).select('+otpHash');
+        const latestSession = resetSession
+            || await OtpSession.findById(session._id).select('+otpHash');
+        if (latestSession) {
+            session = latestSession;
+        }
+    }
+
+    if (!session.contextId || session.consumedAt || !session.expiresAt || new Date() >= new Date(session.expiresAt)) {
+        audit('VERIFY_EXPIRED', {
+            phone,
+            purpose,
+            ip: clientIp,
+            requestId,
+            success: false,
+            reason: session.consumedAt
+                ? 'OTP already consumed'
+                : (!session.contextId ? 'OTP session missing context' : 'OTP expired'),
+        });
         return next(otpVerificationError(purpose, 'OTP has expired. Please request a new one.', 410));
     }
 
-    const isMatch = session.otpHash ? await compareOtp(otp, session.otpHash) : false;
+    const isMatch = session.otpHash
+        ? await compareOtp(otp, session.otpHash, {
+            userId: user._id,
+            identityKey: canonicalPhone,
+            purpose,
+            expiresAt: session.expiresAt,
+            contextId: session.contextId,
+        })
+        : false;
 
     if (!isMatch) {
-        const newAttempts = Number(session.attempts || 0) + 1;
+        // Atomic attempt increment bounded by the per-session cap. The lockout
+        // stays on the session (never the account) so an unauthenticated caller
+        // cannot DoS every OTP flow for a victim phone number.
+        const incremented = await OtpSession.findOneAndUpdate(
+            {
+                _id: session._id,
+                contextId: session.contextId,
+                consumedAt: null,
+                attempts: { $lt: MAX_OTP_ATTEMPTS },
+            },
+            { $inc: { attempts: 1 } },
+            { returnDocument: 'after' }
+        );
+        if (!incremented) {
+            audit('VERIFY_EXPIRED', {
+                phone,
+                purpose,
+                ip: clientIp,
+                requestId,
+                success: false,
+                reason: 'OTP session consumed or locked during attempt',
+            });
+            return next(otpVerificationError(purpose, 'OTP has expired. Please request a new one.', 410));
+        }
 
+        const newAttempts = Number(incremented.attempts || 0);
         if (newAttempts >= MAX_OTP_ATTEMPTS) {
             const lockedUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-
-            // SECURITY (BUG-R2-C2-A1-H3): the lockout is scoped to this OTP
-            // session (phone identity + purpose) and deliberately NOT written to
-            // the account. This endpoint is unauthenticated and phone-keyed:
-            // anyone who knows a number can drive it, so an account-level
-            // otpLockedUntil let a stranger close every OTP-dependent flow for
-            // the victim — checkout assurance, payment challenge, password
-            // recovery, signup verification — for 15 minutes, renewably, with
-            // nothing but a phone number.
-            //
-            // Removing the account write costs no brute-force resistance: the
-            // 6-digit space is already bounded by the per-session attempt cap
-            // plus the per-identifier send rate limit, so a guessing attacker
-            // gets a handful of attempts per issued code and nothing more. The
-            // account-wide write bought security and cost a denial-of-service
-            // lever, so it is gone. The session is kept (not cleared) so the
-            // lockout has somewhere to live; its own expiry retires it, and the
-            // stale hash is unreachable once attempts are exhausted.
-            session.attempts = newAttempts;
-            session.lockedUntil = lockedUntil;
-            await session.save();
+            await OtpSession.updateOne(
+                {
+                    _id: session._id,
+                    contextId: session.contextId,
+                    consumedAt: null,
+                    attempts: { $gte: MAX_OTP_ATTEMPTS },
+                },
+                { $set: { lockedUntil } }
+            );
 
             audit('VERIFY_LOCKOUT', {
                 phone: canonicalPhone,
@@ -1795,20 +1680,6 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
                 `Too many failed attempts (${newAttempts}/${MAX_OTP_ATTEMPTS}). Try again in ${LOCKOUT_DURATION_MS / 60000} minutes.`,
                 423
             ));
-        }
-
-        session.attempts = newAttempts;
-        await session.save();
-
-        if (!session.__legacyFallback) {
-            await mirrorUserOtpState({
-                userId: user._id,
-                otpHash: session.otpHash,
-                otpExpiry: session.expiresAt,
-                purpose,
-                attempts: newAttempts,
-                lockedUntil: null,
-            });
         }
 
         const remaining = MAX_OTP_ATTEMPTS - newAttempts;
@@ -1827,13 +1698,37 @@ const verifyOtp = asyncHandler(async (req, res, next) => {
         ));
     }
 
-    await clearOtpSession({ identityKey: canonicalPhone, purpose });
+    // Single-use consume: exactly one concurrent verify can transition
+    // consumedAt from null; every other request sees an already-consumed row.
+    const consumedAt = new Date();
+    const consumedSession = await OtpSession.findOneAndUpdate(
+        {
+            _id: session._id,
+            user: user._id,
+            purpose,
+            contextId: session.contextId,
+            otpHash: session.otpHash,
+            consumedAt: null,
+            expiresAt: { $gt: consumedAt },
+            attempts: { $lt: MAX_OTP_ATTEMPTS },
+            $or: [{ lockedUntil: null }, { lockedUntil: { $lte: consumedAt } }],
+        },
+        { $set: { consumedAt } },
+        { returnDocument: 'after' }
+    );
+    if (!consumedSession) {
+        audit('VERIFY_EXPIRED', {
+            phone,
+            purpose,
+            ip: clientIp,
+            requestId,
+            success: false,
+            reason: 'OTP consumed concurrently or expired',
+        });
+        return next(otpVerificationError(purpose, 'OTP has expired. Please request a new one.', 410));
+    }
+
     const verificationMutation = {
-        otp: null,
-        otpExpiry: null,
-        otpPurpose: null,
-        otpAttempts: 0,
-        otpLockedUntil: null,
         // SECURITY (pre-claim takeover, CWE-284/290): a signup account is NOT
         // activated here, whatever factor was verified. This endpoint is
         // public and unauthenticated, and the caller only proves they received

@@ -27,6 +27,9 @@ const BOOT_CRITICAL_KEYS = Object.freeze([
     'PHONE_BLIND_INDEX_SECRET',
     'EMAIL_BLIND_INDEX_SECRET',
     'OTP_HASH_SECRET',
+    'OTP_HASH_SECRET_VERSION',
+    'OTP_HASH_PREVIOUS_SECRETS',
+    'OTP_HASH_KMS_KEY_ID',
     'AUTH_RECOVERY_CODE_SECRET',
     'OTP_FLOW_SECRET',
     'MFA_SECRET_ENCRYPTION_KEY',
@@ -53,6 +56,12 @@ describe('Parameter Store key contract', () => {
     test('the log pseudonymisation key is loadable', () => {
         // Without this, redactSecurityMetadata falls back to a shared secret.
         expect(DEFAULT_AWS_PARAMETER_KEYS).toContain('SECURITY_LOG_HASH_KEY');
+    });
+
+    test('OTP hash rotation and KMS keys are loadable', () => {
+        expect(DEFAULT_AWS_PARAMETER_KEYS).toContain('OTP_HASH_SECRET_VERSION');
+        expect(DEFAULT_AWS_PARAMETER_KEYS).toContain('OTP_HASH_PREVIOUS_SECRETS');
+        expect(DEFAULT_AWS_PARAMETER_KEYS).toContain('OTP_HASH_KMS_KEY_ID');
     });
 
     test('extra keys from AWS_PARAMETER_STORE_SECRET_KEYS are unioned in', () => {

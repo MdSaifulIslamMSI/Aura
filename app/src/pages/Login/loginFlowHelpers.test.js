@@ -4,12 +4,14 @@ import {
   buildGenericOtpFlowError,
   createEmptyFormData,
   createEmptyOtpValues,
+  getOtpLengthForPurpose,
   getPhoneNationalInputValue,
   getAuthPurpose,
   isEnumerationSensitiveOtpError,
   normalizeEmail,
   normalizePhone,
   OTP_LENGTH,
+  OTP_LENGTHS_BY_PURPOSE,
   resolveSubmitPhone,
   resolvePhoneCountryCode,
   resolveLaunchMode,
@@ -71,8 +73,25 @@ describe('loginFlowHelpers', () => {
     expect(resolveSubmitPhone('', 'IN')).toBe('');
   });
 
+  test('maps OTP lengths to backend purpose policies', () => {
+    expect(OTP_LENGTH).toBe(6);
+    expect(OTP_LENGTHS_BY_PURPOSE).toEqual({
+      signup: 6,
+      login: 6,
+      'forgot-password': 8,
+      'payment-challenge': 8,
+    });
+    expect(getOtpLengthForPurpose('signup')).toBe(6);
+    expect(getOtpLengthForPurpose('login')).toBe(6);
+    expect(getOtpLengthForPurpose('forgot-password')).toBe(8);
+    expect(getOtpLengthForPurpose('payment-challenge')).toBe(8);
+    expect(getOtpLengthForPurpose('unknown')).toBe(OTP_LENGTH);
+    expect(getOtpLengthForPurpose('')).toBe(OTP_LENGTH);
+  });
+
   test('creates resettable empty auth form state', () => {
     expect(createEmptyOtpValues()).toEqual(Array(OTP_LENGTH).fill(''));
+    expect(createEmptyOtpValues(8)).toEqual(Array(8).fill(''));
     expect(createEmptyFormData({ email: 'user@example.com' })).toEqual({
       name: '',
       email: 'user@example.com',

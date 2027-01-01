@@ -192,4 +192,15 @@ describe('resolveAuthError', () => {
         expect(resolved.detail).toContain('repeated browser proof');
         expect(resolved.action).toBe('signin');
     });
+
+    it('maps incomplete OTP prompts for every per-purpose length to Incomplete Code', () => {
+        for (const message of ['Enter complete 6-digit OTP', 'Enter complete 8-digit OTP']) {
+            const resolved = resolveAuthError({ message });
+
+            expect(resolved.title).toBe('Incomplete Code');
+            expect(resolved.detail).toContain('fill in all digits');
+        }
+
+        expect(resolveAuthError({ code: 'auth/otp-incomplete' }).title).toBe('Incomplete Code');
+    });
 });

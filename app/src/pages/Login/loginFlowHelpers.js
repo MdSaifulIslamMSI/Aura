@@ -5,6 +5,15 @@ import {
 } from '@/config/phoneCountryOptions';
 
 export const OTP_LENGTH = 6;
+export const OTP_LENGTHS_BY_PURPOSE = Object.freeze({
+  signup: 6,
+  login: 6,
+  'forgot-password': 8,
+  'payment-challenge': 8,
+});
+export const getOtpLengthForPurpose = (purpose = '') => (
+  OTP_LENGTHS_BY_PURPOSE[String(purpose || '').trim()] || OTP_LENGTH
+);
 
 export const OTP_TRANSPORT = {
   FIREBASE_SMS: 'firebase_sms',
@@ -33,7 +42,9 @@ const PRIMARY_COUNTRY_BY_SHARED_DIAL_CODE = {
   '+599': 'CW',
 };
 
-export const createEmptyOtpValues = () => Array(OTP_LENGTH).fill('');
+export const createEmptyOtpValues = (length = OTP_LENGTH) => (
+  Array(Math.max(1, Number(length) || OTP_LENGTH)).fill('')
+);
 
 export const createEmptyFormData = (overrides = {}) => ({
   name: '',
