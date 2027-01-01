@@ -1,6 +1,7 @@
 const AppError = require('../../utils/AppError');
 const logger = require('../../utils/logger');
 const { flags } = require('../../config/otpSmsFlags');
+const { clampTtlMinutes } = require('../otpPolicyService');
 const { getSmsProvider } = require('./smsProviderFactory');
 const { renderOtpSmsTemplate } = require('./templates/otpSmsTemplate');
 const {
@@ -81,6 +82,7 @@ const sendOtpSms = async ({
     purpose,
     context = {},
     requestId = '',
+    ttlMinutes = undefined,
 }) => {
     if (!toPhone || !otp || !purpose) {
         throw new AppError('OTP SMS payload is incomplete', 400);
@@ -100,7 +102,7 @@ const sendOtpSms = async ({
         otp,
         purpose: resolvedPurpose,
         context: renderedContext,
-        ttlMinutes: flags.otpSmsTtlMinutes,
+        ttlMinutes: clampTtlMinutes(ttlMinutes ?? flags.otpSmsTtlMinutes),
         brand: flags.otpSmsBrand || 'AURA',
     });
 

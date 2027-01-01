@@ -1,3 +1,5 @@
+const { MAX_OTP_TTL_MINUTES } = require('../services/otpPolicyService');
+
 const parseBoolean = (value, fallback = false) => {
     if (value === undefined || value === null || value === '') return fallback;
     const normalized = String(value).trim().toLowerCase();
@@ -17,7 +19,7 @@ const parseInteger = (value, fallback, { min = 1, max = 60 } = {}) => {
 const flags = {
     otpEmailFailClosed: parseBoolean(process.env.OTP_EMAIL_FAIL_CLOSED, true),
     otpEmailContextEnabled: parseBoolean(process.env.OTP_EMAIL_CONTEXT_ENABLED, true),
-    otpEmailTtlMinutes: parseInteger(process.env.OTP_EMAIL_TTL_MINUTES, 5, { min: 1, max: 30 }),
+    otpEmailTtlMinutes: parseInteger(process.env.OTP_EMAIL_TTL_MINUTES, 5, { min: 1, max: MAX_OTP_TTL_MINUTES }),
     otpEmailSendInTest: parseBoolean(process.env.OTP_EMAIL_SEND_IN_TEST, false),
 };
 

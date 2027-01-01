@@ -146,6 +146,7 @@ const LoginView = ({
   emergencySignupDisabled = false,
 }) => {
   const intl = useIntl();
+  const otpLength = otpValues.length || 6;
   const [isOnline, setIsOnline] = useState(() => (
     typeof navigator === 'undefined' || navigator.onLine
   ));
@@ -472,15 +473,15 @@ const LoginView = ({
                     <h2 className="font-bold text-white">{t('login.otp.title', {}, 'Enter verification code')}</h2>
                     <p className="mt-1 text-sm leading-6 text-slate-400">
                       {isEmailOtpStage
-                        ? t('login.otp.compactEmail', { email: formData.email }, 'Enter the 6-digit code sent to {{email}}. Phone verification follows.')
+                        ? t('login.otp.compactEmail', { digits: otpLength, email: formData.email }, 'Enter the {digits}-digit code sent to {{email}}. Phone verification follows.')
                         : isPhoneOtpStage || otpTransport === OTP_TRANSPORT.FIREBASE_SMS
                           ? t('login.otp.compactPhone', { phone: formData.phone }, 'Enter the 6-digit code sent to {{phone}}.')
-                          : t('login.otp.compactDefault', {}, 'Enter the 6-digit verification code we sent you.')}
+                          : t('login.otp.compactDefault', { digits: otpLength }, 'Enter the {digits}-digit verification code we sent you.')}
                     </p>
                   </div>
 
                   <fieldset>
-                    <legend className="sr-only">{t('login.otp.codeLabel', {}, 'Six-digit verification code')}</legend>
+                    <legend className="sr-only">{t('login.otp.codeLabel', { digits: otpLength }, '{digits}-digit verification code')}</legend>
                     <div className="login-otp-grid mb-5 flex justify-center gap-2 sm:gap-3">
                       {otpValues.map((digit, index) => (
                         <input

@@ -138,7 +138,8 @@ describe('field encryption at rest (storage representation)', () => {
             identityKey: '+919999900000',
             user: '507f1f77bcf86cd799439211',
             purpose: 'login',
-            otpHash: 'hmac-sha256:abcdef',
+            otpHash: `hmac-sha256-v2:test-v1:${'a'.repeat(64)}`,
+            contextId: 'network-metadata-test-context',
             expiresAt: new Date(Date.now() + 60000),
             requestMeta: {
                 ip: '203.0.113.7',

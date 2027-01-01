@@ -29,7 +29,13 @@ describe('OtpChallengeModal', () => {
         expect(screen.getByRole('button', { name: 'Cancel and retry' })).toBeInTheDocument();
     });
 
-    it('submits the completed OTP value', () => {
+    it('renders eight digit inputs for payment-challenge OTPs', () => {
+        renderOtpModal();
+        expect(screen.getAllByRole('textbox')).toHaveLength(8);
+        expect(screen.getByLabelText('OTP digit 8')).toBeInTheDocument();
+    });
+
+    it('submits the completed 8-digit OTP value', () => {
         const onSubmit = vi.fn();
         renderOtpModal({ onSubmit });
 
@@ -38,7 +44,20 @@ describe('OtpChallengeModal', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Verify OTP' }));
 
-        expect(onSubmit).toHaveBeenCalledWith('123456');
+        expect(onSubmit).toHaveBeenCalledWith('12345678');
+    });
+
+    it('keeps submit disabled until all eight digits are filled', () => {
+        const onSubmit = vi.fn();
+        renderOtpModal({ onSubmit });
+
+        const inputs = screen.getAllByRole('textbox');
+        inputs.slice(0, 7).forEach((input, index) => {
+            fireEvent.change(input, { target: { value: String(index + 1) } });
+        });
+
+        expect(screen.getByRole('button', { name: 'Verify OTP' })).toBeDisabled();
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it('announces verification errors via an alert role', () => {

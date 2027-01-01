@@ -4680,7 +4680,7 @@
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.enterComplete6DigitOtp.detail": {
-    "defaultMessage": "Please fill in all 6 digits of your verification code.",
+    "defaultMessage": "Please fill in all digits of your verification code.",
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.enterComplete6DigitOtp.hint": {
@@ -4808,11 +4808,11 @@
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.invalidOtp.detail": {
-    "defaultMessage": "The 6-digit code you entered doesn't match what we sent.",
+    "defaultMessage": "The code you entered doesn't match what we sent.",
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.invalidOtp.hint": {
-    "defaultMessage": "Check the email we sent — the code is exactly 6 digits. No spaces.",
+    "defaultMessage": "Check the email we sent — enter the complete code with no spaces.",
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.invalidOtp.title": {
@@ -4824,7 +4824,7 @@
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.invalidVerificationCode.hint": {
-    "defaultMessage": "Re-enter the latest 6-digit code, or request a fresh one.",
+    "defaultMessage": "Re-enter the latest code, or request a fresh one.",
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.invalidVerificationCode.title": {
@@ -4952,7 +4952,7 @@
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.otpHasExpired.detail": {
-    "defaultMessage": "Your verification code has expired (codes are valid for 5 minutes).",
+    "defaultMessage": "Your verification code has expired.",
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.error.otpHasExpired.hint": {
@@ -5846,7 +5846,7 @@
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.success.otpSent.detail": {
-    "defaultMessage": "If the account details are valid, a 6-digit verification code has been sent.",
+    "defaultMessage": "If the account details are valid, a verification code has been sent.",
     "description": "Stable auth feedback message surfaced in login and desktop auth flows."
   },
   "auth.success.otpSent.title": {
@@ -6797,7 +6797,7 @@
     "description": "Accessible label for an individual payment OTP digit input."
   },
   "checkout.otp.subtitle": {
-    "defaultMessage": "Enter the 6-digit OTP sent to your registered contact.",
+    "defaultMessage": "Enter the {digits}-digit OTP sent to your registered contact.",
     "description": "Instruction text for the payment OTP challenge modal."
   },
   "checkout.otp.title": {

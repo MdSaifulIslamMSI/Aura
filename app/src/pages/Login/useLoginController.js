@@ -32,6 +32,7 @@ import {
   createEmptyOtpValues,
   getPhoneNationalInputValue,
   getAuthPurpose,
+  getOtpLengthForPurpose,
   isEnumerationSensitiveOtpError,
   normalizeEmail,
   OTP_LENGTH,
@@ -576,7 +577,9 @@ export const useLoginController = () => {
   const [phoneCountryCode, setPhoneCountryCode] = useState(() => (
     resolvePhoneCountryCode(launchPrefill.phone, marketCountryCode)
   ));
-  const [otpValues, setOtpValues] = useState(createEmptyOtpValues);
+  const [otpValues, setOtpValues] = useState(() => (
+    createEmptyOtpValues(getOtpLengthForPurpose(getAuthPurpose(mode)))
+  ));
 
   const otpRefs = useRef([]);
   const recaptchaContainerRef = useRef(null);
@@ -739,6 +742,12 @@ export const useLoginController = () => {
     && canUseMobileFirebasePhoneOtp;
   const isEmailOtpStage = otpStage === OTP_STAGE.EMAIL;
   const isPhoneOtpStage = otpStage === OTP_STAGE.PHONE;
+  const activeOtpPurpose = getAuthPurpose(mode);
+  // Firebase phone codes are always 6 digits; backend OTPs follow the
+  // per-purpose policy (forgot-password uses 8 digits).
+  const activeOtpLength = (isPhoneOtpStage || otpTransport === OTP_TRANSPORT.FIREBASE_SMS)
+    ? OTP_LENGTH
+    : getOtpLengthForPurpose(activeOtpPurpose);
   const selectedPhoneCountry = useMemo(
     () => getPhoneCountryOption(phoneCountryCode),
     [phoneCountryCode]
@@ -941,7 +950,7 @@ export const useLoginController = () => {
     if (resetCountdown) {
       setCountdown(0);
     }
-    setOtpValues(createEmptyOtpValues());
+    setOtpValues(createEmptyOtpValues(getOtpLengthForPurpose(getAuthPurpose(mode))));
     setSignInProofToken('');
     if (!preserveFlowToken) {
       setLoginFlowToken('');
@@ -1362,14 +1371,14 @@ export const useLoginController = () => {
   };
 
   const handleOtpChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return;
+    if (!/^\d*$/.test(value) || index >= activeOtpLength) return;
 
     const nextOtp = [...otpValues];
     nextOtp[index] = value.slice(-1);
     setOtpValues(nextOtp);
     setAuthError(null);
 
-    if (value && index < OTP_LENGTH - 1) {
+    if (value && index < activeOtpLength - 1) {
       otpRefs.current[index + 1]?.focus();
     }
   };
@@ -1382,13 +1391,13 @@ export const useLoginController = () => {
 
   const handleOtpPaste = (event) => {
     event.preventDefault();
-    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH);
-    const nextOtp = [...otpValues];
+    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, activeOtpLength);
+    const nextOtp = createEmptyOtpValues(activeOtpLength);
     pasted.split('').forEach((digit, index) => {
       nextOtp[index] = digit;
     });
     setOtpValues(nextOtp);
-    const focusIndex = Math.min(pasted.length, OTP_LENGTH - 1);
+    const focusIndex = Math.min(pasted.length, activeOtpLength - 1);
     otpRefs.current[focusIndex]?.focus();
   };
 
@@ -1423,7 +1432,11 @@ export const useLoginController = () => {
     setOtpTransport(transport);
     setOtpStage(stage);
     setStep('otp');
-    setOtpValues(createEmptyOtpValues());
+    const stepIsSmsCode = stage === OTP_STAGE.PHONE || transport === OTP_TRANSPORT.FIREBASE_SMS;
+    const stepOtpLength = stepIsSmsCode
+      ? OTP_LENGTH
+      : getOtpLengthForPurpose(getAuthPurpose(mode));
+    setOtpValues(createEmptyOtpValues(stepOtpLength));
     if (resetCountdown) {
       setCountdown(60);
     }
@@ -1485,7 +1498,11 @@ export const useLoginController = () => {
       title: t('login.otp.backend.checkForCode.title', {}, 'Check for a Code'),
       detail: resend
         ? t('login.otp.backend.codeResent.detail', {}, 'If the account details are valid, a fresh verification code has been sent.')
-        : t('login.otp.backend.codeSent.detail', {}, 'If the account details are valid, a 6-digit verification code has been sent.'),
+        : t(
+          'login.otp.backend.codeSent.detail',
+          { digits: getOtpLengthForPurpose(getAuthPurpose(mode)) },
+          'If the account details are valid, a {digits}-digit verification code has been sent.'
+        ),
     };
   };
 
@@ -1712,8 +1729,8 @@ export const useLoginController = () => {
 
   const handleVerifyOtp = async () => {
     const otpString = getOtpString();
-    if (otpString.length !== OTP_LENGTH) {
-      setErr({ message: t('login.otp.error.incomplete', {}, 'Enter complete 6-digit OTP') });
+    if (otpString.length !== activeOtpLength) {
+      setErr({ code: 'auth/otp-incomplete' });
       return;
     }
 
@@ -2028,10 +2045,10 @@ export const useLoginController = () => {
         return {
           title: t('login.info.otp.email.title', {}, 'VERIFY EMAIL'),
           desc: mode === 'signup'
-            ? t('login.info.otp.email.signup', {}, 'Step 1 of 2. Enter the 6-digit code sent to your email, then finish account activation with Firebase SMS on your phone.')
+            ? t('login.info.otp.email.signup', { digits: activeOtpLength }, 'Step 1 of 2. Enter the {digits}-digit code sent to your email, then finish account activation with Firebase SMS on your phone.')
             : mode === 'forgot-password'
-              ? t('login.info.otp.email.forgot', {}, 'Step 1 of 2. Enter the 6-digit code sent to your email, then finish recovery with Firebase SMS on your phone.')
-              : t('login.info.otp.email.signin', {}, 'Step 1 of 2. Enter the 6-digit code sent to your email, then finish the same sign-in with Firebase SMS on your phone.'),
+              ? t('login.info.otp.email.forgot', { digits: activeOtpLength }, 'Step 1 of 2. Enter the {digits}-digit code sent to your email, then finish recovery with Firebase SMS on your phone.')
+              : t('login.info.otp.email.signin', { digits: activeOtpLength }, 'Step 1 of 2. Enter the {digits}-digit code sent to your email, then finish the same sign-in with Firebase SMS on your phone.'),
         };
       }
 
@@ -2050,7 +2067,7 @@ export const useLoginController = () => {
         title: t('login.info.otp.title', {}, 'VERIFY OTP'),
         desc: otpTransport === OTP_TRANSPORT.FIREBASE_SMS
           ? t('login.info.otp.firebase', {}, 'Enter the 6-digit Firebase SMS code sent to your phone to complete the login.')
-          : t('login.info.otp.default', { extra: formData.phone ? t('login.info.otp.defaultExtra', {}, ' and phone') : '' }, 'Enter the 6-digit code sent to your email{{extra}}.'),
+          : t('login.info.otp.default', { digits: activeOtpLength, extra: formData.phone ? t('login.info.otp.defaultExtra', {}, ' and phone') : '' }, 'Enter the {digits}-digit code sent to your email{{extra}}.'),
       };
     }
 
@@ -2083,7 +2100,7 @@ export const useLoginController = () => {
               : t('login.info.signin.single', {}, 'Sign in with your credentials. We\'ll verify your identity with an OTP.'),
         };
     }
-  }, [canUseFirebasePhoneOtp, firebasePhoneFallback?.disableFirebasePhoneOtp, formData.phone, isEmailOtpStage, isPhoneOtpStage, mode, otpTransport, step, t]);
+  }, [activeOtpLength, canUseFirebasePhoneOtp, firebasePhoneFallback?.disableFirebasePhoneOtp, formData.phone, isEmailOtpStage, isPhoneOtpStage, mode, otpTransport, step, t]);
 
   const trustNotes = useMemo(() => {
     if (step === 'reset-password') {
@@ -2120,7 +2137,7 @@ export const useLoginController = () => {
       }
 
       return [
-        t('login.trust.otp.default.1', {}, 'Codes expire in 5 minutes and can be used only once.'),
+        t('login.trust.otp.default.1', {}, 'Codes are time-limited and can be used only once.'),
         t('login.trust.otp.default.2', {}, 'Aura never asks for your OTP outside this secure verification step.'),
         t('login.trust.otp.default.3', {}, 'Retry and resend controls stay available if delivery is delayed.'),
       ];
@@ -2171,7 +2188,7 @@ export const useLoginController = () => {
     {
       label: step === 'otp' ? t('login.signal.windowOtp', {}, 'OTP window') : step === 'reset-password' ? t('login.signal.windowReset', {}, 'Reset window') : t('login.signal.identityGate', {}, 'Identity gate'),
       value: step === 'otp'
-        ? t('login.signal.valueOtp', {}, '5-minute secure verify')
+        ? t('login.signal.valueOtp', {}, 'Time-limited secure verification')
         : step === 'reset-password'
           ? t('login.signal.valueReset', {}, 'OTP verified, new password pending')
           : t('login.signal.valueIdentity', {}, 'Credentials checked before send'),

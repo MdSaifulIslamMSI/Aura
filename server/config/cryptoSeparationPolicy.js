@@ -33,6 +33,10 @@ const DEDICATED_SECRETS = Object.freeze([
         variable: 'OTP_HASH_SECRET',
         label: 'OTP hash pepper',
         fallbacks: ['OTP_FLOW_SECRET', 'JWT_SECRET'],
+        // KMS GenerateMac/VerifyMac is an equally valid key custody mode for
+        // the OTP HMAC, so production may satisfy this purpose with either a
+        // dedicated env pepper or a KMS HMAC key.
+        alternatives: ['OTP_HASH_KMS_KEY_ID'],
     },
     {
         variable: 'AUTH_RECOVERY_CODE_SECRET',
@@ -81,6 +85,9 @@ const inspectCryptoSeparation = (env = process.env) => {
 
     for (const entry of DEDICATED_SECRETS) {
         if (isSet(env[entry.variable])) continue;
+        if (Array.isArray(entry.alternatives) && entry.alternatives.some((name) => isSet(env[name]))) {
+            continue;
+        }
 
         // MFA only needs its key when TOTP is actually on; redactSecurityMetadata
         // has its own prod fallbacks, so it is reported but not fatal there.

@@ -9,7 +9,7 @@ import { criticalMessages } from '@/i18n/messages/criticalMessages';
  *
  * A secure, controlled in-page OTP input modal for payment challenge verification.
  * Replaces the insecure window.prompt() which was interceptable by extensions and
- * phishing overlays. Renders a glassmorphic 6-digit pin input with auto-focus,
+ * phishing overlays. Renders a glassmorphic 8-digit pin input with auto-focus,
  * paste support, and keyboard navigation.
  *
  * @param {boolean}  open     – Whether modal is visible
@@ -18,7 +18,8 @@ import { criticalMessages } from '@/i18n/messages/criticalMessages';
  * @param {Function} onSubmit – Called with the OTP string when user submits
  * @param {Function} onClose  – Called when user dismisses the modal
  */
-const OTP_LENGTH = 6;
+// Payment challenges use the backend's 8-digit payment-challenge OTP policy.
+const OTP_LENGTH = 8;
 
 const OtpChallengeModal = ({ open, loading = false, error = '', onSubmit, onClose }) => {
     const intl = useIntl();
@@ -110,7 +111,7 @@ const OtpChallengeModal = ({ open, loading = false, error = '', onSubmit, onClos
             {/* Modal */}
             <dialog
                 open
-                className="fixed left-1/2 top-1/2 z-[95] -translate-x-1/2 -translate-y-1/2 w-full max-w-sm bg-transparent border-none p-0 m-0"
+                className="fixed left-1/2 top-1/2 z-[95] -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-transparent border-none p-0 m-0"
                 aria-labelledby="otp-modal-title"
                 aria-modal="true"
             >
@@ -139,14 +140,14 @@ const OtpChallengeModal = ({ open, loading = false, error = '', onSubmit, onClos
                                 {intl.formatMessage(criticalMessages.checkoutOtpTitle)}
                             </h2>
                             <p className="mt-1 text-sm text-slate-400">
-                                {intl.formatMessage(criticalMessages.checkoutOtpSubtitle)}
+                                {intl.formatMessage(criticalMessages.checkoutOtpSubtitle, { digits: OTP_LENGTH })}
                             </p>
                         </div>
                     </div>
 
                     {/* OTP Digit Inputs */}
                     <div
-                        className="flex items-center justify-center gap-2 mb-4"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 mb-4"
                         onPaste={handlePaste}
                     >
                         {Array.from({ length: OTP_LENGTH }).map((_, i) => (
@@ -163,7 +164,7 @@ const OtpChallengeModal = ({ open, loading = false, error = '', onSubmit, onClos
                                 onChange={(e) => handleDigitChange(i, e.target.value)}
                                 onKeyDown={(e) => handleKeyDown(i, e)}
                                 className={cn(
-                                    'w-11 h-13 rounded-xl border text-center text-xl font-black text-white',
+                                    'w-9 h-12 sm:w-10 sm:h-13 rounded-xl border text-center text-lg sm:text-xl font-black text-white',
                                     'bg-white/[0.05] outline-none transition-all duration-200',
                                     'focus:border-neo-cyan focus:bg-white/[0.09] focus:shadow-[0_0_10px_rgba(6,182,212,0.3)]',
                                     digits[i] ? 'border-white/25' : 'border-white/10',

@@ -108,7 +108,7 @@ export const criticalMessages = defineMessages({
     },
     checkoutOtpSubtitle: {
         id: 'checkout.otp.subtitle',
-        defaultMessage: 'Enter the 6-digit OTP sent to your registered contact.',
+        defaultMessage: 'Enter the {digits}-digit OTP sent to your registered contact.',
         description: 'Instruction text for the payment OTP challenge modal.',
     },
     checkoutOtpDigitLabel: {
